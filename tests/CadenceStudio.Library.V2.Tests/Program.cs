@@ -30,7 +30,8 @@ static async Task WithLibrary(Func<SqliteLibraryService, AppPaths, FakeMetadata,
     var folder = Path.Combine(Path.GetTempPath(), "CadenceLibraryV2-" + Guid.NewGuid().ToString("N"));
     var paths = new AppPaths(folder);
     var fake = new FakeMetadata();
-    try { await action(new SqliteLibraryService(paths, fake, new TestLogger()), paths, fake, folder); }
+    // Existing cancellation test is intentionally deterministic at one worker.
+    try { await action(new SqliteLibraryService(paths, fake, new TestLogger(), metadataWorkers: 1), paths, fake, folder); }
     finally { Directory.Delete(folder, recursive: true); }
 }
 
@@ -165,6 +166,49 @@ await Check("Unchanged files do not reread tags", () => WithLibrary(async (db, _
     Require(fake.Reads == first, "Metadata unnecessarily reread");
 }));
 
+await Check("Parallel metadata workers are bounded and instrumented", async () =>
+{
+    foreach (var workers in new[] { 2, 4, 8 })
+    {
+        await WithLibrary(async (_, paths, fake, folder) =>
+        {
+            var root = Path.Combine(folder, "Music");
+            for (var i = 0; i < 64; i++) CreateAudioFile(root, $"track-{i:D3}.mp3");
+            fake.ReadDelayMs = 12;
+            var engine = new SqliteLibraryService(paths, fake, new TestLogger(), workers);
+            var result = await engine.ScanAsync([root]);
+            Require(result.Snapshot.Tracks.Count == 64, "Parallel scan lost a track");
+            Require(fake.PeakActiveReads > 1 && fake.PeakActiveReads <= workers,
+                $"Worker concurrency outside bounds at {workers}: {fake.PeakActiveReads}");
+            Require(result.Timings is not null, "No scan timings were returned");
+            Require(result.Timings!.TagReadCalls == 64 && result.Timings.Workers == workers,
+                "Incorrect tag-read count or worker telemetry");
+            Require(result.Timings.TotalMilliseconds > 0 && result.Timings.DiscoveryMilliseconds >= 0,
+                "Invalid stage timings");
+        });
+    }
+});
+
+await Check("Warm scan skips database writes, tags and visual batches", () =>
+    WithLibrary(async (db, paths, fake, folder) =>
+    {
+        var root = Path.Combine(folder, "Music");
+        for (var i = 0; i < 150; i++) CreateAudioFile(root, $"song-{i:D3}.mp3");
+        var first = await db.ScanAsync([root]);
+        Require(first.Snapshot.Tracks.Count == 150, "Initial scan incomplete");
+        var reads = fake.Reads;
+        var republished = 0;
+        var progress = new ImmediateProgress<LibraryScanProgress>(item =>
+            republished += item.PublishedTracks?.Count ?? 0);
+        var second = await db.ScanAsync([root], progress);
+        Require(second.Added == 0 && second.Updated == 0, "Unexpected warm changes");
+        Require(republished == 0, "Warm scan republished unchanged tracks to WPF");
+        Require(fake.Reads == reads && second.Timings?.TagReadCalls == 0,
+            "Warm scan reread unchanged metadata");
+        var reopened = new SqliteLibraryService(paths, new FakeMetadata(), new TestLogger());
+        Require((await reopened.LoadAsync()).Tracks.Count == 150, "Warm scan damaged persisted index");
+    }));
+
 Console.WriteLine($"Library V2 test failures: {failures}");
 return failures == 0 ? 0 : 1;
 
@@ -176,17 +220,37 @@ sealed class ImmediateProgress<T>(Action<T> accept) : IProgress<T>
 
 sealed class FakeMetadata : IMetadataService
 {
-    public int Reads { get; private set; }
+    private int _reads;
+    private int _active;
+    private int _peak;
+    public int Reads => Volatile.Read(ref _reads);
+    public int PeakActiveReads => Volatile.Read(ref _peak);
     public int CancelAtRead { get; set; }
+    public int ReadDelayMs { get; set; }
     public bool ThrowOnRead { get; set; }
 
-    public Task<Track> ReadTrackIndexAsync(string path, CancellationToken cancellationToken = default)
+    public async Task<Track> ReadTrackIndexAsync(
+        string path, CancellationToken cancellationToken = default)
     {
-        Reads++;
-        if (CancelAtRead > 0 && Reads == CancelAtRead)
+        var readNumber = Interlocked.Increment(ref _reads);
+        if (CancelAtRead > 0 && readNumber == CancelAtRead)
             throw new OperationCanceledException("Simulated cancellation", cancellationToken);
         if (ThrowOnRead) throw new IOException("Simulated temporary read failure");
-        return Task.FromResult(Track.FromPath(path));
+
+        var active = Interlocked.Increment(ref _active);
+        while (true)
+        {
+            var currentPeak = Volatile.Read(ref _peak);
+            if (active <= currentPeak ||
+                Interlocked.CompareExchange(ref _peak, active, currentPeak) == currentPeak)
+                break;
+        }
+        try
+        {
+            if (ReadDelayMs > 0) await Task.Delay(ReadDelayMs, cancellationToken);
+            return Track.FromPath(path);
+        }
+        finally { Interlocked.Decrement(ref _active); }
     }
 
     public Task<Track> ReadTrackAsync(string path, CancellationToken cancellationToken = default) =>

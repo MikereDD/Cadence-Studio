@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using CadenceStudio.Core.Contracts;
@@ -27,13 +28,18 @@ public sealed class SqliteLibraryService : ILibraryService
     private readonly IMetadataService _metadata;
     private readonly IAppLogger _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly int _metadataWorkers;
     private bool _initialized;
 
-    public SqliteLibraryService(AppPaths paths, IMetadataService metadata, IAppLogger logger)
+    public SqliteLibraryService(
+        AppPaths paths, IMetadataService metadata, IAppLogger logger, int metadataWorkers = 4)
     {
+        if (metadataWorkers is < 1 or > 16)
+            throw new ArgumentOutOfRangeException(nameof(metadataWorkers), "Use 1–16 metadata workers.");
         _paths = paths;
         _metadata = metadata;
         _logger = logger;
+        _metadataWorkers = metadataWorkers;
     }
 
     public async Task<LibrarySnapshot> LoadAsync(CancellationToken cancellationToken = default)
@@ -53,10 +59,12 @@ public sealed class SqliteLibraryService : ILibraryService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(roots);
+        var scanWatch = Stopwatch.StartNew();
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             using var db = await OpenAsync(cancellationToken).ConfigureAwait(false);
+            var discoveryWatch = Stopwatch.StartNew();
             var previous = ReadStoredEntries(db, cancellationToken);
             var configuredRoots = roots
                 .Where(root => !string.IsNullOrWhiteSpace(root))
@@ -100,15 +108,23 @@ public sealed class SqliteLibraryService : ILibraryService
             }
 
             var files = discovered.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+            discoveryWatch.Stop();
+            var indexWatch = Stopwatch.StartNew();
+            var tagReadTicks = 0L;
+            var tagReadCalls = 0L;
+            var commitTicks = 0L;
             var pending = new List<StagedTrack>(BatchSize);
             var stagedForUi = new List<Track>(BatchSize);
             var scanSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // Always commit already processed work, even when the user cancels.
+            // Only changed/new records need database writes or WPF updates.
+            // An unchanged track remains in SQLite and stays visible without a redraw.
             void PublishBatch()
             {
                 if (pending.Count == 0) return;
+                var started = Stopwatch.GetTimestamp();
                 CommitTracks(db, pending);
+                commitTicks += Stopwatch.GetTimestamp() - started;
                 progress?.Report(new LibraryScanProgress(
                     "Reading tags and updating index", files.Length, processed,
                     scanSeen.Count, failed, null, stagedForUi.ToArray()));
@@ -116,76 +132,127 @@ public sealed class SqliteLibraryService : ILibraryService
                 stagedForUi.Clear();
             }
 
-            try
+            async ValueTask<IndexedFile> ReadFileAsync(string path, CancellationToken token)
             {
-                foreach (var path in files)
+                long length = 0;
+                long writeTicks = 0;
+                try
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    processed++;
-                    Track? track = null;
-                    long length = 0;
-                    long writeTicks = 0;
+                    var info = new FileInfo(path);
+                    length = info.Length;
+                    writeTicks = info.LastWriteTimeUtc.Ticks;
+                    Track? track;
+                    var existed = previous.TryGetValue(path, out var old);
+                    if (existed && old is not null &&
+                        old.Length == length && old.LastWriteTicks == writeTicks)
+                    {
+                        // The row is already persisted. Avoid JSON deserialization and
+                        // any SQLite write or WPF notification for an unchanged song.
+                        return new IndexedFile(null, length, writeTicks, false, false, false);
+                    }
+
+                    var started = Stopwatch.GetTimestamp();
+                    Interlocked.Increment(ref tagReadCalls);
                     try
                     {
-                        var info = new FileInfo(path);
-                        // Force the signature lookup before considering metadata cache reuse.
-                        length = info.Length;
-                        writeTicks = info.LastWriteTimeUtc.Ticks;
-                        if (previous.TryGetValue(path, out var old) &&
-                            old.Length == length && old.LastWriteTicks == writeTicks)
-                        {
-                            track = JsonSerializer.Deserialize<Track>(old.MetadataJson, JsonOptions);
-                        }
-                        else
-                        {
-                            track = await _metadata.ReadTrackIndexAsync(path, cancellationToken)
-                                .ConfigureAwait(false);
-                            if (previous.ContainsKey(path)) updated++;
-                            else added++;
-                        }
+                        track = await _metadata.ReadTrackIndexAsync(path, token).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException) { throw; }
-                    catch (Exception exception)
+                    finally
                     {
-                        failed++;
-                        _logger.Error($"Library indexing failed; preserving previous metadata: {path}", exception);
-                        if (previous.TryGetValue(path, out var old))
+                        Interlocked.Add(ref tagReadTicks, Stopwatch.GetTimestamp() - started);
+                    }
+                    return new IndexedFile(track, length, writeTicks, !existed, existed, false);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception exception)
+                {
+                    _logger.Error($"Library indexing failed; preserving previous metadata: {path}", exception);
+                    if (previous.TryGetValue(path, out var old))
+                    {
+                        try
                         {
-                            // A known file can become temporarily unreadable after discovery.
-                            // Retain the old metadata, and mark it seen so it cannot be pruned.
-                            track = JsonSerializer.Deserialize<Track>(old.MetadataJson, JsonOptions);
-                            length = old.Length;
-                            writeTicks = old.LastWriteTicks;
+                            var retained = JsonSerializer.Deserialize<Track>(old.MetadataJson, JsonOptions);
+                            return new IndexedFile(retained, old.Length, old.LastWriteTicks,
+                                false, false, true);
+                        }
+                        catch (Exception badMetadata)
+                        {
+                            _logger.Error($"Previously indexed metadata is unreadable: {path}", badMetadata);
                         }
                     }
-
-                    if (track is not null)
-                    {
-                        track = track with { ArtworkBytes = null, ArtworkSource = "Indexed metadata" };
-                        pending.Add(new StagedTrack(path, length, writeTicks,
-                            JsonSerializer.Serialize(track, JsonOptions)));
-                        stagedForUi.Add(track);
-                        scanSeen.Add(path);
-                    }
-
-                    if (pending.Count >= BatchSize) PublishBatch();
-                    if (processed % 128 == 0)
-                    {
-                        progress?.Report(new LibraryScanProgress(
-                            "Reading tags and updating index", files.Length, processed,
-                            scanSeen.Count, failed, path));
-                    }
+                    return new IndexedFile(null, 0, 0, false, false, true);
                 }
             }
-            catch (OperationCanceledException)
-            {
-                PublishBatch();
-                _logger.Warning($"Library scan cancelled; {scanSeen.Count} processed tracks are safely persisted.");
-                throw;
-            }
 
-            PublishBatch();
-            cancellationToken.ThrowIfCancellationRequested();
+            // Bounded concurrency, deterministic batch persistence, and no database
+            // writes from metadata workers. Partial completed results are committed
+            // before cancellation escapes this method.
+            foreach (var group in files.Chunk(BatchSize))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var results = new IndexedFile?[group.Length];
+                var cancelled = false;
+                try
+                {
+                    await Parallel.ForEachAsync(
+                        Enumerable.Range(0, group.Length),
+                        new ParallelOptions
+                        {
+                            MaxDegreeOfParallelism = _metadataWorkers,
+                            CancellationToken = cancellationToken
+                        },
+                        async (index, token) =>
+                        {
+                            results[index] = await ReadFileAsync(group[index], token)
+                                .ConfigureAwait(false);
+                        }).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                }
+                catch (AggregateException error) when (
+                    error.Flatten().InnerExceptions.All(inner => inner is OperationCanceledException))
+                {
+                    cancelled = true;
+                }
+
+                for (var index = 0; index < results.Length; index++)
+                {
+                    var item = results[index];
+                    if (item is null) continue;
+                    processed++;
+                    if (item.Failed) failed++;
+                    var path = group[index];
+                    scanSeen.Add(path);
+                    if (item.Track is null) continue;
+                    if (item.Added || item.Updated)
+                    {
+                        var track = item.Track with
+                        {
+                            FilePath = path,
+                            ArtworkBytes = null,
+                            ArtworkSource = "Indexed metadata"
+                        };
+                        pending.Add(new StagedTrack(path, item.Length, item.Ticks,
+                            JsonSerializer.Serialize(track, JsonOptions)));
+                        stagedForUi.Add(track);
+                        if (item.Added) added++;
+                        if (item.Updated) updated++;
+                    }
+                }
+
+                PublishBatch();
+                progress?.Report(new LibraryScanProgress(
+                    "Reading tags and updating index", files.Length, processed,
+                    scanSeen.Count, failed, null));
+                if (cancelled || cancellationToken.IsCancellationRequested)
+                {
+                    _logger.Warning($"Library scan cancelled; {scanSeen.Count} processed tracks are safely persisted.");
+                    throw new OperationCanceledException(cancellationToken);
+                }
+            }
+            indexWatch.Stop();
 
             foreach (var root in availableRoots)
             {
@@ -264,9 +331,22 @@ public sealed class SqliteLibraryService : ILibraryService
             progress?.Report(new LibraryScanProgress(
                 "Library scan complete", files.Length, processed,
                 snapshot.Tracks.Count, failed, null));
+            scanWatch.Stop();
+            var timings = new LibraryScanTimings(
+                discoveryWatch.Elapsed.TotalMilliseconds,
+                indexWatch.Elapsed.TotalMilliseconds,
+                StopwatchTicksToMs(commitTicks),
+                scanWatch.Elapsed.TotalMilliseconds,
+                tagReadCalls,
+                StopwatchTicksToMs(Interlocked.Read(ref tagReadTicks)),
+                _metadataWorkers);
             _logger.Info($"Library V2 scan complete. Files={files.Length}, Indexed={snapshot.Tracks.Count}, " +
-                         $"Added={added}, Updated={updated}, Removed={removed}, Failed={failed}.");
-            return new LibraryScanResult(snapshot, files.Length, added, updated, removed, failed);
+                         $"Added={added}, Updated={updated}, Removed={removed}, Failed={failed}. " +
+                         $"DiscoveryMs={timings.DiscoveryMilliseconds:F0}, IndexMs={timings.IndexingMilliseconds:F0}, " +
+                         $"DbWriteMs={timings.CommitMilliseconds:F0}, TagCalls={timings.TagReadCalls}, " +
+                         $"TagCumulativeMs={timings.TagReadCumulativeMilliseconds:F0}, " +
+                         $"TotalMs={timings.TotalMilliseconds:F0}, Workers={timings.Workers}.");
+            return new LibraryScanResult(snapshot, files.Length, added, updated, removed, failed, timings);
         }
         finally { _gate.Release(); }
     }
@@ -525,6 +605,11 @@ public sealed class SqliteLibraryService : ILibraryService
         return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static double StopwatchTicksToMs(long ticks) =>
+        ticks * 1000.0 / Stopwatch.Frequency;
+
+    private sealed record IndexedFile(
+        Track? Track, long Length, long Ticks, bool Added, bool Updated, bool Failed);
     private sealed record StagedTrack(string Path, long Length, long Ticks, string Json);
     private sealed record StoredTrack(long Length, long LastWriteTicks, string MetadataJson);
 }

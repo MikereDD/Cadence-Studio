@@ -13,7 +13,19 @@ public sealed record LibraryScanResult(
     int Added,
     int Updated,
     int Removed,
-    int Failed);
+    int Failed,
+    LibraryScanTimings? Timings = null);
+
+// Timings are measured on the worker host, not extrapolated from test sizes.
+// TagReadCumulativeMilliseconds is the sum across all workers (not wall time).
+public sealed record LibraryScanTimings(
+    double DiscoveryMilliseconds,
+    double IndexingMilliseconds,
+    double CommitMilliseconds,
+    double TotalMilliseconds,
+    long TagReadCalls,
+    double TagReadCumulativeMilliseconds,
+    int Workers);
 
 public sealed record LibraryScanProgress(
     string Stage,

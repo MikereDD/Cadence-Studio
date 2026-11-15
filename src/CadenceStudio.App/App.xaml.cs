@@ -37,6 +37,7 @@ public partial class App : Application
     private Icon? _trayDrawingIcon;
     private CancellationTokenSource? _activationListenerCancellation;
     private bool _isExiting;
+    private string _activationPipeName = ActivationPipeName;
 
     public bool IsExiting => _isExiting;
 
@@ -45,7 +46,29 @@ public partial class App : Application
         var startupTimer = Stopwatch.StartNew();
         base.OnStartup(e);
 
-        _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out var createdNew);
+        // Opt-in isolated developer profile. Production startup is unchanged.
+        var testProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
+        string? isolatedProfile = null;
+        var mutexName = SingleInstanceMutexName;
+        if (!string.IsNullOrWhiteSpace(testProfile))
+        {
+            if (!Path.IsPathFullyQualified(testProfile))
+                throw new InvalidOperationException("CADENCE_V2_TEST_PROFILE requires an absolute path.");
+            isolatedProfile = Path.GetFullPath(testProfile);
+            var productionProfile = Path.GetFullPath(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CadenceStudio"));
+            if (string.Equals(Path.TrimEndingDirectorySeparator(isolatedProfile),
+                    Path.TrimEndingDirectorySeparator(productionProfile), StringComparison.OrdinalIgnoreCase) ||
+                isolatedProfile.StartsWith(Path.TrimEndingDirectorySeparator(productionProfile) +
+                    Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Test profile must be outside the production profile.");
+            var profileKey = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(isolatedProfile.ToUpperInvariant())))[..16];
+            mutexName = SingleInstanceMutexName + ".V2." + profileKey;
+            _activationPipeName = ActivationPipeName + ".V2." + profileKey;
+        }
+
+        _singleInstanceMutex = new Mutex(true, mutexName, out var createdNew);
         _ownsSingleInstanceMutex = createdNew;
         if (!createdNew)
         {
@@ -54,7 +77,7 @@ public partial class App : Application
             return;
         }
 
-        var paths = new AppPaths();
+        var paths = new AppPaths(isolatedProfile);
         _logger = new FileAppLogger(paths);
         var staleTemporaryFilesRemoved = paths.CleanupStaleTemporaryFiles();
         if (staleTemporaryFilesRemoved > 0)
@@ -301,7 +324,7 @@ public partial class App : Application
             try
             {
                 await using var server = new NamedPipeServerStream(
-                    ActivationPipeName,
+                    _activationPipeName,
                     PipeDirection.In,
                     1,
                     PipeTransmissionMode.Byte,
@@ -335,13 +358,13 @@ public partial class App : Application
         }
     }
 
-    private static void SignalExistingInstance()
+    private void SignalExistingInstance()
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
             try
             {
-                using var client = new NamedPipeClientStream(".", ActivationPipeName, PipeDirection.Out);
+                using var client = new NamedPipeClientStream(".", _activationPipeName, PipeDirection.Out);
                 client.Connect(500);
                 using var writer = new StreamWriter(client) { AutoFlush = true };
                 writer.WriteLine("activate");

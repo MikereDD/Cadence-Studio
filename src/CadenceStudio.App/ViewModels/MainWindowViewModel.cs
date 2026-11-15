@@ -24,9 +24,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly List<Track> _libraryTracks = [];
     private readonly Dictionary<string, int> _libraryTrackPositions = new(StringComparer.OrdinalIgnoreCase);
     private bool _libraryRescanRequested;
-    private bool _progressiveLibraryTreeRunning;
-    private bool _progressiveLibraryTreePending;
-    private int _libraryTreeGeneration;
+    private readonly LibraryLiveTreeIndex _liveLibraryTree;
 
 
     private string? _selectedLibraryRoot;
@@ -81,6 +79,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         LibraryRoots = new ObservableCollection<string>(settings.LibraryRoots);
         LibraryFolders = [];
+        _liveLibraryTree = new LibraryLiveTreeIndex(LibraryFolders);
         Queue = [];
         InitializeQueueAndPlaylistState();
         InitializeEqualizerState(settings.Equalizer);
@@ -775,11 +774,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var requestedRoots = LibraryRoots.ToArray();
             var result = await Task.Run(() =>
                 _libraryService.ScanAsync(requestedRoots, progress, cancellationToken), cancellationToken);
-            var currentSearch = LibrarySearchText;
-            var displayRoots = LibraryRoots.ToArray();
-            var preparedFolders = await Task.Run(() =>
-                BuildLibraryBrowserNodes(result.Snapshot.Tracks, displayRoots, currentSearch));
-            ApplyLibrarySnapshot(result.Snapshot, preparedFolders);
+            // Reconcile committed changes; do not collapse expanded folders by
+            // replacing the entire TreeView after the scan completes.
+            ApplyCompletedLibrarySnapshot(result.Snapshot);
             LibraryScanStatus = result.Failed == 0
                 ? $"Scan complete • {result.FilesDiscovered} files"
                 : $"Scan complete • {result.Failed} items need attention";
@@ -849,50 +846,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
         OnPropertyChanged(nameof(IndexedTrackCountText));
-        ScheduleProgressiveLibraryTree();
+        if (_liveLibraryTree.Apply(batch, LibraryRoots, LibrarySearchText))
+            OnPropertyChanged(nameof(LibraryFolderCountText));
     }
 
-    private void ScheduleProgressiveLibraryTree()
+    private void ApplyCompletedLibrarySnapshot(LibrarySnapshot snapshot)
     {
-        if (_progressiveLibraryTreeRunning)
+        // Change the stored source list once; reconcile only folder/track deltas
+        // against existing WPF nodes, preserving expansion and selection.
+        _libraryTracks.Clear();
+        _libraryTrackPositions.Clear();
+        foreach (var track in snapshot.Tracks)
         {
-            _progressiveLibraryTreePending = true;
-            return;
+            _libraryTrackPositions[track.FilePath] = _libraryTracks.Count;
+            _libraryTracks.Add(track);
         }
-        _ = RefreshProgressiveLibraryTreeAsync();
-    }
-
-    private async Task RefreshProgressiveLibraryTreeAsync()
-    {
-        _progressiveLibraryTreeRunning = true;
-        try
-        {
-            do
-            {
-                _progressiveLibraryTreePending = false;
-                var generation = _libraryTreeGeneration;
-                var tracks = _libraryTracks.ToArray();
-                var roots = LibraryRoots.ToArray();
-                var searchText = LibrarySearchText;
-                var nodes = await Task.Run(() => BuildLibraryBrowserNodes(tracks, roots, searchText));
-                if (IsLibraryScanning && generation == _libraryTreeGeneration &&
-                    string.Equals(LibrarySearchText, searchText, StringComparison.Ordinal))
-                    ReplaceLibraryFolders(nodes);
-            }
-            while (_progressiveLibraryTreePending && IsLibraryScanning);
-        }
-        catch (Exception exception)
-        {
-            _logger.Error("Progressive library tree update failed.", exception);
-        }
-        finally { _progressiveLibraryTreeRunning = false; }
+        _libraryLastScanUtc = snapshot.LastScanUtc;
+        if (_liveLibraryTree.Synchronize(snapshot.Tracks, LibraryRoots, LibrarySearchText))
+            OnPropertyChanged(nameof(LibraryFolderCountText));
+        if (SelectedPlaylist is not null) RebuildSelectedPlaylistTracks();
+        OnPropertyChanged(nameof(IndexedTrackCountText));
+        OnPropertyChanged(nameof(LibraryLastScanText));
     }
 
     private void ApplyLibrarySnapshot(
         LibrarySnapshot snapshot,
         IReadOnlyList<LibraryFolderNode>? preparedFolders = null)
     {
-        _libraryTreeGeneration++;
         _libraryTracks.Clear();
         _libraryTrackPositions.Clear();
         foreach (var track in snapshot.Tracks)
@@ -930,12 +910,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void ReplaceLibraryFolders(IReadOnlyList<LibraryFolderNode> nodes)
     {
-        LibraryFolders.Clear();
-        foreach (var node in nodes)
-        {
-            LibraryFolders.Add(node);
-        }
-
+        _liveLibraryTree.Reset(nodes);
         OnPropertyChanged(nameof(LibraryFolderCountText));
     }
 
