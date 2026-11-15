@@ -66,7 +66,7 @@ public partial class App : Application
         var playbackService = new NAudioPlaybackService(_logger);
         var metadataService = new TagLibMetadataService(_logger);
         var enrichmentService = new MusicEnrichmentService(paths, _logger);
-        var libraryService = new JsonLibraryService(paths, metadataService, _logger);
+        var libraryService = new SqliteLibraryService(paths, metadataService, _logger);
         var playlistService = new JsonPlaylistService(paths, _logger);
         var folderPicker = new FolderPickerService();
         var filePicker = new AudioFilePickerService();

@@ -19,6 +19,7 @@ public sealed class AppPaths
         ArtworkCache = Path.Combine(Cache, "artwork");
         SessionFile = Path.Combine(Root, "session.json");
         LibraryIndexFile = Path.Combine(Cache, "library-index.json");
+        LibraryDatabaseFile = Path.Combine(Cache, "library-v2.sqlite");
         PlaylistsFile = Path.Combine(Root, "playlists.json");
         LogFile = Path.Combine(Logs, "cadence-studio.log");
 
@@ -36,6 +37,7 @@ public sealed class AppPaths
     public string ArtworkCache { get; }
     public string SessionFile { get; }
     public string LibraryIndexFile { get; }
+    public string LibraryDatabaseFile { get; }
     public string PlaylistsFile { get; }
     public string LogFile { get; }
 

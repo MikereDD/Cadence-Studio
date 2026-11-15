@@ -62,6 +62,19 @@ public sealed class TagLibMetadataService : IMetadataService
         return track;
     }
 
+    // Do not populate the long-lived artwork cache when indexing the whole library.
+    public Task<Track> ReadTrackIndexAsync(
+        string filePath, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        cancellationToken.ThrowIfCancellationRequested();
+        var fullPath = Path.GetFullPath(filePath);
+        if (!System.IO.File.Exists(fullPath))
+            throw new FileNotFoundException("The audio file could not be found.", fullPath);
+        return Task.Run(() => ReadTrackCore(fullPath, cancellationToken, includeArtwork: false),
+            cancellationToken);
+    }
+
     public async Task<Stream?> OpenAlbumArtAsync(
         string filePath,
         CancellationToken cancellationToken = default)
@@ -72,7 +85,7 @@ public sealed class TagLibMetadataService : IMetadataService
             : null;
     }
 
-    private Track ReadTrackCore(string fullPath, CancellationToken cancellationToken)
+    private Track ReadTrackCore(string fullPath, CancellationToken cancellationToken, bool includeArtwork = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -87,7 +100,8 @@ public sealed class TagLibMetadataService : IMetadataService
             var tag = mediaFile.Tag;
             var properties = mediaFile.Properties;
 
-            artworkBytes = ReadEmbeddedArtwork(tag.Pictures);
+            if (includeArtwork)
+                artworkBytes = ReadEmbeddedArtwork(tag.Pictures);
             if (artworkBytes is { Length: > 0 })
             {
                 artworkSource = "Embedded cover";
@@ -120,7 +134,7 @@ public sealed class TagLibMetadataService : IMetadataService
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (artworkBytes is not { Length: > 0 })
+        if (includeArtwork && artworkBytes is not { Length: > 0 })
         {
             var folderArtwork = ReadFolderArtwork(fullPath);
             artworkBytes = folderArtwork.Bytes;

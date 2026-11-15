@@ -21,4 +21,5 @@ public sealed record LibraryScanProgress(
     int FilesProcessed,
     int TracksIndexed,
     int Errors,
-    string? CurrentPath);
+    string? CurrentPath,
+    IReadOnlyList<Track>? PublishedTracks = null);
