@@ -81,26 +81,39 @@ public sealed class JsonLibraryService : ILibraryService
         {
             await EnsureLoadedCoreAsync(cancellationToken).ConfigureAwait(false);
 
-            var normalizedRoots = roots
+            // Keep the configured roots even when a drive is temporarily unavailable.
+            // An unavailable root must not silently turn into an intentional deletion.
+            var configuredRoots = roots
                 .Where(path => !string.IsNullOrWhiteSpace(path))
                 .Select(NormalizePath)
-                .Where(Directory.Exists)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+            var normalizedRoots = configuredRoots.Where(Directory.Exists).ToArray();
+            var inaccessiblePaths = configuredRoots
+                .Where(root => !Directory.Exists(root))
+                .ToList();
 
             progress?.Report(new LibraryScanProgress(
                 "Discovering music files", 0, 0, 0, 0, normalizedRoots.FirstOrDefault()));
 
             var discoveredPaths = new List<string>();
-            var discoveryErrors = 0;
+            var discoveryErrors = inaccessiblePaths.Count;
+            var emptyRoots = new List<string>();
+
+            foreach (var unavailableRoot in inaccessiblePaths)
+            {
+                _logger.Warning($"Library root unavailable; keeping indexed tracks: {unavailableRoot}");
+            }
 
             foreach (var root in normalizedRoots)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var discoveredBeforeRoot = discoveredPaths.Count;
                 foreach (var filePath in EnumerateAudioFilesSafe(root, errorPath =>
                          {
                              discoveryErrors++;
-                             _logger.Info($"Library scan skipped inaccessible path: {errorPath}");
+                             inaccessiblePaths.Add(errorPath);
+                             _logger.Warning($"Library scan cannot read path; keeping indexed tracks: {errorPath}");
                          }, cancellationToken))
                 {
                     discoveredPaths.Add(filePath);
@@ -115,6 +128,11 @@ public sealed class JsonLibraryService : ILibraryService
                             filePath));
                     }
                 }
+
+                if (discoveredPaths.Count == discoveredBeforeRoot)
+                {
+                    emptyRoots.Add(root);
+                }
             }
 
             discoveredPaths = discoveredPaths
@@ -123,6 +141,25 @@ public sealed class JsonLibraryService : ILibraryService
                 .ToList();
 
             var previousEntries = _entries!;
+
+            // An accessible root unexpectedly returning zero songs is not evidence that
+            // all previously indexed songs were deleted. Keep them until a later scan.
+            foreach (var emptyRoot in emptyRoots)
+            {
+                if (!previousEntries.Keys.Any(path => IsWithinRoot(path, emptyRoot)))
+                {
+                    continue;
+                }
+
+                if (!inaccessiblePaths.Contains(emptyRoot, StringComparer.OrdinalIgnoreCase))
+                {
+                    inaccessiblePaths.Add(emptyRoot);
+                    discoveryErrors++;
+                }
+
+                _logger.Warning($"Library root returned no music files; keeping indexed tracks: {emptyRoot}");
+            }
+
             var nextEntries = new Dictionary<string, LibraryIndexEntryDocument>(StringComparer.OrdinalIgnoreCase);
             var inMemoryTracks = new List<Track>(discoveredPaths.Count);
             var added = 0;
@@ -201,6 +238,42 @@ public sealed class JsonLibraryService : ILibraryService
                     filePath));
             }
 
+            // Catch roots that disappear after initial discovery, before committing.
+            foreach (var root in normalizedRoots)
+            {
+                if (Directory.Exists(root) ||
+                    inaccessiblePaths.Contains(root, StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                inaccessiblePaths.Add(root);
+                failed++;
+                _logger.Warning($"Library root disappeared during scan; keeping indexed tracks: {root}");
+            }
+
+            // Retain old entries only for still-configured roots with read failures.
+            // Roots explicitly removed from the settings are pruned normally.
+            var retained = 0;
+            foreach (var entry in previousEntries)
+            {
+                if (nextEntries.ContainsKey(entry.Key) ||
+                    !configuredRoots.Any(root => IsWithinRoot(entry.Key, root)) ||
+                    !inaccessiblePaths.Any(path => IsWithinRoot(entry.Key, path)))
+                {
+                    continue;
+                }
+
+                nextEntries.Add(entry.Key, entry.Value);
+                inMemoryTracks.Add(entry.Value.Track.ToTrack());
+                retained++;
+            }
+
+            if (retained > 0)
+            {
+                _logger.Warning($"Library scan preserved {retained} indexed tracks from unavailable paths.");
+            }
+
             var removed = previousEntries.Keys.Count(path => !nextEntries.ContainsKey(path));
             var completedUtc = DateTimeOffset.UtcNow;
 
@@ -213,7 +286,9 @@ public sealed class JsonLibraryService : ILibraryService
 
             // discoveredPaths is already ordinal-path sorted, so avoid a second
             // metadata sort that the folder browser immediately discards.
-            var orderedTracks = inMemoryTracks.ToArray();
+            var orderedTracks = inMemoryTracks
+                .OrderBy(track => track.FilePath, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
 
             var snapshot = new LibrarySnapshot(orderedTracks, _lastScanUtc);
             progress?.Report(new LibraryScanProgress(
@@ -498,6 +573,13 @@ public sealed class JsonLibraryService : ILibraryService
 
     private static string GetPrimaryArtist(Track track) =>
         string.IsNullOrWhiteSpace(track.AlbumArtist) ? track.Artist : track.AlbumArtist;
+
+    private static bool IsWithinRoot(string filePath, string root)
+    {
+        var prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        return filePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string NormalizePath(string path) => Path.GetFullPath(path.Trim());
 

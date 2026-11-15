@@ -2,11 +2,16 @@ namespace CadenceStudio.Infrastructure;
 
 public sealed class AppPaths
 {
-    public AppPaths()
+    public AppPaths() : this(null) { }
+
+    // An isolated root allows regression tests without touching the real app data.
+    public AppPaths(string? rootOverride)
     {
-        Root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "CadenceStudio");
+        Root = rootOverride is null
+            ? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CadenceStudio")
+            : Path.GetFullPath(rootOverride);
 
         Cache = Path.Combine(Root, "cache");
         Logs = Path.Combine(Root, "logs");
