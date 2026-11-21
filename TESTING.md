@@ -1,3 +1,45 @@
+# M3 — Root persistence and hierarchy recovery (unreleased)
+
+Run the console regression suites, not `dotnet test`:
+
+```powershell
+dotnet run --project tests/CadenceStudio.Library.Tests -c Release
+dotnet run --project tests/CadenceStudio.Library.V2.Tests -c Release
+dotnet run --project tests/CadenceStudio.Library.UI.Tests -c Release
+dotnet run --project tests/CadenceStudio.Library.M3.Tests -c Release
+dotnet build CadenceStudio.sln -c Release
+```
+
+Set process-local `TEMP`/`TMP` to a disposable fixture directory first. The M3
+suite uses a headless STA dispatcher with isolated settings/index fixtures; it
+never launches the application window, playback engine, or network enrichment.
+It covers prompt root saves, ordered settings snapshots, failed-save retry,
+explicit removal authorization, offline/missing configuration, topology changes,
+stale startup work, shutdown ordering, schema stability, and track-write auditing.
+
+Root omission is no longer deletion authorization. Library-service callers must
+pass `explicitlyRemovedRoots` for intentional root pruning. The UI supplies this
+only after saving an explicit root edit. Pending removal intent is saved in the
+additive `PendingLibraryRootRemovals` session field, restored after interruption,
+and retired durably only after committed pruning. Old/missing/unreadable sessions
+default to no removal authority. Startup reports pending removal; **Scan** resumes
+it explicitly, including when the last configured root has been removed. Failed
+root saves block scanning; **Scan** retries saving first. Failed pruning or failed
+intent cleanup retains safe retry intent. Missing configuration preserves cached
+tracks and explains why their grouping may need recovery. Root changes rebuild
+from cached metadata; unchanged-root scans retain stable folder objects. Startup
+merges committed incremental batches over its complete cache, but honors deletions
+from a newer complete scan snapshot.
+
+Optional large-library comparison: set `CADENCE_M3_BENCHMARK_COPY` to an already
+protected, disposable copy beneath the fixture `TEMP` directory, and set
+`CADENCE_M3_CASE` to `M2 copied profile`. This opt-in check expects 41,245 tracks,
+derives the expected top-folder paths from the saved index, and refuses metadata reads. It enumerates the
+saved roots for an unchanged warm scan, modifies only the copied index, and
+compares track-row fingerprints and schema. Never point it at production, the
+retained development profile, or the protected backup itself. No release/version
+change or live GUI validation is implied by these checks.
+
 # v1.0-dev.10.11.2 Premium Now Playing Stage Test
 
 1. Run `./build.ps1 -Run`.

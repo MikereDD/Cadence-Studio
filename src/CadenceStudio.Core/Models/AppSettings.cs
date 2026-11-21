@@ -25,6 +25,7 @@ public sealed class AppSettings
     public string SelectedNowPlayingTab { get; set; } = "Details";
     public Guid? SelectedPlaylistId { get; set; }
     public List<string> LibraryRoots { get; set; } = [];
+    public List<string> PendingLibraryRootRemovals { get; set; } = [];
     public List<string> QueuePaths { get; set; } = [];
     public string? CurrentTrackPath { get; set; }
     public string? SelectedQueueTrackPath { get; set; }
@@ -48,6 +49,7 @@ public sealed class AppSettings
         Typography = Enum.IsDefined(Typography) ? Typography : TypographyProfile.Cadence;
         TextSize = Enum.IsDefined(TextSize) ? TextSize : TextScale.Standard;
         LibraryRoots ??= [];
+        PendingLibraryRootRemovals ??= [];
         QueuePaths ??= [];
         Equalizer ??= new EqualizerSettings();
         Equalizer.Normalize();
@@ -59,6 +61,13 @@ public sealed class AppSettings
         LibraryRoots = LibraryRoots
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Select(path => path.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        PendingLibraryRootRemovals = PendingLibraryRootRemovals
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => path.Trim())
+            .Except(LibraryRoots, StringComparer.OrdinalIgnoreCase)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 

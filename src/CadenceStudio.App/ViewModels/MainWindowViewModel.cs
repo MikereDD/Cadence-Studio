@@ -78,6 +78,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _settings = settings;
 
         LibraryRoots = new ObservableCollection<string>(settings.LibraryRoots);
+        _pendingRootRemovals.UnionWith((settings.PendingLibraryRootRemovals ?? [])
+            .Where(root => !string.IsNullOrWhiteSpace(root))
+            .Except(LibraryRoots, StringComparer.OrdinalIgnoreCase));
         LibraryFolders = [];
         _liveLibraryTree = new LibraryLiveTreeIndex(LibraryFolders);
         Queue = [];
@@ -555,11 +558,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    public async Task SaveSessionAsync()
-    {
-        CaptureSessionState();
-        await _sessionService.SaveAsync(_settings).ConfigureAwait(false);
-    }
+    public Task SaveSessionAsync() => QueueSessionSave();
 
     public double? SavedWindowLeft => _settings.WindowLeft;
     public double? SavedWindowTop => _settings.WindowTop;
@@ -637,12 +636,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Capture the current position before disposing the playback graph. Audio
         // is then stopped immediately so a slow session write can never leave
         // Cadence Studio playing after the window has been asked to close.
-        CaptureSessionState();
+        var shutdownSave = SaveSessionAsync();
         Dispose();
 
         try
         {
-            _sessionService.SaveAsync(_settings).ConfigureAwait(false).GetAwaiter().GetResult();
+            shutdownSave.ConfigureAwait(false).GetAwaiter().GetResult();
         }
         catch (Exception exception)
         {
@@ -668,6 +667,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _settings.SelectedNowPlayingTab = SelectedNowPlayingTab;
         _settings.SelectedPlaylistId = _playlistsInitialized ? SelectedPlaylist?.Id : _settings.SelectedPlaylistId;
         _settings.LibraryRoots = LibraryRoots.ToList();
+        _settings.PendingLibraryRootRemovals = _pendingRootRemovals.ToList();
         _settings.QueuePaths = Queue.Select(track => track.FilePath).ToList();
         _settings.CurrentTrackPath = _playbackService.Snapshot.CurrentTrack?.FilePath;
         _settings.SelectedQueueTrackPath = SelectedQueueTrack?.FilePath;
@@ -696,33 +696,70 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             LibraryScanStatus = "Loading saved library index…";
             var startupTimer = Stopwatch.StartNew();
+            var contentRevision = _libraryContentRevision;
+            var completeContentRevision = _libraryCompleteContentRevision;
             var snapshot = await _libraryService.LoadAsync();
             var indexLoadMilliseconds = startupTimer.ElapsedMilliseconds;
 
             // Build the 40k-track folder hierarchy away from the WPF dispatcher.
             // The completed plain view-model tree is attached in one short UI update.
-            var roots = LibraryRoots.ToArray();
-            var searchText = LibrarySearchText;
             startupTimer.Restart();
-            var preparedFolders = await Task.Run(() =>
-                BuildLibraryBrowserNodes(snapshot.Tracks, roots, searchText));
+            IReadOnlyList<LibraryFolderNode> preparedFolders;
+            string[] roots;
+            string searchText;
+            do
+            {
+                if (_disposed) return;
+                if (contentRevision != _libraryContentRevision)
+                {
+                    if (completeContentRevision != _libraryCompleteContentRevision)
+                    {
+                        // A completed scan owns deletions as well as additions.
+                        snapshot = new LibrarySnapshot(_libraryTracks.ToArray(), _libraryLastScanUtc);
+                        completeContentRevision = _libraryCompleteContentRevision;
+                    }
+                    else
+                    {
+                        // Progress publishes only committed deltas, not the complete
+                        // cache. Preserve unchanged startup tracks until hydration.
+                        var merged = snapshot.Tracks.ToDictionary(track => track.FilePath, StringComparer.OrdinalIgnoreCase);
+                        foreach (var track in _libraryTracks) merged[track.FilePath] = track;
+                        snapshot = new LibrarySnapshot(merged.Values.ToArray(), snapshot.LastScanUtc);
+                    }
+                    contentRevision = _libraryContentRevision;
+                }
+                roots = CurrentLibraryRootContext();
+                searchText = LibrarySearchText;
+                preparedFolders = await Task.Run(() =>
+                    BuildLibraryBrowserNodes(snapshot.Tracks, roots, searchText));
+                // Preparation never owns the current UI configuration. Reprepare
+                // from cached tracks if roots/search changed while it was running.
+            } while (!roots.SequenceEqual(CurrentLibraryRootContext(), StringComparer.OrdinalIgnoreCase) ||
+                     !string.Equals(searchText, LibrarySearchText, StringComparison.Ordinal) ||
+                     contentRevision != _libraryContentRevision);
+            if (_disposed) return;
             var treeBuildMilliseconds = startupTimer.ElapsedMilliseconds;
 
             RunOnUiThread(() =>
             {
                 ApplyLibrarySnapshot(snapshot, preparedFolders);
-                LibraryScanStatus = snapshot.Tracks.Count == 0
-                    ? "No indexed tracks yet"
-                    : string.Empty;
-                StatusText = snapshot.Tracks.Count == 0
-                    ? "Library ready • Scan a saved root to begin"
-                    : $"Library ready • {IndexedTrackCountText}";
+                if (_libraryRootsSaved && !IsLibraryScanning)
+                {
+                    LibraryScanStatus = _pendingRootRemovals.Count > 0
+                        ? "Library root removal pending • Scan to finish"
+                        : snapshot.Tracks.Count > 0 && LibraryRoots.Count == 0
+                            ? MissingLibraryRootConfigurationStatus
+                            : snapshot.Tracks.Count == 0 ? "No indexed tracks yet" : string.Empty;
+                    StatusText = snapshot.Tracks.Count == 0
+                        ? "Library ready • Scan a saved root to begin"
+                        : $"Library ready • {IndexedTrackCountText}";
+                }
             });
 
             _logger.Info(
                 $"Library startup ready. Tracks={snapshot.Tracks.Count}, IndexLoadMs={indexLoadMilliseconds}, TreeBuildMs={treeBuildMilliseconds}.");
 
-            if (snapshot.Tracks.Count == 0 && LibraryRoots.Count > 0)
+            if (snapshot.Tracks.Count == 0 && LibraryRoots.Count > 0 && _libraryRootsSaved && !IsLibraryScanning)
             {
                 RunOnUiThread(() => _ = ScanLibraryAsync());
             }
@@ -738,8 +775,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task ScanLibraryAsync(bool allowEmptyRoots = false)
+    private async Task ScanLibraryAsync()
     {
+        if (!_libraryRootsSaved)
+        {
+            if (_sessionSaveTask.IsCompleted)
+                await PersistLibraryRootsAndScanAsync();
+            else LibraryScanStatus = "Saving library roots…";
+            return;
+        }
+
         if (IsLibraryScanning)
         {
             _libraryRescanRequested = true;
@@ -748,9 +793,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (LibraryRoots.Count == 0 && !allowEmptyRoots)
+        // _libraryRootsSaved above gates both roots and their removal intent.
+        // A durable explicit removal can be retried even after the last root is gone.
+        if (LibraryRoots.Count == 0 && _pendingRootRemovals.Count == 0)
         {
-            LibraryScanStatus = "Add a library root before scanning";
+            LibraryScanStatus = _libraryTracks.Count > 0
+                ? MissingLibraryRootConfigurationStatus
+                : "Add a library root before scanning";
             StatusText = "Add a music folder before scanning the library.";
             return;
         }
@@ -767,13 +816,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         LibraryScanStatus = "Discovering music files…";
         StatusText = "Library scan running in the background • Playback remains available";
 
-        var progress = new Progress<LibraryScanProgress>(ApplyLibraryScanProgress);
+        var rootRevision = _libraryRootRevision;
+        var scanGeneration = ++_libraryScanGeneration;
+        var progress = new Progress<LibraryScanProgress>(value =>
+        {
+            if (!_disposed && scanGeneration == _libraryScanGeneration &&
+                rootRevision == _libraryRootRevision && _libraryRootsSaved)
+                ApplyLibraryScanProgress(value);
+        });
 
         try
         {
             var requestedRoots = LibraryRoots.ToArray();
+            var removedRoots = _pendingRootRemovals.ToArray();
             var result = await Task.Run(() =>
-                _libraryService.ScanAsync(requestedRoots, progress, cancellationToken), cancellationToken);
+                _libraryService.ScanAsync(requestedRoots, progress, cancellationToken, removedRoots), cancellationToken);
+            if (_disposed || rootRevision != _libraryRootRevision || !_libraryRootsSaved) return;
             // Reconcile committed changes; do not collapse expanded folders by
             // replacing the entire TreeView after the scan completes.
             ApplyCompletedLibrarySnapshot(result.Snapshot);
@@ -783,16 +841,23 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             StatusText = $"Library updated • +{result.Added} new • {result.Updated} changed • {result.Removed} removed" +
                          (result.Failed > 0 ? $" • {result.Failed} skipped" : string.Empty);
+            await ClearCompletedRootRemovalsAsync(removedRoots, rootRevision);
         }
         catch (OperationCanceledException)
         {
-            LibraryScanStatus = "Scan cancelled";
-            StatusText = "Library scan cancelled • Existing index preserved";
+            if (!_disposed && rootRevision == _libraryRootRevision && _libraryRootsSaved)
+            {
+                LibraryScanStatus = "Scan cancelled";
+                StatusText = "Library scan cancelled • Existing index preserved";
+            }
         }
         catch (Exception exception)
         {
-            LibraryScanStatus = "Scan failed • Existing index preserved";
-            StatusText = $"Library scan failed: {exception.Message}";
+            if (!_disposed && rootRevision == _libraryRootRevision && _libraryRootsSaved)
+            {
+                LibraryScanStatus = "Scan failed • Existing index preserved";
+                StatusText = $"Library scan failed: {exception.Message}";
+            }
             _logger.Error("Library scan failed.", exception);
         }
         finally
@@ -803,7 +868,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             if (_libraryRescanRequested && !_disposed)
             {
                 _libraryRescanRequested = false;
-                _ = ScanLibraryAsync(allowEmptyRoots: true);
+                _ = ScanLibraryAsync();
             }
         }
     }
@@ -835,6 +900,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             : $"{progress.Stage} • {counts} • {Path.GetFileName(progress.CurrentPath)}";
 
         if (progress.PublishedTracks is not { Count: > 0 } batch) return;
+        _libraryContentRevision++;
         foreach (var track in batch)
         {
             if (_libraryTrackPositions.TryGetValue(track.FilePath, out var position))
@@ -846,12 +912,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
         OnPropertyChanged(nameof(IndexedTrackCountText));
-        if (_liveLibraryTree.Apply(batch, LibraryRoots, LibrarySearchText))
+        if (!EnsureLibraryTopology() && _liveLibraryTree.Apply(batch, LibraryRoots, LibrarySearchText))
             OnPropertyChanged(nameof(LibraryFolderCountText));
     }
 
     private void ApplyCompletedLibrarySnapshot(LibrarySnapshot snapshot)
     {
+        _libraryCompleteContentRevision = ++_libraryContentRevision;
         // Change the stored source list once; reconcile only folder/track deltas
         // against existing WPF nodes, preserving expansion and selection.
         _libraryTracks.Clear();
@@ -862,7 +929,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _libraryTracks.Add(track);
         }
         _libraryLastScanUtc = snapshot.LastScanUtc;
-        if (_liveLibraryTree.Synchronize(snapshot.Tracks, LibraryRoots, LibrarySearchText))
+        if (!EnsureLibraryTopology() && _liveLibraryTree.Synchronize(snapshot.Tracks, LibraryRoots, LibrarySearchText))
             OnPropertyChanged(nameof(LibraryFolderCountText));
         if (SelectedPlaylist is not null) RebuildSelectedPlaylistTracks();
         OnPropertyChanged(nameof(IndexedTrackCountText));
@@ -873,6 +940,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         LibrarySnapshot snapshot,
         IReadOnlyList<LibraryFolderNode>? preparedFolders = null)
     {
+        _libraryCompleteContentRevision = ++_libraryContentRevision;
         _libraryTracks.Clear();
         _libraryTrackPositions.Clear();
         foreach (var track in snapshot.Tracks)
@@ -911,6 +979,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void ReplaceLibraryFolders(IReadOnlyList<LibraryFolderNode> nodes)
     {
         _liveLibraryTree.Reset(nodes);
+        _libraryTreeRoots = CurrentLibraryRootContext();
         OnPropertyChanged(nameof(LibraryFolderCountText));
     }
 
@@ -1193,16 +1262,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             SelectedLibraryRoot = LibraryRoots.First(existing =>
                 string.Equals(existing, folder, StringComparison.OrdinalIgnoreCase));
-            StatusText = "That library root is already saved.";
+            if (!_libraryRootsSaved) _ = PersistLibraryRootsAndScanAsync();
+            else StatusText = "That library root is already saved.";
             return;
         }
 
         LibraryRoots.Add(folder);
+        _pendingRootRemovals.Remove(folder);
         SelectedLibraryRoot = folder;
         OnPropertyChanged(nameof(LibraryCountText));
-        StatusText = "Library root saved • Starting background scan";
         _logger.Info($"Library root added: {folder}");
-        _ = ScanLibraryAsync();
+        _ = PersistLibraryRootsAndScanAsync();
     }
 
     private void RemoveLibraryRoot()
@@ -1215,11 +1285,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         var removed = SelectedLibraryRoot;
         LibraryRoots.Remove(removed);
+        _pendingRootRemovals.Add(removed);
         SelectedLibraryRoot = null;
         OnPropertyChanged(nameof(LibraryCountText));
-        StatusText = "Library root removed • Refreshing index";
         _logger.Info($"Library root removed: {removed}");
-        _ = ScanLibraryAsync(allowEmptyRoots: true);
+        _ = PersistLibraryRootsAndScanAsync();
     }
 
     private void OpenAudioFiles()

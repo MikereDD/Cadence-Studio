@@ -56,21 +56,36 @@ public sealed class SqliteLibraryService : ILibraryService
     public async Task<LibraryScanResult> ScanAsync(
         IEnumerable<string> roots,
         IProgress<LibraryScanProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? explicitlyRemovedRoots = null)
     {
         ArgumentNullException.ThrowIfNull(roots);
+        var removedRoots = (explicitlyRemovedRoots ?? [])
+            .Where(root => !string.IsNullOrWhiteSpace(root))
+            .Select(root =>
+            {
+                var path = root.Trim();
+                if (!Path.IsPathFullyQualified(path))
+                    throw new ArgumentException("Removed roots must be fully qualified paths.", nameof(explicitlyRemovedRoots));
+                return Path.GetFullPath(path);
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
         var scanWatch = Stopwatch.StartNew();
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             using var db = await OpenAsync(cancellationToken).ConfigureAwait(false);
             var discoveryWatch = Stopwatch.StartNew();
-            var previous = ReadStoredEntries(db, cancellationToken);
             var configuredRoots = roots
                 .Where(root => !string.IsNullOrWhiteSpace(root))
                 .Select(root => Path.GetFullPath(root.Trim()))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+            if (configuredRoots.Length == 0 && removedRoots.Length == 0)
+                return new LibraryScanResult(ReadSnapshot(db, cancellationToken), 0, 0, 0, 0, 0);
+
+            var previous = ReadStoredEntries(db, cancellationToken);
             var availableRoots = configuredRoots.Where(Directory.Exists).ToArray();
             var failedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var discovered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -295,8 +310,10 @@ public sealed class SqliteLibraryService : ILibraryService
                 var belongsToConfiguredRoot = configuredRoots.Any(root => WithinRoot(path, root));
                 if (!belongsToConfiguredRoot)
                 {
-                    // Explicitly removed root: delete its old entries.
-                    deletedPaths.Add(path);
+                    // Absence from settings is not deletion authorization. A removed
+                    // parent also cannot override a still-configured nested root.
+                    if (removedRoots.Any(root => WithinRoot(path, root)))
+                        deletedPaths.Add(path);
                 }
                 else if (!discovered.Contains(path) &&
                          !failedDirectories.Any(directory => WithinRoot(path, directory)))

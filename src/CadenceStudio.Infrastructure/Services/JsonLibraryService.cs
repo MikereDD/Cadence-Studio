@@ -72,9 +72,21 @@ public sealed class JsonLibraryService : ILibraryService
     public async Task<LibraryScanResult> ScanAsync(
         IEnumerable<string> roots,
         IProgress<LibraryScanProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? explicitlyRemovedRoots = null)
     {
         ArgumentNullException.ThrowIfNull(roots);
+        var removedRoots = (explicitlyRemovedRoots ?? [])
+            .Where(root => !string.IsNullOrWhiteSpace(root))
+            .Select(root =>
+            {
+                var path = root.Trim();
+                if (!Path.IsPathFullyQualified(path))
+                    throw new ArgumentException("Removed roots must be fully qualified paths.", nameof(explicitlyRemovedRoots));
+                return Path.GetFullPath(path);
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -88,6 +100,9 @@ public sealed class JsonLibraryService : ILibraryService
                 .Select(NormalizePath)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+            if (configuredRoots.Length == 0 && removedRoots.Length == 0)
+                return new LibraryScanResult(CreateSnapshot(), 0, 0, 0, 0, 0);
+
             var normalizedRoots = configuredRoots.Where(Directory.Exists).ToArray();
             var inaccessiblePaths = configuredRoots
                 .Where(root => !Directory.Exists(root))
@@ -252,14 +267,16 @@ public sealed class JsonLibraryService : ILibraryService
                 _logger.Warning($"Library root disappeared during scan; keeping indexed tracks: {root}");
             }
 
-            // Retain old entries only for still-configured roots with read failures.
-            // Roots explicitly removed from the settings are pruned normally.
+            // An omitted root is retained unless explicitly authorized for removal.
+            // Configured roots always keep their normal outage/pruning protections.
             var retained = 0;
             foreach (var entry in previousEntries)
             {
-                if (nextEntries.ContainsKey(entry.Key) ||
-                    !configuredRoots.Any(root => IsWithinRoot(entry.Key, root)) ||
-                    !inaccessiblePaths.Any(path => IsWithinRoot(entry.Key, path)))
+                var belongsToConfiguredRoot = configuredRoots.Any(root => IsWithinRoot(entry.Key, root));
+                var preserve = belongsToConfiguredRoot
+                    ? inaccessiblePaths.Any(path => IsWithinRoot(entry.Key, path))
+                    : !removedRoots.Any(root => IsWithinRoot(entry.Key, root));
+                if (nextEntries.ContainsKey(entry.Key) || !preserve)
                 {
                     continue;
                 }
@@ -271,7 +288,7 @@ public sealed class JsonLibraryService : ILibraryService
 
             if (retained > 0)
             {
-                _logger.Warning($"Library scan preserved {retained} indexed tracks from unavailable paths.");
+                _logger.Warning($"Library scan preserved {retained} indexed tracks from omitted or unavailable paths.");
             }
 
             var removed = previousEntries.Keys.Count(path => !nextEntries.ContainsKey(path));
