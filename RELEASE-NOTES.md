@@ -22,7 +22,7 @@ No stable automatic-update discovery manifest is included.
 
 Release solution build, Library V1/V2/M3, Library UI, audio, startup-isolation, and manifest-security regression checks have passed.
 
-Updater integration isolation, final packaged-application smoke testing, and remaining native GUI acceptance must be resolved or explicitly documented before publication.
+Windows x64 packaged startup and Windows Sandbox installation, Settings, About, and corrected uninstall smoke tests passed. Online updater integration testing was deferred because its current test harness uses the production per-user update directory. No stable automatic-update discovery manifest is published. The full native GUI acceptance matrix remains outside the verified smoke-test scope.
 
 # Cadence Studio v1.3.1 — Stable Maintenance Release
 

@@ -57,7 +57,6 @@ Name: "{autodesktop}\Cadence Studio"; Filename: "{app}\{#MyAppExeName}"; Tasks: 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch Cadence Studio"; Flags: nowait postinstall skipifsilent
 
-[UninstallDelete]
-; Intentionally do not remove %LOCALAPPDATA%\CadenceStudio.
-; Library index, playlists, cache, sessions, diagnostics, and settings survive upgrades/uninstall.
-Type: filesandordirs; Name: "{app}"
+; Inno Setup automatically removes files installed through [Files].
+; Preserve application data under %LOCALAPPDATA%\CadenceStudio.
+; Do not recursively remove the installation directory.

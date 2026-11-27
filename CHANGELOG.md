@@ -11,6 +11,7 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 - Strengthened startup registration isolation for disposable test profiles.
 - Refined visual styling and added updated icon resources.
 - Updated application and installer version metadata to v1.4.0.
+- Removed redundant recursive installer-directory deletion; verified corrected uninstall in Windows Sandbox.
 - Retained manual installer and portable ZIP distribution without an automatic-update discovery manifest.
 
 ## v1.3.1 — Stable maintenance release
