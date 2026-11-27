@@ -1,3 +1,29 @@
+# Cadence Studio v1.4.0 — Library Reliability and Interface Update
+
+Cadence Studio v1.4.0 improves library responsiveness, indexing reliability, and the music browsing experience while retaining the existing playback and visualizer capabilities.
+
+## Highlights
+
+- Improved library indexing, persistent state, and recovery safeguards.
+- Refined the Library folder tree, live search, filtering, and clear-search controls.
+- Improved layout behavior in narrow windows, with larger text, and while scanning.
+- Improved cache-loading, scan-progress, and failure-status presentation.
+- Fixed asynchronous UI status updates and overlapping library initialization.
+- Refined icon styling and theme-aware interface presentation.
+- Strengthened isolated-profile startup handling to protect production settings.
+
+## Distribution
+
+Manual Windows release with a per-user installer and portable ZIP variants for self-contained and framework-dependent deployment. SHA-256 checksums accompany the packages.
+
+No stable automatic-update discovery manifest is included.
+
+## Verification
+
+Release solution build, Library V1/V2/M3, Library UI, audio, startup-isolation, and manifest-security regression checks have passed.
+
+Updater integration isolation, final packaged-application smoke testing, and remaining native GUI acceptance must be resolved or explicitly documented before publication.
+
 # Cadence Studio v1.3.1 — Stable Maintenance Release
 
 Cadence Studio v1.3.1 is a focused interface-copy and usability refinement of v1.3. It retains the monitor-aware fullscreen visualizer, playback engine, library, and settings compatibility.

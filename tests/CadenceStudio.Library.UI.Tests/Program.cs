@@ -14,6 +14,48 @@ static void Require(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
+if (args.Contains("--finite-card-only", StringComparer.Ordinal))
+{
+    LibraryHeaderLayoutChecks.Run(Check, finiteCardOnly: true);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Contains("--status-ui-only", StringComparer.Ordinal))
+{
+    LibraryHeaderLayoutChecks.Run(Check, statusOnly: true);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Contains("--status-only", StringComparer.Ordinal))
+{
+    LibraryStatusPresentationChecks.Run(Check);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Contains("--tree-ui-only", StringComparer.Ordinal))
+{
+    LibraryHeaderLayoutChecks.Run(Check, treeOnly: true);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Contains("--search-ui-only", StringComparer.Ordinal))
+{
+    LibraryHeaderLayoutChecks.Run(Check, searchOnly: true);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Contains("--search-only", StringComparer.Ordinal))
+{
+    LibrarySearchPresentationChecks.Run(Check);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
 var root = Path.Combine(Path.GetTempPath(), "CadenceLiveUiFixture");
 var first = Track.FromPath(Path.Combine(root, "Country", "Album", "01.mp3"));
 var second = Track.FromPath(Path.Combine(root, "Country", "Album", "02.mp3"));
@@ -94,6 +136,10 @@ Check("Final snapshot reconciles removals without replacing expanded folders", (
         "Completion did not remove the deleted track");
     Require(visible.Any(node => node.Name == "Rock"), "Completion did not add new root folder");
 });
+
+LibrarySearchPresentationChecks.Run(Check);
+LibraryStatusPresentationChecks.Run(Check);
+LibraryHeaderLayoutChecks.Run(Check);
 
 Console.WriteLine($"Library UI test failures: {failures}");
 return failures == 0 ? 0 : 1;

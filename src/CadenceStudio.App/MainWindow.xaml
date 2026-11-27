@@ -121,21 +121,24 @@
 
                         <StackPanel>
                             <TextBlock Text="YOUR MUSIC" Style="{StaticResource CaptionStyle}" FontWeight="SemiBold" Margin="10,0,0,8" />
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsLibraryActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Library">
+                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsLibraryActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Library" AutomationProperties.Name="Library">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="▦" FontFamily="Segoe UI Symbol" Width="26" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
+                                    <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
+                                                    Tag="{StaticResource CadenceLibraryIconGeometry}" />
                                     <TextBlock Text="Library" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsPlaylistsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Playlists">
+                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsPlaylistsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Playlists" AutomationProperties.Name="Playlists">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="≡" FontFamily="Segoe UI Symbol" Width="26" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
+                                    <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
+                                                    Tag="{StaticResource CadencePlaylistsIconGeometry}" />
                                     <TextBlock Text="Playlists" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsQueueActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Queue">
+                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsQueueActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Queue" AutomationProperties.Name="Queue">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="☷" FontFamily="Segoe UI Symbol" Width="26" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
+                                    <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
+                                                    Tag="{StaticResource CadenceQueueIconGeometry}" />
                                     <TextBlock Text="Queue" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
@@ -143,9 +146,10 @@
 
                         <StackPanel Grid.Row="1" Margin="0,26,0,0">
                             <TextBlock Text="TOOLS" Style="{StaticResource CaptionStyle}" FontWeight="SemiBold" Margin="10,0,0,8" />
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings">
+                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings" AutomationProperties.Name="Settings">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="⚙" FontFamily="Segoe UI Symbol" Width="26" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
+                                    <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
+                                                    Tag="{StaticResource CadenceSettingsIconGeometry}" />
                                     <TextBlock Text="Settings" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
@@ -426,130 +430,216 @@
                         <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="18">
                             <Grid>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
+                                    <!-- Controls use at most half of tight space; roomy cards
+                                         cap this row at content height and give the rest to the tree. -->
+                                    <RowDefinition Height="*" MaxHeight="{Binding ActualHeight, ElementName=LibraryControlsContent}" />
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="8" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="8" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Music library" Style="{StaticResource PanelTitleStyle}" />
-                                        <TextBlock Style="{StaticResource CaptionStyle}" Margin="0,4,0,0">
-                                            <Run Text="{Binding IndexedTrackCountText, Mode=OneWay}" />
-                                            <Run Text=" • " />
-                                            <Run Text="{Binding LibraryFolderCountText, Mode=OneWay}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Style="{StaticResource StudioUtilityButtonStyle}"
-                                            Content="Root" Command="{Binding AddLibraryRootCommand}" ToolTip="Add library root" />
-                                    <Button Grid.Column="3" Style="{StaticResource StudioUtilityPrimaryButtonStyle}"
-                                            Content="Scan" Command="{Binding ScanLibraryCommand}" ToolTip="Rescan saved roots"
-                                            Visibility="{Binding IsLibraryIdle, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    <Button Grid.Column="3" Style="{StaticResource StudioUtilityDangerButtonStyle}"
-                                            Content="Cancel scan" Command="{Binding CancelLibraryScanCommand}" ToolTip="Stop the active library scan"
-                                            Visibility="{Binding IsLibraryScanning, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                </Grid>
-
-                                <ListBox Grid.Row="1" ItemsSource="{Binding LibraryRoots}" SelectedItem="{Binding SelectedLibraryRoot}"
-                                         Style="{StaticResource DarkListBoxStyle}" ItemContainerStyle="{StaticResource CompactListBoxItemStyle}"
-                                         MaxHeight="70" Margin="0,12,0,0">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid>
+                                <ScrollViewer x:Name="LibraryControlsScroll" Grid.Row="0"
+                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                              CanContentScroll="False" PanningMode="VerticalOnly"
+                                              Focusable="False" IsTabStop="False">
+                                    <Grid x:Name="LibraryControlsContent">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="Music library" Style="{StaticResource PanelTitleStyle}" />
+                                                <TextBlock Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" TextWrapping="Wrap">
+                                                    <Run Text="{Binding IndexedTrackCountText, Mode=OneWay}" />
+                                                    <Run Text=" • " />
+                                                    <Run Text="{Binding LibraryFolderCountText, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Grid Grid.Row="1" Margin="0,10,0,0">
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="24" />
                                                     <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="8" />
+                                                    <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <Border Width="18" Height="18" CornerRadius="5" Background="{DynamicResource SurfaceHoverBrush}">
-                                                    <TextBlock Text="♪" FontFamily="Segoe UI Symbol" FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Border>
-                                                <TextBlock Grid.Column="1" Text="{Binding}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding}" />
+                                                <Button Style="{StaticResource StudioUtilityButtonStyle}"
+                                                        Content="Root" Command="{Binding AddLibraryRootCommand}" ToolTip="Add library root" />
+                                                <!-- Hidden (not Collapsed) reserves the longer action's width,
+                                                     keeping controls aligned as scan state changes. -->
+                                                <Grid Grid.Column="2">
+                                                    <Button Content="Scan" Command="{Binding ScanLibraryCommand}" ToolTip="Rescan saved roots">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource StudioUtilityPrimaryButtonStyle}">
+                                                                <Setter Property="Visibility" Value="Hidden" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsLibraryIdle}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                    <Button Content="Cancel scan" Command="{Binding CancelLibraryScanCommand}" ToolTip="Stop the active library scan">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource StudioUtilityDangerButtonStyle}">
+                                                                <Setter Property="Visibility" Value="Hidden" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsLibraryScanning}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                </Grid>
                                             </Grid>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
+                                        </Grid>
 
-                                <Border Grid.Row="2" Style="{StaticResource SearchBoxStyle}" Margin="0,10,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="22" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="⌕" FontFamily="Segoe UI Symbol" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
-                                        <TextBox x:Name="LibrarySearchTextBox" Grid.Column="1" Style="{StaticResource SearchTextBoxStyle}"
-                                                 Text="{Binding LibrarySearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
-                                                 ToolTip="Search folders, filenames, title, artist, album, genre, or path" />
-                                        <TextBlock Grid.Column="1" Text="Search library…" Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                        <ListBox Grid.Row="1" ItemsSource="{Binding LibraryRoots}" SelectedItem="{Binding SelectedLibraryRoot}"
+                                                 Style="{StaticResource DarkListBoxStyle}" ItemContainerStyle="{StaticResource CompactListBoxItemStyle}"
+                                                 MaxHeight="70" Margin="0,12,0,0">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="24" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Width="18" Height="18" CornerRadius="5" Background="{DynamicResource SurfaceHoverBrush}">
+                                                            <TextBlock Text="♪" FontFamily="Segoe UI Symbol" FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Text="{Binding}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+
+                                        <Border Grid.Row="2" Style="{StaticResource SearchBoxStyle}" Margin="0,10,0,0">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="22" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="⌕" FontFamily="Segoe UI Symbol" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                                    <TextBox x:Name="LibrarySearchTextBox" Grid.Column="1" Style="{StaticResource SearchTextBoxStyle}"
+                                                             Text="{Binding LibrarySearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                                             ToolTip="Search folders, filenames, title, artist, album, genre, or path" />
+                                                    <TextBlock Grid.Column="1" Text="Search library…" Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding LibrarySearchText}" Value="">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <Button Grid.Column="2" Content="Clear" Command="{Binding ClearLibrarySearchCommand}"
+                                                            Margin="6,0,0,0" ToolTip="Clear library search and show all indexed tracks"
+                                                            AutomationProperties.Name="Clear library search">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource StudioUtilityCompactButtonStyle}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding CanClearLibrarySearch}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                </Grid>
+                                                <TextBlock Grid.Row="1" Text="{Binding LibraryFilterSummaryText}" TextWrapping="Wrap" Margin="0,8,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsLibraryFilterActive}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Border>
+
+                                        <Grid Grid.Row="3" Margin="0,10,0,8">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding LibrarySearchText}" Value="">
-                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        <DataTrigger Binding="{Binding LibraryScanStatus}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                            </Grid.Style>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="{Binding LibraryScanStatus}" Style="{StaticResource CaptionStyle}"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding LibraryScanStatus}" />
+                                            <ProgressBar Grid.Row="1" Style="{StaticResource LibraryProgressBarStyle}"
+                                                         Visibility="{Binding IsLibraryProgressVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                         Maximum="{Binding LibraryScanProgressMaximum, Mode=OneWay}" Value="{Binding LibraryScanFilesProcessed, Mode=OneWay}"
+                                                         IsIndeterminate="{Binding LibraryScanProgressIsIndeterminate, Mode=OneWay}" Margin="0,7,0,0" />
+                                        </Grid>
+
                                     </Grid>
-                                </Border>
+                                </ScrollViewer>
 
-                                <Grid Grid.Row="3" Margin="0,10,0,8">
-                                    <Grid.Style>
-                                        <Style TargetType="Grid">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding LibraryScanStatus}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Grid.Style>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="{Binding LibraryScanStatus}" Style="{StaticResource CaptionStyle}"
-                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding LibraryScanStatus}" />
-                                    <ProgressBar Grid.Row="1" Style="{StaticResource LibraryProgressBarStyle}"
-                                                 Maximum="{Binding LibraryScanProgressMaximum, Mode=OneWay}" Value="{Binding LibraryScanFilesProcessed, Mode=OneWay}"
-                                                 IsIndeterminate="{Binding LibraryScanProgressIsIndeterminate, Mode=OneWay}" Margin="0,7,0,0" />
-                                </Grid>
-
-                                <Grid Grid.Row="4">
+                                <Grid Grid.Row="1">
                                     <TreeView ItemsSource="{Binding LibraryFolders}" Style="{StaticResource DarkTreeViewStyle}"
+                                              ItemContainerStyle="{DynamicResource LibraryViewportTreeItemStyle}"
                                               VirtualizingStackPanel.IsVirtualizing="True"
                                               VirtualizingStackPanel.VirtualizationMode="Recycling"
                                               ScrollViewer.CanContentScroll="True"
-                                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                               ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                              ScrollViewer.PanningMode="Both">
+                                              ScrollViewer.PanningMode="VerticalOnly">
                                         <TreeView.Resources>
-                                            <Style TargetType="TreeViewItem" BasedOn="{StaticResource DarkTreeViewItemStyle}" />
-                                            <HierarchicalDataTemplate DataType="{x:Type vm:LibraryFolderNode}" ItemsSource="{Binding Children}">
-                                                <Grid Margin="0,2,6,2" HorizontalAlignment="Left"
-                                                      Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=TreeView}, Converter={StaticResource LibraryRowWidthConverter}, ConverterParameter=64}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
+                                            <Style x:Key="LibraryViewportTreeItemStyle" TargetType="TreeViewItem" BasedOn="{StaticResource DarkTreeViewItemStyle}">
+                                                <Setter Property="Margin">
+                                                    <Setter.Value>
+                                                        <MultiBinding Converter="{StaticResource LibraryRowWidthConverter}">
+                                                            <Binding RelativeSource="{RelativeSource Self}" />
+                                                            <Binding Path="DataContext" RelativeSource="{RelativeSource Self}" />
+                                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=ItemsPresenter}" />
+                                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=TreeViewItem}" />
+                                                        </MultiBinding>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                            <HierarchicalDataTemplate DataType="{x:Type vm:LibraryFolderNode}" ItemsSource="{Binding Children}"
+                                                                      ItemContainerStyle="{StaticResource LibraryViewportTreeItemStyle}">
+                                                <!-- Size from this container, not the whole tree: indentation
+                                                     and native TreeViewItem chrome consume each level's width. -->
+                                                <Grid Margin="0,2,6,2" HorizontalAlignment="Stretch"
+                                                      Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=TreeViewItem}, Converter={StaticResource LibraryRowWidthConverter}, ConverterParameter=36}">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
                                                     <StackPanel MinWidth="0">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}" />
-                                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionStyle}" Margin="0,2,0,0" />
+                                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" Margin="0,2,0,0" />
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource MediaRowIconButtonStyle}"
+                                                    <WrapPanel Grid.Row="1" Margin="0,4,0,0">
+                                                    <Button Style="{StaticResource MediaRowIconButtonStyle}"
                                                             Command="{Binding DataContext.AddLibraryFolderCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
                                                             CommandParameter="{Binding}" ToolTip="Add this folder and all subfolders to the queue"
                                                             AutomationProperties.Name="Add folder branch to queue">
@@ -558,7 +648,7 @@
                                                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                                StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" />
                                                     </Button>
-                                                    <Button Grid.Column="2" Style="{StaticResource MediaRowIconButtonStyle}"
+                                                    <Button Style="{StaticResource MediaRowIconButtonStyle}"
                                                             Command="{Binding DataContext.PlayLibraryFolderCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
                                                             CommandParameter="{Binding}" ToolTip="Play this folder and all subfolders"
                                                             AutomationProperties.Name="Play folder branch">
@@ -569,7 +659,7 @@
                                                                StrokeThickness="1.55" StrokeLineJoin="Round"
                                                                Stretch="Uniform" Margin="1,0,0,0" />
                                                     </Button>
-                                                    <Button Grid.Column="3" Style="{StaticResource MediaRowIconButtonStyle}"
+                                                    <Button Style="{StaticResource MediaRowIconButtonStyle}"
                                                             Command="{Binding DataContext.AddLibraryFolderToPlaylistCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
                                                             CommandParameter="{Binding}" ToolTip="Add this folder and all subfolders to the selected playlist"
                                                             AutomationProperties.Name="Add folder branch to selected playlist">
@@ -578,26 +668,29 @@
                                                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                                StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" />
                                                     </Button>
+                                                    </WrapPanel>
                                                 </Grid>
                                             </HierarchicalDataTemplate>
 
                                             <DataTemplate DataType="{x:Type models:Track}">
-                                                <Grid Margin="0,1,6,1">
+                                                <Grid Margin="0,1,6,1"
+                                                      Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=TreeViewItem}, Converter={StaticResource LibraryRowWidthConverter}, ConverterParameter=36}">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="28" />
                                                         <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding TrackNumber}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,7,0" />
-                                                    <StackPanel Grid.Column="1">
-                                                        <TextBlock Text="{Binding Title}" TextWrapping="NoWrap" ToolTip="{Binding FilePath}" FontSize="{DynamicResource AppControlFontSize}" />
+                                                    <StackPanel Grid.Column="1" MinWidth="0">
+                                                        <TextBlock Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" FontSize="{DynamicResource AppControlFontSize}" />
                                                         <TextBlock Text="{Binding FormatDescription}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" Margin="6,0" />
-                                                    <Button Grid.Column="3" Style="{StaticResource MediaRowIconButtonStyle}"
+                                                    <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                                                    <TextBlock Text="{Binding DurationText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" Margin="6,0" />
+                                                    <Button Style="{StaticResource MediaRowIconButtonStyle}"
                                                             Command="{Binding DataContext.AddLibraryTrackCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
                                                             CommandParameter="{Binding}" ToolTip="Add track to queue"
                                                             AutomationProperties.Name="Add track to queue">
@@ -606,7 +699,7 @@
                                                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                                StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" />
                                                     </Button>
-                                                    <Button Grid.Column="4" Style="{StaticResource MediaRowIconButtonStyle}"
+                                                    <Button Style="{StaticResource MediaRowIconButtonStyle}"
                                                             Command="{Binding DataContext.PlayLibraryTrackCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
                                                             CommandParameter="{Binding}" ToolTip="Play track"
                                                             AutomationProperties.Name="Play track">
@@ -617,7 +710,7 @@
                                                                StrokeThickness="1.55" StrokeLineJoin="Round"
                                                                Stretch="Uniform" Margin="1,0,0,0" />
                                                     </Button>
-                                                    <Button Grid.Column="5" Style="{StaticResource MediaRowIconButtonStyle}"
+                                                    <Button Style="{StaticResource MediaRowIconButtonStyle}"
                                                             Command="{Binding DataContext.AddLibraryTrackToPlaylistCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
                                                             CommandParameter="{Binding}" ToolTip="Add track to selected playlist"
                                                             AutomationProperties.Name="Add track to selected playlist">
@@ -626,6 +719,7 @@
                                                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                                                StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None" />
                                                     </Button>
+                                                    </WrapPanel>
                                                 </Grid>
                                             </DataTemplate>
                                         </TreeView.Resources>
@@ -643,12 +737,12 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <TextBlock Text="▦" FontFamily="Segoe UI Symbol" FontSize="30" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
-                                        <TextBlock Text="No indexed folders in this view" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,8,0,0" />
-                                        <TextBlock Text="Add a root, scan, or clear the search" Style="{StaticResource CaptionStyle}" TextAlignment="Center" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding LibraryEmptyTitle}" Foreground="{DynamicResource TextMutedBrush}" FontSize="{DynamicResource AppBodyFontSize}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+                                        <TextBlock Text="{Binding LibraryEmptyHint}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Grid>
 
-                                <Grid Grid.Row="5" Margin="0,10,0,0">
+                                <Grid Grid.Row="2" Margin="0,10,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -2755,83 +2849,32 @@
                                     <RowDefinition Height="32" />
                                 </Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Button Style="{StaticResource TransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous">
-                                        <TextBlock Text="&#xE892;" FontFamily="Segoe Fluent Icons" FontSize="15"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource TransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
+                                        <ContentControl Style="{StaticResource CadencePreviousIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource TransportButtonStyle}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop">
-                                        <TextBlock Text="&#xE15B;" FontFamily="Segoe Fluent Icons" FontSize="14"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource TransportButtonStyle}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop" AutomationProperties.Name="Stop">
+                                        <ContentControl Style="{StaticResource CadenceStopIconStyle}" />
                                     </Button>
                                     <Button Style="{StaticResource ReactivePlayTransportButtonStyle}"
                                             Command="{Binding TogglePlaybackCommand}"
                                             Margin="12,0"
                                             ToolTip="Play or pause"
                                             AutomationProperties.Name="Play or pause">
-                                        <Grid Width="18" Height="18" IsHitTestVisible="False">
-                                            <Path Data="M 4,2 L 4,16 L 16,9 Z"
-                                                  Fill="Transparent"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                  StrokeThickness="1.8"
-                                                  StrokeLineJoin="Round">
-                                                <Path.Style>
-                                                    <Style TargetType="Path">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsPlaybackPlaying}" Value="True">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Path.Style>
-                                            </Path>
-                                            <Grid>
-                                                <Grid.Style>
-                                                    <Style TargetType="Grid">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsPlaybackPlaying}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Grid.Style>
-                                                <Rectangle Width="4" Height="14" HorizontalAlignment="Left"
-                                                           Margin="3,0,0,0" RadiusX="1" RadiusY="1"
-                                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                                <Rectangle Width="4" Height="14" HorizontalAlignment="Right"
-                                                           Margin="0,0,3,0" RadiusX="1" RadiusY="1"
-                                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                            </Grid>
-                                        </Grid>
+                                        <ContentControl Style="{StaticResource CadencePlaybackIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource TransportButtonStyle}" Click="Next_Click" ToolTip="Next">
-                                        <TextBlock Text="&#xE893;" FontFamily="Segoe Fluent Icons" FontSize="15"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource TransportButtonStyle}" Click="Next_Click" ToolTip="Next" AutomationProperties.Name="Next">
+                                        <ContentControl Style="{StaticResource CadenceNextIconStyle}" />
                                     </Button>
                                     <Button Style="{StaticResource ReactiveRepeatModeButtonStyle}"
                                             Command="{Binding CycleRepeatCommand}"
                                             Margin="16,0,0,0"
                                             ToolTip="{Binding RepeatLabel}"
                                             AutomationProperties.Name="{Binding RepeatLabel}">
-                                        <Grid Width="20" Height="20" IsHitTestVisible="False">
-                                            <Path Data="M 5,5 H 14 C 16.2,5 18,6.8 18,9 V 10
-                                                        M 15.5,7.5 L 18,10 L 20.5,7.5
-                                                        M 15,15 H 6 C 3.8,15 2,13.2 2,11 V 10
-                                                        M 4.5,12.5 L 2,10 L -0.5,12.5"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                  StrokeThickness="1.6"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round"
-                                                  StrokeLineJoin="Round"
-                                                  Fill="Transparent"
-                                                  Stretch="Uniform" />
-                                            <TextBlock Text="1"
-                                                       FontSize="8"
-                                                       FontWeight="Bold"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}">
+                                        <Grid Width="22" Height="22" IsHitTestVisible="False">
+                                            <ContentControl Style="{StaticResource CadenceRepeatIconStyle}" />
+                                            <TextBlock Text="1" FontSize="8" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -2851,21 +2894,7 @@
                                                   Margin="10,0,0,0"
                                                   ToolTip="{Binding ShuffleLabel}"
                                                   AutomationProperties.Name="{Binding ShuffleLabel}">
-                                        <Viewbox Width="19" Height="19" Stretch="Uniform" IsHitTestVisible="False">
-                                            <Canvas Width="20" Height="20">
-                                                <Path Data="M 2,5 H 5.5 C 8,5 9.2,7.2 10.5,9.4 C 11.8,11.6 13,14 15.5,14 H 17.5
-                                                            M 15,11.5 L 17.5,14 L 15,16.5
-                                                            M 2,15 H 5.5 C 7.2,15 8.3,13.9 9.2,12.5
-                                                            M 11,7.4 C 12,5.9 13.2,5 15.5,5 H 17.5
-                                                            M 15,2.5 L 17.5,5 L 15,7.5"
-                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-                                                      StrokeThickness="1.6"
-                                                      StrokeStartLineCap="Round"
-                                                      StrokeEndLineCap="Round"
-                                                      StrokeLineJoin="Round"
-                                                      Fill="Transparent" />
-                                            </Canvas>
-                                        </Viewbox>
+                                        <ContentControl Style="{StaticResource CadenceShuffleIconStyle}" />
                                     </ToggleButton>
                                 </StackPanel>
                                 <Grid Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Center">
@@ -2894,41 +2923,7 @@
                                         Width="32" Height="32" Margin="0"
                                         Command="{Binding ToggleMuteCommand}" ToolTip="Mute or unmute"
                                         AutomationProperties.Name="Mute or unmute">
-                                    <Viewbox Width="16" Height="16" Stretch="Uniform" IsHitTestVisible="False">
-                                        <Canvas Width="18" Height="18">
-                                            <Path Data="M 2,7 L 6,7 L 10,3 L 10,15 L 6,11 L 2,11 Z"
-                                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                            <Path Data="M 12,6 C 14,7.2 14,10.8 12,12"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                  StrokeThickness="1.5" StrokeStartLineCap="Round"
-                                                  Fill="Transparent">
-                                                <Path.Style>
-                                                    <Style TargetType="Path">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Path.Style>
-                                            </Path>
-                                            <Path Data="M 12,6 L 16,12 M 16,6 L 12,12"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                  StrokeThickness="1.5" StrokeStartLineCap="Round">
-                                                <Path.Style>
-                                                    <Style TargetType="Path">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Path.Style>
-                                            </Path>
-                                        </Canvas>
-                                    </Viewbox>
+                                    <ContentControl Style="{StaticResource CadenceVolumeIconStyle}" />
                                 </Button>
                                 <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                         ToolTip="Player volume: 100% preserves the EQ output level. Windows Volume mixer is a separate control."

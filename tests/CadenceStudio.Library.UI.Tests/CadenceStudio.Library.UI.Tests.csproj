@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/CadenceStudio.App/CadenceStudio.App.csproj" />
+    <Compile Include="../CadenceStudio.Library.M3.Tests/TestDoubles.cs" Link="Fixtures/M3TestDoubles.cs" />
   </ItemGroup>
 </Project>

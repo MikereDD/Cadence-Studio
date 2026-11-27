@@ -18,6 +18,7 @@
                 <ResourceDictionary Source="Themes/CadenceRings.xaml" />
                 <ResourceDictionary Source="Themes/CadenceQuickThemes.xaml" />
                 <ResourceDictionary Source="Themes/CadenceVisualizerMenu.xaml" />
+                <ResourceDictionary Source="Themes/CadenceIcons.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <converters:ByteArrayToImageSourceConverter x:Key="AlbumArtConverter" />
             <converters:LibraryRowWidthConverter x:Key="LibraryRowWidthConverter" />

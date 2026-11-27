@@ -275,7 +275,7 @@ await CheckAsync("Relative or malformed removal roots are rejected before scan w
     AddFakeTrack(b, "b.mp3");
     var first = await library.ScanAsync([a, b]);
     var reports = new List<LibraryScanProgress>();
-    var invalidRoots = new[] { Path.GetRelativePath(Environment.CurrentDirectory, b), ".", "C:Music", @"\Music", "bad\0root" };
+    var invalidRoots = new[] { Path.GetRelativePath(folder, b), ".", "C:Music", @"\Music", "bad\0root" };
     foreach (var invalid in invalidRoots)
     {
         var rejected = false;

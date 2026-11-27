@@ -2,6 +2,17 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## v1.4.0 — Library reliability and interface update
+
+- Improved persistent library indexing and recovery behavior.
+- Enhanced folder-tree presentation, incremental updates, live search, and filtering.
+- Refined Library header, row, viewport, and progress-indicator layouts.
+- Corrected asynchronous library-status updates and overlapping initialization ordering.
+- Strengthened startup registration isolation for disposable test profiles.
+- Refined visual styling and added updated icon resources.
+- Updated application and installer version metadata to v1.4.0.
+- Retained manual installer and portable ZIP distribution without an automatic-update discovery manifest.
+
 ## v1.3.1 — Stable maintenance release
 
 - Removed obsolete Cadence Classic references from the main window, About dialog, diagnostics, and current-facing docs.

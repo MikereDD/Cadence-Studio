@@ -38,6 +38,15 @@ public static class WindowsStartupService
 
     public static bool TrySetEnabled(bool enabled, out string? error)
     {
+        // A disposable profile must never register its test executable or remove
+        // the installed application's current-user Windows startup registration.
+        // App startup validates the profile path before constructing its view model.
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE")))
+        {
+            error = null;
+            return true;
+        }
+
         try
         {
             using var currentUser = RegistryKey.OpenBaseKey(

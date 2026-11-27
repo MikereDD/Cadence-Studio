@@ -319,6 +319,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 OnPropertyChanged(nameof(IsLibraryIdle));
                 OnPropertyChanged(nameof(LibraryScanProgressIsIndeterminate));
+                OnPropertyChanged(nameof(IsLibraryProgressVisible));
             }
         }
     }
@@ -363,11 +364,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     public double LibraryScanProgressMaximum => Math.Max(1, LibraryScanFilesDiscovered);
-    public bool LibraryScanProgressIsIndeterminate => IsLibraryScanning && LibraryScanFilesDiscovered == 0;
+    public bool LibraryScanProgressIsIndeterminate => IsLibraryLoading || (IsLibraryScanning && LibraryScanFilesDiscovered == 0);
     public string IndexedTrackCountText => _libraryTracks.Count == 1 ? "1 indexed track" : $"{_libraryTracks.Count} indexed tracks";
-    public string LibraryFolderCountText => LibraryFolders.Count == 1
-        ? "1 top folder"
-        : $"{LibraryFolders.Count} top folders";
+    public string LibraryFolderCountText => string.IsNullOrWhiteSpace(LibrarySearchText)
+        ? LibraryFolders.Count == 1 ? "1 top folder" : $"{LibraryFolders.Count} top folders"
+        : LibraryFolders.Count == 1 ? "1 matching folder" : $"{LibraryFolders.Count} matching folders";
     public string LibraryLastScanText => _libraryLastScanUtc is null
         ? "Not scanned yet"
         : $"Last scan {_libraryLastScanUtc.Value.ToLocalTime():MMM d, yyyy h:mm tt}";
@@ -690,8 +691,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _playbackService.Dispose();
     }
 
+    private int _libraryInitializationGeneration;
+
     public async Task InitializeLibraryAsync()
     {
+        var generation = Interlocked.Increment(ref _libraryInitializationGeneration);
+        ChangeLibraryLoading(+1);
         try
         {
             LibraryScanStatus = "Loading saved library index…";
@@ -699,6 +704,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var contentRevision = _libraryContentRevision;
             var completeContentRevision = _libraryCompleteContentRevision;
             var snapshot = await _libraryService.LoadAsync();
+            if (generation != Volatile.Read(ref _libraryInitializationGeneration)) return;
             var indexLoadMilliseconds = startupTimer.ElapsedMilliseconds;
 
             // Build the 40k-track folder hierarchy away from the WPF dispatcher.
@@ -740,8 +746,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             if (_disposed) return;
             var treeBuildMilliseconds = startupTimer.ElapsedMilliseconds;
 
-            RunOnUiThread(() =>
+            await RunOnUiThreadAsync(() =>
             {
+                if (generation != Volatile.Read(ref _libraryInitializationGeneration)) return;
                 ApplyLibrarySnapshot(snapshot, preparedFolders);
                 if (_libraryRootsSaved && !IsLibraryScanning)
                 {
@@ -761,18 +768,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             if (snapshot.Tracks.Count == 0 && LibraryRoots.Count > 0 && _libraryRootsSaved && !IsLibraryScanning)
             {
-                RunOnUiThread(() => _ = ScanLibraryAsync());
+                RunOnUiThread(() =>
+                {
+                    if (generation == Volatile.Read(ref _libraryInitializationGeneration))
+                        _ = ScanLibraryAsync();
+                });
             }
         }
         catch (Exception exception)
         {
             _logger.Error("Library index initialization failed.", exception);
-            RunOnUiThread(() =>
+            await RunOnUiThreadAsync(() =>
             {
+                if (generation != Volatile.Read(ref _libraryInitializationGeneration)) return;
                 LibraryScanStatus = "Library index could not be loaded";
-                StatusText = "Library index could not be loaded • Rescan to rebuild it";
+                StatusText = "Library index could not be loaded • Check diagnostics and library access";
             });
         }
+        finally { ChangeLibraryLoading(-1); }
     }
 
     private async Task ScanLibraryAsync()
@@ -800,7 +813,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             LibraryScanStatus = _libraryTracks.Count > 0
                 ? MissingLibraryRootConfigurationStatus
                 : "Add a library root before scanning";
-            StatusText = "Add a music folder before scanning the library.";
+            StatusText = _libraryTracks.Count > 0
+                ? "Library roots are not configured • Cached tracks remain available; add a root to scan"
+                : "Add a music folder before scanning the library.";
             return;
         }
 
@@ -848,7 +863,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             if (!_disposed && rootRevision == _libraryRootRevision && _libraryRootsSaved)
             {
                 LibraryScanStatus = "Scan cancelled";
-                StatusText = "Library scan cancelled • Existing index preserved";
+                StatusText = "Library scan cancelled • Committed library changes retained";
             }
         }
         catch (Exception exception)
@@ -914,6 +929,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IndexedTrackCountText));
         if (!EnsureLibraryTopology() && _liveLibraryTree.Apply(batch, LibraryRoots, LibrarySearchText))
             OnPropertyChanged(nameof(LibraryFolderCountText));
+        NotifyLibraryPresentationChanged();
     }
 
     private void ApplyCompletedLibrarySnapshot(LibrarySnapshot snapshot)
@@ -934,6 +950,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (SelectedPlaylist is not null) RebuildSelectedPlaylistTracks();
         OnPropertyChanged(nameof(IndexedTrackCountText));
         OnPropertyChanged(nameof(LibraryLastScanText));
+        NotifyLibraryPresentationChanged();
     }
 
     private void ApplyLibrarySnapshot(
@@ -965,6 +982,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         OnPropertyChanged(nameof(IndexedTrackCountText));
         OnPropertyChanged(nameof(LibraryLastScanText));
+        NotifyLibraryPresentationChanged();
     }
 
     private void RebuildLibraryBrowser()
@@ -981,6 +999,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _liveLibraryTree.Reset(nodes);
         _libraryTreeRoots = CurrentLibraryRootContext();
         OnPropertyChanged(nameof(LibraryFolderCountText));
+        NotifyLibraryPresentationChanged();
     }
 
     private static IReadOnlyList<LibraryFolderNode> BuildLibraryBrowserNodes(
@@ -1813,6 +1832,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void ReportFutureAction(string action, string version)
     {
         StatusText = $"{action} arrives in {version}.";
+    }
+
+    private Task RunOnUiThreadAsync(Action action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            action();
+            return Task.CompletedTask;
+        }
+
+        return dispatcher.InvokeAsync(action).Task;
     }
 
     private void RunOnUiThread(Action action)
