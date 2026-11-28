@@ -23,6 +23,8 @@ public sealed partial class MainWindowViewModel
     public ObservableCollection<SavedPlaylist> Playlists { get; private set; } = null!;
     public ObservableCollection<Track> SelectedPlaylistTracks { get; private set; } = null!;
 
+    public event EventHandler<PlaylistDestinationRequestEventArgs>? PlaylistDestinationRequested;
+
     public RelayCommand CreatePlaylistCommand { get; private set; } = null!;
     public RelayCommand SaveQueueAsPlaylistCommand { get; private set; } = null!;
     public RelayCommand RenamePlaylistCommand { get; private set; } = null!;
@@ -401,21 +403,87 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        AddPathsToSelectedPlaylist(Queue.Select(track => track.FilePath));
+        RequestPlaylistDestination(Queue.Select(track => track.FilePath));
     }
 
     private void AddLibraryTrackToSelectedPlaylist(Track? track)
     {
-        if (track is null)
+        if (track is not null)
         {
-            return;
+            RequestPlaylistDestination([track.FilePath]);
         }
-
-        AddPathsToSelectedPlaylist([track.FilePath]);
     }
 
     private void AddTracksToSelectedPlaylist(IEnumerable<Track> tracks) =>
-        AddPathsToSelectedPlaylist(tracks.Select(track => track.FilePath));
+        RequestPlaylistDestination(tracks.Select(track => track.FilePath));
+
+    private void RequestPlaylistDestination(IEnumerable<string> paths)
+    {
+        // Never create a playlist until existing playlists have finished loading.
+        if (!_playlistsInitialized)
+        {
+            StatusText = "Playlists are loading. Try again shortly.";
+            return;
+        }
+
+        var candidates = paths
+            .Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (candidates.Length == 0)
+        {
+            StatusText = "No available audio files to add.";
+            return;
+        }
+
+        if (PlaylistDestinationRequested is null)
+        {
+            StatusText = "Playlist chooser is unavailable.";
+            return;
+        }
+
+        var request = new PlaylistDestinationRequestEventArgs(
+            candidates.Length, SelectedPlaylist?.Id);
+        PlaylistDestinationRequested.Invoke(this, request);
+
+        if (!request.Accepted)
+        {
+            // Cancellation must not change playlist selection or contents.
+            return;
+        }
+
+        SavedPlaylist? destination;
+        if (request.NewPlaylistName is not null)
+        {
+            if (string.IsNullOrWhiteSpace(request.NewPlaylistName))
+            {
+                StatusText = "Enter a playlist name.";
+                return;
+            }
+
+            destination = new SavedPlaylist
+            {
+                Name = MakeUniquePlaylistName(request.NewPlaylistName.Trim())
+            };
+            Playlists.Add(destination);
+            PlaylistsView.Refresh();
+            OnPropertyChanged(nameof(PlaylistVisibleCountText));
+        }
+        else
+        {
+            destination = Playlists.FirstOrDefault(
+                playlist => playlist.Id == request.TargetPlaylistId);
+            if (destination is null)
+            {
+                StatusText = "The selected playlist is unavailable.";
+                return;
+            }
+        }
+
+        SelectedPlaylist = destination;
+        AddPathsToSelectedPlaylist(candidates);
+    }
 
     private void AddPathsToSelectedPlaylist(IEnumerable<string> paths)
     {
@@ -518,26 +586,35 @@ public sealed partial class MainWindowViewModel
 
     private void RebuildSelectedPlaylistTracks()
     {
-        SelectedPlaylistTracks.Clear();
-        if (SelectedPlaylist is null)
-        {
-            SelectedPlaylistTrack = null;
-            return;
-        }
+        // Replace the collection once instead of issuing thousands of
+        // CollectionChanged events when switching or deleting playlists.
+        var tracks = SelectedPlaylist is null
+            ? Array.Empty<Track>()
+            : SelectedPlaylist.TrackPaths.Select(ResolvePlaylistTrack).ToArray();
 
-        foreach (var path in SelectedPlaylist.TrackPaths)
-        {
-            SelectedPlaylistTracks.Add(ResolvePlaylistTrack(path));
-        }
+        SelectedPlaylistTracks = new ObservableCollection<Track>(tracks);
+        OnPropertyChanged(nameof(SelectedPlaylistTracks));
 
-        SelectedPlaylistTrack = SelectedPlaylistTracks.FirstOrDefault();
+        SelectedPlaylistTrack = tracks.FirstOrDefault();
         OnPropertyChanged(nameof(SelectedPlaylistCountText));
     }
 
     private Track ResolvePlaylistTrack(string path)
     {
-        var indexed = _libraryTracks.FirstOrDefault(track => PathsEqual(track.FilePath, path));
-        return indexed ?? Track.FromPath(path);
+        // Reuse Cadence's existing path index rather than scanning
+        // the entire music library for every playlist entry.
+        if (_libraryTrackPositions.TryGetValue(path, out var index) &&
+            index >= 0 &&
+            index < _libraryTracks.Count)
+        {
+            var track = _libraryTracks[index];
+            if (PathsEqual(track.FilePath, path))
+            {
+                return track;
+            }
+        }
+
+        return Track.FromPath(path);
     }
 
     private async Task ImportPlaylistAsync()
@@ -662,4 +739,18 @@ public sealed partial class MainWindowViewModel
 
         return name;
     }
+}
+public sealed class PlaylistDestinationRequestEventArgs : EventArgs
+{
+    public PlaylistDestinationRequestEventArgs(int trackCount, Guid? preferredPlaylistId)
+    {
+        TrackCount = trackCount;
+        PreferredPlaylistId = preferredPlaylistId;
+    }
+
+    public int TrackCount { get; }
+    public Guid? PreferredPlaylistId { get; }
+    public bool Accepted { get; set; }
+    public Guid? TargetPlaylistId { get; set; }
+    public string? NewPlaylistName { get; set; }
 }

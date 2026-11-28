@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.1-b8872c" alt="Version 1.3.1">
+  <img src="https://img.shields.io/badge/version-1.5.0-b8872c" alt="Version 1.5.0">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-555b66" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-8-555b66" alt=".NET 8">
   <img src="https://img.shields.io/badge/audio-NAudio%202.3.0-555b66" alt="NAudio 2.3.0">
@@ -32,13 +32,13 @@
 
 ---
 
-## Cadence Studio v1.3.1
+## Cadence Studio v1.5.0
 
 Cadence Studio is a modern Windows music player focused on dependable local playback, expressive visuals, strong metadata tools, and a carefully designed desktop experience.
 
-v1.3.1 refines the interface: retired Cadence Classic messaging, simpler playback indicators, streamlined update controls, and clearer lyrics and library status. It retains the monitor-aware fullscreen visualizer and transport refinements from v1.3.
+v1.5.0 adds native sharing of local audio tracks through Telegram Desktop. Share the current track with the Telegram icon or use individual Library and Queue track actions. Telegram handles recipient selection and final send confirmation; Cadence does not modify the original audio.
 
-**v1.3.1 is a manual-install stable release. Automatic update discovery remains unpublished.**
+**v1.5.0 is prepared as a manual-install stable release. Automatic update discovery remains unpublished.**
 
 
 ## Screenshots
@@ -64,6 +64,8 @@ v1.3.1 refines the interface: retired Cadence Classic messaging, simpler playbac
 ## Highlights
 
 ### Playback and library
+
+- Share local audio tracks to Telegram Desktop, with recipient selection and final sending controlled by Telegram.
 
 - Local music-library indexing with real folder hierarchy and fast cached startup.
 - NAudio playback with seek, volume, shuffle, repeat, queue management, and clean shutdown.
@@ -106,7 +108,7 @@ v1.3.1 refines the interface: retired Cadence Classic messaging, simpler playbac
 
 Prebuilt installers and portable packages are published through [**GitHub Releases**](https://github.com/MikereDD/Cadence-Studio/releases). Release binaries are intentionally kept out of the source repository.
 
-v1.3.1 uses manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
+v1.5.0 uses manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
 
 ### Windows installer
 

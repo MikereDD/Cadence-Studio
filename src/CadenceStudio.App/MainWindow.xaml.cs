@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         _lastArtworkFingerprint = CreateArtworkFingerprint(_lastArtworkBytes);
         _lastPopupTrackTitle = _viewModel.NowPlayingTitle;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+        _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
         RestoreWindowPlacement();
 
         Loaded += (_, _) =>
@@ -153,6 +154,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        _viewModel.PlaylistDestinationRequested -= ViewModel_PlaylistDestinationRequested;
         UnregisterMediaHotKeys();
         _windowSource?.RemoveHook(WindowProcedure);
         _windowSource = null;
@@ -787,6 +789,26 @@ public partial class MainWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void ViewModel_PlaylistDestinationRequested(
+        object? sender, PlaylistDestinationRequestEventArgs request)
+    {
+        var dialog = new PlaylistDestinationDialog(
+            request.TrackCount,
+            _viewModel.Playlists.ToArray(),
+            request.PreferredPlaylistId)
+        {
+            Owner = this
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        request.Accepted = true;
+        request.TargetPlaylistId = dialog.SelectedPlaylistId;
+        request.NewPlaylistName = dialog.NewPlaylistName;
+    }
     private async void RenamePlaylist_Click(object sender, RoutedEventArgs e)
     {
         if (_viewModel.SelectedPlaylist is null)
