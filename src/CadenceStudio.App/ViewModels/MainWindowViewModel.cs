@@ -93,7 +93,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         InitializeEnrichmentState(settings.SelectedNowPlayingTab);
 
         _activeSection = NormalizeSection(settings.SelectedSection);
-        _amazonOwnsMediaKeys = _activeSection == "Amazon Music";
+        _amazonOwnsMediaKeys = false; // Ownership begins with playback.
         _sectionSubtitle = GetSectionSubtitle(_activeSection);
         _isShuffleEnabled = settings.ShuffleEnabled;
         _repeatMode = settings.RepeatMode;
@@ -393,7 +393,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
 
             if (SetProperty(ref _activeSection, value))
-            {                SectionSubtitle = GetSectionSubtitle(value);
+            {
+                SectionSubtitle = GetSectionSubtitle(value);
                 OnPropertyChanged(nameof(IsLibraryActive));
                 OnPropertyChanged(nameof(IsPlaylistsActive));
                 OnPropertyChanged(nameof(IsQueueActive));

@@ -15,6 +15,21 @@ public partial class AmazonMusicView : UserControl
 
     public event EventHandler? AudioBecameAudible;
 
+    private void OnBrowserAudioStateChanged(object? sender, object e)
+    {
+        RefreshAudioState();
+    }
+
+    private void OnBrowserNavigationStarting(
+        object? sender, CoreWebView2NavigationStartingEventArgs args)
+    {
+        if (_disposed)
+            return;
+
+        if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri))
+            OriginText.Text = uri.Host;
+    }
+
     public AmazonMusicView()
     {
         InitializeComponent();
@@ -64,26 +79,24 @@ public partial class AmazonMusicView : UserControl
                 await CoreWebView2Environment.CreateAsync(
                     userDataFolder: browserProfile);
 
+            if (_disposed)
+                return;
+
             await Browser.EnsureCoreWebView2Async(environment);
 
+            if (_disposed)
+                return;
+
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged +=
-                (_, _) => RefreshAudioState();
+                OnBrowserAudioStateChanged;
 
             Browser.CoreWebView2.IsMutedChanged +=
-                (_, _) => RefreshAudioState();
+                OnBrowserAudioStateChanged;
 
             RefreshAudioState();
 
-            Browser.CoreWebView2.NavigationStarting += (_, args) =>
-            {
-                if (Uri.TryCreate(
-                    args.Uri,
-                    UriKind.Absolute,
-                    out var uri))
-                {
-                    OriginText.Text = uri.Host;
-                }
-            };
+            Browser.CoreWebView2.NavigationStarting +=
+                OnBrowserNavigationStarting;
 
             Browser.CoreWebView2.Navigate(
                 "https://music.amazon.com/");
@@ -92,6 +105,9 @@ public partial class AmazonMusicView : UserControl
         }
         catch (Exception ex)
         {
+            if (_disposed)
+                return;
+
             OriginText.Text = "Amazon Music unavailable";
 
             MessageBox.Show(
@@ -115,8 +131,9 @@ public partial class AmazonMusicView : UserControl
         if (_disposed || Browser.CoreWebView2 is not { } core)
             return;
 
-        // Audible playback, rather than unmuting an idle browser,
-        // triggers the handoff to Amazon.        core.IsMuted = false;
+        // Unmuting an idle browser does not pause local music.
+        // Actual Amazon audio activity triggers the playback handoff.
+        core.IsMuted = false;
         RefreshAudioState();
     }
 
@@ -227,6 +244,20 @@ public partial class AmazonMusicView : UserControl
             return;
 
         _disposed = true;
+
+        if (Browser.CoreWebView2 is { } core)
+        {
+            core.IsDocumentPlayingAudioChanged -=
+                OnBrowserAudioStateChanged;
+
+            core.IsMutedChanged -=
+                OnBrowserAudioStateChanged;
+
+            core.NavigationStarting -=
+                OnBrowserNavigationStarting;
+        }
+
+        _wasAudible = false;
         Browser.Dispose();
     }
 }

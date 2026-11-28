@@ -47,7 +47,7 @@
             VerticalAlignment="Center">
 
     <Button Content="Listen to Amazon"
-            ToolTip="Pause local music and enable Amazon audio"
+            ToolTip="Unmute Amazon; local playback pauses only when Amazon plays"
             Style="{StaticResource PillButtonStyle}"
             IsEnabled="{Binding IsEnabled, ElementName=ToggleAmazonSoundButton}"
             Click="ListenToAmazon_Click"
