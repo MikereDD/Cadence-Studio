@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:vm="clr-namespace:CadenceStudio.App.ViewModels"
+        xmlns:amazon="clr-namespace:CadenceStudio.App.Views"
         xmlns:models="clr-namespace:CadenceStudio.Core.Models;assembly=CadenceStudio.Core"
         mc:Ignorable="d"
         Title="Cadence Studio"
@@ -145,7 +146,28 @@
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Margin="0,26,0,0">
-                            <TextBlock Text="TOOLS" Style="{StaticResource CaptionStyle}" FontWeight="SemiBold" Margin="10,0,0,8" />
+                            <TextBlock Text="MUSIC SOURCES"
+           Style="{StaticResource CaptionStyle}"
+           FontWeight="SemiBold"
+           Margin="10,0,0,8" />
+
+<ToggleButton Style="{StaticResource NavToggleButtonStyle}"
+              IsChecked="{Binding IsAmazonMusicActive, Mode=OneWay}"
+              Command="{Binding NavigateCommand}"
+              CommandParameter="Amazon Music"
+              AutomationProperties.Name="Amazon Music">
+    <StackPanel Orientation="Horizontal">
+        <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
+                        Tag="{StaticResource CadenceLibraryIconGeometry}" />
+        <TextBlock Text="Amazon Music"
+                   Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
+    </StackPanel>
+</ToggleButton>
+
+<TextBlock Text="TOOLS"
+           Style="{StaticResource CaptionStyle}"
+           FontWeight="SemiBold"
+           Margin="10,24,0,8" />
                             <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings" AutomationProperties.Name="Settings">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
@@ -2858,7 +2880,13 @@
                         </ScrollViewer>
                     </Border>
 
-                    <!-- Player dock -->
+                    <amazon:AmazonMusicView
+    Grid.Row="0"
+    Grid.RowSpan="3"
+    Panel.ZIndex="50"
+    Visibility="{Binding IsAmazonMusicActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+<!-- Player dock -->
                     <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,18,0,0" Padding="20,16" BorderBrush="{DynamicResource AccentBrush}">
                         <Grid x:Name="PlayerDockLayoutGrid">
                             <Grid.ColumnDefinitions>

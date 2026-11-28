@@ -394,6 +394,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(IsPlaylistsActive));
                 OnPropertyChanged(nameof(IsQueueActive));
                 OnPropertyChanged(nameof(IsSettingsActive));
+                OnPropertyChanged(nameof(IsAmazonMusicActive));
             }
         }
     }
@@ -402,6 +403,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsPlaylistsActive => ActiveSection == "Playlists";
     public bool IsQueueActive => ActiveSection == "Queue";
     public bool IsSettingsActive => ActiveSection == "Settings";
+    public bool IsAmazonMusicActive => ActiveSection == "Amazon Music";
 
     public string SectionSubtitle
     {
@@ -1871,6 +1873,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         "Playlists" => "Playlists",
         "Queue" => "Queue",
         "Settings" => "Settings",
+        "Amazon Music" => "Amazon Music",
         _ => "Library"
     };
 
@@ -1879,6 +1882,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         "Playlists" => "Create, import, organize, and export reusable listening paths",
         "Queue" => "Search, reorder, remove, save, and control the active playback path",
         "Settings" => "Playback, appearance, library, and restore preferences",
+        "Amazon Music" => "Stream from your Amazon Music account inside Cadence",
         _ => "Browse the indexed library by its real folder hierarchy"
     };
 

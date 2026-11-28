@@ -1,0 +1,111 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Web.WebView2.Core;
+
+namespace CadenceStudio.App.Views;
+
+public partial class AmazonMusicView : UserControl
+{
+    private bool _initializing;
+    private bool _initialized;
+
+    public AmazonMusicView()
+    {
+        InitializeComponent();
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        await InitializeIfVisibleAsync();
+    }
+
+    private async void OnVisibilityChanged(
+        object sender,
+        DependencyPropertyChangedEventArgs e)
+    {
+        await InitializeIfVisibleAsync();
+    }
+
+    private async Task InitializeIfVisibleAsync()
+    {
+        if (!IsLoaded || !IsVisible || _initializing || _initialized)
+            return;
+
+        _initializing = true;
+
+        try
+        {
+            var profileRoot =
+                Environment.GetEnvironmentVariable(
+                    "CADENCE_V2_TEST_PROFILE");
+
+            if (string.IsNullOrWhiteSpace(profileRoot))
+            {
+                profileRoot = Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.LocalApplicationData),
+                    "CadenceStudio");
+            }
+
+            var browserProfile = Path.Combine(
+                Path.GetFullPath(profileRoot),
+                "browser",
+                "amazon-music");
+
+            Directory.CreateDirectory(browserProfile);
+
+            var environment =
+                await CoreWebView2Environment.CreateAsync(
+                    userDataFolder: browserProfile);
+
+            await Browser.EnsureCoreWebView2Async(environment);
+
+            Browser.CoreWebView2.NavigationStarting += (_, args) =>
+            {
+                if (Uri.TryCreate(
+                    args.Uri,
+                    UriKind.Absolute,
+                    out var uri))
+                {
+                    OriginText.Text = uri.Host;
+                }
+            };
+
+            Browser.CoreWebView2.Navigate(
+                "https://music.amazon.com/");
+
+            _initialized = true;
+        }
+        catch (Exception ex)
+        {
+            OriginText.Text = "Amazon Music unavailable";
+
+            MessageBox.Show(
+                Window.GetWindow(this),
+                ex.Message,
+                "Amazon Music initialization",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _initializing = false;
+        }
+    }
+
+    private async void Reload_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (!_initialized)
+        {
+            await InitializeIfVisibleAsync();
+            return;
+        }
+
+        Browser.CoreWebView2?.Reload();
+    }
+}
