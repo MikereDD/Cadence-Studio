@@ -95,6 +95,8 @@ public partial class MainWindow : Window
         _windowSource = HwndSource.FromHwnd(_windowHandle);
         _windowSource?.AddHook(WindowProcedure);
         RegisterMediaHotKeys();
+        if (_viewModel.AmazonOwnsMediaKeys)
+            UnregisterMediaHotKeys();
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -579,6 +581,15 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName != nameof(MainWindowViewModel.ActiveSection))
             return;
+
+        // A workspace switch changes media-key ownership.
+        // Settings retains the previous registration state.
+        if (_viewModel.IsAmazonMusicActive)
+            UnregisterMediaHotKeys();
+        else if (_viewModel.IsLibraryActive ||
+                 _viewModel.IsPlaylistsActive ||
+                 _viewModel.IsQueueActive)
+            RegisterMediaHotKeys();
 
         // Amazon selected: pause native Cadence playback.
         if (_viewModel.IsAmazonMusicActive)
@@ -1218,6 +1229,9 @@ public partial class MainWindow : Window
         // Registration can legitimately fail when another application has already
         // claimed a particular media key. Leave that key untouched rather than
         // treating the conflict as an application failure.
+        if (_registeredMediaHotKeyIds.Contains(id))
+            return;
+
         if (RegisterHotKey(_windowHandle, id, ModNoRepeat, virtualKey))
         {
             _registeredMediaHotKeyIds.Add(id);
@@ -1246,6 +1260,9 @@ public partial class MainWindow : Window
         {
             return false;
         }
+
+        if (_viewModel.AmazonOwnsMediaKeys)
+            return true;
 
         switch (id)
         {

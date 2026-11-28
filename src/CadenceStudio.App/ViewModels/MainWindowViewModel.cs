@@ -30,6 +30,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string? _selectedLibraryRoot;
     private Track? _selectedQueueTrack;
     private string _activeSection;
+    private bool _amazonOwnsMediaKeys;
     private string _sectionSubtitle;
     private string _statusText;
     private bool _isShuffleEnabled;
@@ -92,6 +93,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         InitializeEnrichmentState(settings.SelectedNowPlayingTab);
 
         _activeSection = NormalizeSection(settings.SelectedSection);
+        _amazonOwnsMediaKeys = _activeSection == "Amazon Music";
         _sectionSubtitle = GetSectionSubtitle(_activeSection);
         _isShuffleEnabled = settings.ShuffleEnabled;
         _repeatMode = settings.RepeatMode;
@@ -389,6 +391,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _activeSection, value))
             {
+                // Settings is neutral and retains the previous audio owner.
+                if (value is "Amazon Music" or "Library" or "Playlists" or "Queue")
+                {
+                    var amazon = value == "Amazon Music";
+
+                    if (_amazonOwnsMediaKeys != amazon)
+                    {
+                        _amazonOwnsMediaKeys = amazon;
+                        OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
+                    }
+                }
                 SectionSubtitle = GetSectionSubtitle(value);
                 OnPropertyChanged(nameof(IsLibraryActive));
                 OnPropertyChanged(nameof(IsPlaylistsActive));
@@ -404,6 +417,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsQueueActive => ActiveSection == "Queue";
     public bool IsSettingsActive => ActiveSection == "Settings";
     public bool IsAmazonMusicActive => ActiveSection == "Amazon Music";
+    public bool AmazonOwnsMediaKeys => _amazonOwnsMediaKeys;
 
     public string SectionSubtitle
     {

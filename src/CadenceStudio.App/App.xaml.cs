@@ -173,19 +173,28 @@ public partial class App : Application
         _trayMenu.Items.Add(new Forms.ToolStripSeparator());
 
         var previousItem = _trayMenu.Items.Add(
-            "Previous",
+            "Previous (Local)",
             null,
-            (_, _) => Dispatcher.Invoke(() => _mainViewModel?.PreviousCommand.Execute(null)));
+            (_, _) => Dispatcher.Invoke(() => {
+                if (_mainViewModel is { AmazonOwnsMediaKeys: false } vm)
+                    vm.PreviousCommand.Execute(null);
+            }));
 
         var playPauseItem = _trayMenu.Items.Add(
-            "Play / Pause",
+            "Play / Pause (Local)",
             null,
-            (_, _) => Dispatcher.Invoke(() => _mainViewModel?.TogglePlaybackCommand.Execute(null)));
+            (_, _) => Dispatcher.Invoke(() => {
+                if (_mainViewModel is { AmazonOwnsMediaKeys: false } vm)
+                    vm.TogglePlaybackCommand.Execute(null);
+            }));
 
         var nextItem = _trayMenu.Items.Add(
-            "Next",
+            "Next (Local)",
             null,
-            (_, _) => Dispatcher.Invoke(() => _mainViewModel?.NextCommand.Execute(null)));
+            (_, _) => Dispatcher.Invoke(() => {
+                if (_mainViewModel is { AmazonOwnsMediaKeys: false } vm)
+                    vm.NextCommand.Execute(null);
+            }));
 
         _trayMenu.Items.Add(new Forms.ToolStripSeparator());
 
@@ -197,7 +206,15 @@ public partial class App : Application
         }
 
         ApplyTrayMenuTheme();
-        _trayMenu.Opening += (_, _) => ApplyTrayMenuTheme();
+        _trayMenu.Opening += (_, _) =>
+        {
+            ApplyTrayMenuTheme();
+
+            var local = _mainViewModel?.AmazonOwnsMediaKeys != true;
+            previousItem.Enabled = local;
+            playPauseItem.Enabled = local;
+            nextItem.Enabled = local;
+        };
 
         _trayIcon.ContextMenuStrip = _trayMenu;
         _trayIcon.DoubleClick += (_, _) => RestoreMainWindow();
@@ -288,7 +305,7 @@ public partial class App : Application
 
     private void MainViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainWindowViewModel.NowPlayingTitle) or nameof(MainWindowViewModel.NowPlayingArtist))
+        if (e.PropertyName is nameof(MainWindowViewModel.NowPlayingTitle) or nameof(MainWindowViewModel.NowPlayingArtist) or nameof(MainWindowViewModel.AmazonOwnsMediaKeys))
         {
             UpdateTrayTooltip();
         }
@@ -298,6 +315,12 @@ public partial class App : Application
     {
         if (_trayIcon is null || _mainViewModel is null)
         {
+            return;
+        }
+
+        if (_mainViewModel.AmazonOwnsMediaKeys)
+        {
+            _trayIcon.Text = "Cadence Studio - Amazon Music controls in player";
             return;
         }
 
