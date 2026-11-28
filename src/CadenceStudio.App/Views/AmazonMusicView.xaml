@@ -8,7 +8,7 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="56"/>
+            <RowDefinition Height="80"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -36,7 +36,11 @@
                                Text="music.amazon.com"
                                FontSize="11"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                </StackPanel>
+                <TextBlock x:Name="AudioStateText"
+           Text="Audio: idle"
+           FontSize="11"
+           Foreground="{DynamicResource TextSecondaryBrush}"/>
+</StackPanel>
 
                 <Button Grid.Column="1"
                         Content="Reload"

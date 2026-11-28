@@ -31,7 +31,7 @@ public partial class AmazonMusicView : UserControl
 
     private async Task InitializeIfVisibleAsync()
     {
-        if (!IsLoaded || !IsVisible || _initializing || _initialized)
+        if (_disposed || !IsLoaded || !IsVisible || _initializing || _initialized)
             return;
 
         _initializing = true;
@@ -62,6 +62,14 @@ public partial class AmazonMusicView : UserControl
                     userDataFolder: browserProfile);
 
             await Browser.EnsureCoreWebView2Async(environment);
+
+            Browser.CoreWebView2.IsDocumentPlayingAudioChanged +=
+                (_, _) => RefreshAudioState();
+
+            Browser.CoreWebView2.IsMutedChanged +=
+                (_, _) => RefreshAudioState();
+
+            RefreshAudioState();
 
             Browser.CoreWebView2.NavigationStarting += (_, args) =>
             {
@@ -107,5 +115,32 @@ public partial class AmazonMusicView : UserControl
         }
 
         Browser.CoreWebView2?.Reload();
+    }
+
+    private bool _disposed;
+
+    private void RefreshAudioState()
+    {
+        if (_disposed)
+            return;
+
+        var core = Browser.CoreWebView2;
+
+        AudioStateText.Text = core is null
+            ? "Audio: unavailable"
+            : !core.IsDocumentPlayingAudio
+                ? "Audio: idle"
+                : core.IsMuted
+                    ? "Audio: active (muted)"
+                    : "Audio: active";
+    }
+
+    public void DisposeBrowser()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        Browser.Dispose();
     }
 }

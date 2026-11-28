@@ -159,6 +159,7 @@ public partial class MainWindow : Window
         _windowSource?.RemoveHook(WindowProcedure);
         _windowSource = null;
         _windowHandle = IntPtr.Zero;
+        AmazonMusicWorkspace.DisposeBrowser();
         base.OnClosed(e);
     }
 

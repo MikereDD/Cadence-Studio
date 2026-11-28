@@ -2880,7 +2880,7 @@
                         </ScrollViewer>
                     </Border>
 
-                    <amazon:AmazonMusicView
+                    <amazon:AmazonMusicView x:Name="AmazonMusicWorkspace"
     Grid.Row="0"
     Grid.RowSpan="3"
     Panel.ZIndex="50"
