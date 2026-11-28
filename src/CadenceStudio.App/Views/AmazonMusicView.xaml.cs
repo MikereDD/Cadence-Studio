@@ -104,6 +104,16 @@ public partial class AmazonMusicView : UserControl
         }
     }
 
+    private void ToggleAmazonSound_Click(
+        object sender, RoutedEventArgs e)
+    {
+        if (_disposed || Browser.CoreWebView2 is not { } core)
+            return;
+
+        // Deliberately user-controlled. No automatic source muting.
+        core.IsMuted = !core.IsMuted;
+        RefreshAudioState();
+    }
     private async void Reload_Click(
         object sender,
         RoutedEventArgs e)
@@ -133,6 +143,12 @@ public partial class AmazonMusicView : UserControl
                 : core.IsMuted
                     ? "Audio: active (muted)"
                     : "Audio: active";
+
+        ToggleAmazonSoundButton.IsEnabled = core is not null;
+        ToggleAmazonSoundButton.Content =
+            core?.IsMuted == true
+                ? "Unmute Amazon"
+                : "Mute Amazon";
     }
 
     public void DisposeBrowser()
