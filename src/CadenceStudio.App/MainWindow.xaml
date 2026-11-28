@@ -171,8 +171,8 @@
                             <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings" AutomationProperties.Name="Settings">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
-                                                    Tag="{StaticResource CadenceSettingsIconGeometry}" />
-                                    <TextBlock Text="Settings" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
+                                                    Tag="{StaticResource CadenceSettingsIconGeometry}" Height="18" FontSize="18" VerticalAlignment="Center" />
+                                    <TextBlock Text="Settings" VerticalAlignment="Center" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
                         </StackPanel>

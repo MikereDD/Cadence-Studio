@@ -11,6 +11,9 @@ public partial class AmazonMusicView : UserControl
 {
     private bool _initializing;
     private bool _initialized;
+    private bool _wasAudible;
+
+    public event EventHandler? AudioBecameAudible;
 
     public AmazonMusicView()
     {
@@ -104,7 +107,7 @@ public partial class AmazonMusicView : UserControl
         }
     }
 
-    public Func<bool>? PrepareAmazonAudio { get; set; }
+
 
     private void ListenToAmazon_Click(
         object sender, RoutedEventArgs e)
@@ -112,11 +115,8 @@ public partial class AmazonMusicView : UserControl
         if (_disposed || Browser.CoreWebView2 is not { } core)
             return;
 
-        // A missing or unsuccessful handoff must not unmute Amazon.
-        if (PrepareAmazonAudio is null || !PrepareAmazonAudio())
-            return;
-
-        core.IsMuted = false;
+        // Audible playback, rather than unmuting an idle browser,
+        // triggers the handoff to Amazon.        core.IsMuted = false;
         RefreshAudioState();
     }
 
@@ -211,6 +211,14 @@ public partial class AmazonMusicView : UserControl
             core?.IsMuted == true
                 ? "Unmute Amazon"
                 : "Mute Amazon";
+        var audible = core is not null &&
+            core.IsDocumentPlayingAudio && !core.IsMuted;
+
+        var justBecameAudible = audible && !_wasAudible;
+        _wasAudible = audible;
+
+        if (justBecameAudible)
+            AudioBecameAudible?.Invoke(this, EventArgs.Empty);
     }
 
     public void DisposeBrowser()

@@ -389,20 +389,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         get => _activeSection;
         private set
         {
-            if (SetProperty(ref _activeSection, value))
-            {
-                // Settings is neutral and retains the previous audio owner.
-                if (value is "Amazon Music" or "Library" or "Playlists" or "Queue")
-                {
-                    var amazon = value == "Amazon Music";
+            if (_activeSection == value)
+                return;
 
-                    if (_amazonOwnsMediaKeys != amazon)
-                    {
-                        _amazonOwnsMediaKeys = amazon;
-                        OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
-                    }
-                }
-                SectionSubtitle = GetSectionSubtitle(value);
+            if (SetProperty(ref _activeSection, value))
+            {                SectionSubtitle = GetSectionSubtitle(value);
                 OnPropertyChanged(nameof(IsLibraryActive));
                 OnPropertyChanged(nameof(IsPlaylistsActive));
                 OnPropertyChanged(nameof(IsQueueActive));
@@ -418,6 +409,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsSettingsActive => ActiveSection == "Settings";
     public bool IsAmazonMusicActive => ActiveSection == "Amazon Music";
     public bool AmazonOwnsMediaKeys => _amazonOwnsMediaKeys;
+
+    public void SetPlaybackSource(bool amazon)
+    {
+        if (_amazonOwnsMediaKeys == amazon)
+            return;
+
+        _amazonOwnsMediaKeys = amazon;
+        OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
+    }
 
     public string SectionSubtitle
     {
