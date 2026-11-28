@@ -772,55 +772,35 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Now playing" Style="{StaticResource PanelTitleStyle}" />
-                                        <TextBlock Text="{Binding PlaybackStatusText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" />
+                                    <StackPanel Grid.Column="0" ClipToBounds="True" MinWidth="0">
+                                        <TextBlock Text="Now playing" Style="{StaticResource PanelTitleStyle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding PlaybackStatusText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
-                                    <Button x:Name="NowPlayingInsightsToggleButton" Grid.Column="0"
+                                    <Button x:Name="NowPlayingInsightsToggleButton" Grid.Column="1"
                                             HorizontalAlignment="Right" VerticalAlignment="Center"
-                                            Margin="0,0,10,0" Padding="11,6" Content="INSIGHTS"
+                                            Margin="0,0,6,0" Padding="11,6" Content="INSIGHTS"
                                             Style="{StaticResource PillButtonStyle}" Visibility="Collapsed"
                                             ToolTip="Show track details, lyrics, or artist biography"
                                             Click="NowPlayingInsightsToggle_Click" />
                                     <!-- Universal v1.6: single icon instead of release badge and split text button.
                                          Existing visualizer modes and Compact/Expand command remain accessible. -->
-                                    <Button Grid.Column="0"
+                                    <Button Grid.Column="2"
         HorizontalAlignment="Right"
         VerticalAlignment="Center"
-        Margin="0,0,10,0"
+        Margin="0,0,8,0"
         Width="34" Height="34"
         Padding="0"
         Style="{StaticResource TreeActionButtonStyle}"
         Command="{Binding ShareCurrentTrackToTelegramCommand}"
         ToolTip="Share to Telegram"
         AutomationProperties.Name="Share to Telegram">
-    <Viewbox Width="23" Height="23"
-             Stretch="Uniform"
-             IsHitTestVisible="False">
-        <Canvas Width="24" Height="24">
-            <Ellipse Width="24" Height="24"
-                     Fill="#229ED9" />
-            <Path Fill="White"
-                  Data="M 19.98,6.29
-                        L 17.4,18.4
-                        C 17.21,19.24 16.75,19.45 16.1,19.03
-                        L 12.2,16.15
-                        L 10.32,17.96
-                        C 10.1,18.18 9.94,18.37 9.54,18.37
-                        L 9.82,14.46
-                        L 16.97,8.01
-                        C 17.28,7.74 16.90,7.59 16.49,7.86
-                        L 7.66,13.42
-                        L 3.88,12.24
-                        C 3.06,11.98 3.04,11.42 4.05,11.03
-                        L 18.89,5.3
-                        C 19.58,5.04 20.19,5.45 19.98,6.29 Z" />
-        </Canvas>
-    </Viewbox>
+    <ContentControl Style="{StaticResource CadenceTelegramIconStyle}" />
 </Button>
-                                    <Button x:Name="WindowVisualizerMenuButton" Grid.Column="1"
+                                    <Button x:Name="WindowVisualizerMenuButton" Grid.Column="3"
                                             Style="{StaticResource TreeActionButtonStyle}"
                                             Width="32" Height="32" Padding="0"
                                             Click="WindowVisualizerMenu_Click"
@@ -1824,6 +1804,9 @@
 
                                 <Grid Grid.Row="2">
                                     <ListBox ItemsSource="{Binding SelectedPlaylistTracks}" SelectedItem="{Binding SelectedPlaylistTrack}"
+                                             VirtualizingStackPanel.IsVirtualizing="True"
+                                             VirtualizingStackPanel.VirtualizationMode="Recycling"
+                                             ScrollViewer.CanContentScroll="True"
                                              Style="{StaticResource DarkListBoxStyle}" ItemContainerStyle="{StaticResource DarkListBoxItemStyle}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>

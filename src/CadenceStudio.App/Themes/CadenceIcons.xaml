@@ -140,4 +140,26 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- Theme-aware Telegram sharing icon -->
+    <Geometry x:Key="CadenceTelegramIconGeometry">M3,12 L21,4 L17,21 L12,16 L9,19 L10,14 Z M10,14 L21,4</Geometry>
+
+    <Style x:Key="CadenceTelegramIconStyle"
+           TargetType="ContentControl"
+           BasedOn="{StaticResource CadenceIconStyle}">
+        <Setter Property="Tag"
+                Value="{StaticResource CadenceTelegramIconGeometry}" />
+        <Setter Property="FontSize" Value="21" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AccentBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}"
+                         Value="True">
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextPrimaryBrush}" />
+            </DataTrigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>
