@@ -142,6 +142,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         InitializeSystemIntegrationCommands();
         InitializeEnrichmentCommands();
         InitializeQueueArtworkCommands();
+        InitializeTelegramSharingCommands();
 
         _playbackService.SetEqualizer(BuildEqualizerSettings());
         _playbackService.SetVisualizer(BuildVisualizerSettings());
@@ -175,6 +176,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public RelayCommand PlaySelectedCommand { get; }
     public RelayCommand<Track> PlayTrackCommand { get; }
     public RelayCommand<Track> RemoveTrackCommand { get; }
+    public RelayCommand<Track> ShareTrackToTelegramCommand { get; private set; } = null!;
+    public RelayCommand ShareCurrentTrackToTelegramCommand { get; private set; } = null!;
     public RelayCommand ToggleShuffleCommand { get; }
     public RelayCommand CycleRepeatCommand { get; }
     public RelayCommand CycleVisualizerCommand { get; }

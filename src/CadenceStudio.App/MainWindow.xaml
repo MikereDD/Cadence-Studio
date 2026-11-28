@@ -674,7 +674,14 @@
 
                                             <DataTemplate DataType="{x:Type models:Track}">
                                                 <Grid Margin="0,1,6,1"
-                                                      Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=TreeViewItem}, Converter={StaticResource LibraryRowWidthConverter}, ConverterParameter=36}">
+                                                      Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=TreeViewItem}, Converter={StaticResource LibraryRowWidthConverter}, ConverterParameter=36}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
+                                                     <Grid.ContextMenu>
+                                                         <ContextMenu>
+                                                             <MenuItem Header="Share to Telegram"
+                                                                       Command="{Binding PlacementTarget.Tag.ShareTrackToTelegramCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                         </ContextMenu>
+                                                     </Grid.ContextMenu>
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto" />
                                                         <RowDefinition Height="Auto" />
@@ -779,6 +786,40 @@
                                             Click="NowPlayingInsightsToggle_Click" />
                                     <!-- Universal v1.6: single icon instead of release badge and split text button.
                                          Existing visualizer modes and Compact/Expand command remain accessible. -->
+                                    <Button Grid.Column="0"
+        HorizontalAlignment="Right"
+        VerticalAlignment="Center"
+        Margin="0,0,10,0"
+        Width="34" Height="34"
+        Padding="0"
+        Style="{StaticResource TreeActionButtonStyle}"
+        Command="{Binding ShareCurrentTrackToTelegramCommand}"
+        ToolTip="Share to Telegram"
+        AutomationProperties.Name="Share to Telegram">
+    <Viewbox Width="23" Height="23"
+             Stretch="Uniform"
+             IsHitTestVisible="False">
+        <Canvas Width="24" Height="24">
+            <Ellipse Width="24" Height="24"
+                     Fill="#229ED9" />
+            <Path Fill="White"
+                  Data="M 19.98,6.29
+                        L 17.4,18.4
+                        C 17.21,19.24 16.75,19.45 16.1,19.03
+                        L 12.2,16.15
+                        L 10.32,17.96
+                        C 10.1,18.18 9.94,18.37 9.54,18.37
+                        L 9.82,14.46
+                        L 16.97,8.01
+                        C 17.28,7.74 16.90,7.59 16.49,7.86
+                        L 7.66,13.42
+                        L 3.88,12.24
+                        C 3.06,11.98 3.04,11.42 4.05,11.03
+                        L 18.89,5.3
+                        C 19.58,5.04 20.19,5.45 19.98,6.29 Z" />
+        </Canvas>
+    </Viewbox>
+</Button>
                                     <Button x:Name="WindowVisualizerMenuButton" Grid.Column="1"
                                             Style="{StaticResource TreeActionButtonStyle}"
                                             Width="32" Height="32" Padding="0"
@@ -1325,7 +1366,14 @@
                                                             </ListBox.ItemsPanel>
                                                             <ListBox.ItemTemplate>
                                                                 <DataTemplate>
-                                                                    <Grid Loaded="QueueCard_Loaded">
+                                                                    <Grid Loaded="QueueCard_Loaded" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                                                                     <Grid.ContextMenu>
+                                                                         <ContextMenu>
+                                                                             <MenuItem Header="Share to Telegram"
+                                                                                       Command="{Binding PlacementTarget.Tag.ShareTrackToTelegramCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                                         </ContextMenu>
+                                                                     </Grid.ContextMenu>
                                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="92" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                                         <TextBlock Text="⋮⋮" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" Cursor="SizeAll" ToolTip="Drag to reorder" />
                                                                         <Border Grid.Column="1" Width="82" Height="82" CornerRadius="14" Background="{DynamicResource AlbumArtPlaceholderBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" VerticalAlignment="Center">
@@ -1527,7 +1575,14 @@
                                              Drop="QueueList_Drop">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Loaded="QueueCard_Loaded">
+                                                <Grid Loaded="QueueCard_Loaded" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                                                                     <Grid.ContextMenu>
+                                                                         <ContextMenu>
+                                                                             <MenuItem Header="Share to Telegram"
+                                                                                       Command="{Binding PlacementTarget.Tag.ShareTrackToTelegramCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                                         </ContextMenu>
+                                                                     </Grid.ContextMenu>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="8" />
                                                         <ColumnDefinition Width="34" />
@@ -1922,7 +1977,14 @@
                                          DragOver="QueueList_DragOver" Drop="QueueList_Drop">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid>
+                                            <Grid Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                                             <Grid.ContextMenu>
+                                                 <ContextMenu>
+                                                     <MenuItem Header="Share to Telegram"
+                                                               Command="{Binding PlacementTarget.Tag.ShareTrackToTelegramCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                 </ContextMenu>
+                                             </Grid.ContextMenu>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="30" />
                                                     <ColumnDefinition Width="54" />
