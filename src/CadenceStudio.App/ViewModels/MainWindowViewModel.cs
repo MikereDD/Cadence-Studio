@@ -411,6 +411,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _sectionSubtitle, value);
     }
 
+    public void ReportAmazonPauseFailure(string message)
+    {
+        StatusText = message;
+    }
+
     public string StatusText
     {
         get => _statusText;

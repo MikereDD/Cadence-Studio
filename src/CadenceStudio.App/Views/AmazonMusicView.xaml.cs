@@ -104,6 +104,68 @@ public partial class AmazonMusicView : UserControl
         }
     }
 
+    public Func<bool>? PrepareAmazonAudio { get; set; }
+
+    private void ListenToAmazon_Click(
+        object sender, RoutedEventArgs e)
+    {
+        if (_disposed || Browser.CoreWebView2 is not { } core)
+            return;
+
+        // A missing or unsuccessful handoff must not unmute Amazon.
+        if (PrepareAmazonAudio is null || !PrepareAmazonAudio())
+            return;
+
+        core.IsMuted = false;
+        RefreshAudioState();
+    }
+
+    public async System.Threading.Tasks.Task<bool?> TryPauseForLocalAudioAsync()
+    {
+        if (_disposed || Browser.CoreWebView2 is not { } core)
+            return null;
+
+        if (!core.IsDocumentPlayingAudio)
+            return null;
+
+        if (!Uri.TryCreate(core.Source, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Host, "music.amazon.com",
+                StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        const string script = """
+            (() => {
+                let paused = 0;
+
+                for (const media of document.querySelectorAll('audio, video')) {
+                    if (media.paused || media.ended)
+                        continue;
+
+                    try {
+                        media.pause();
+                        if (media.paused)
+                            paused++;
+                    } catch {
+                        // Unsupported media elements are not modified.
+                    }
+                }
+
+                return paused;
+            })()
+            """;
+
+        try
+        {
+            var result = await core.ExecuteScriptAsync(script);
+            return int.TryParse(result, out var count) && count > 0;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon pause bridge unavailable: {ex.GetType().Name}");
+            return false;
+        }
+    }
     private void ToggleAmazonSound_Click(
         object sender, RoutedEventArgs e)
     {

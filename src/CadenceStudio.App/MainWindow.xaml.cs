@@ -47,6 +47,7 @@ public partial class MainWindow : Window
     private System.Windows.Point _queueDragStart;
     private Track? _queueDragTrack;
     private bool _queueDragBlocked;
+    private bool _lastNativePlaying;
     private WindowState _lastNonMinimizedWindowState = WindowState.Normal;
     private byte[]? _lastArtworkBytes;
     private string _lastArtworkFingerprint = "fallback";
@@ -65,6 +66,10 @@ public partial class MainWindow : Window
         _lastArtworkFingerprint = CreateArtworkFingerprint(_lastArtworkBytes);
         _lastPopupTrackTitle = _viewModel.NowPlayingTitle;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+        _lastNativePlaying = _viewModel.IsPlaybackPlaying;
+        _viewModel.PropertyChanged += OnNativePlaybackStateChanged;
+        _viewModel.PropertyChanged += OnAudioWorkspaceSelected;
+        AmazonMusicWorkspace.PrepareAmazonAudio = PrepareAmazonAudio;
         _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
         RestoreWindowPlacement();
 
@@ -154,11 +159,14 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        _viewModel.PropertyChanged -= OnNativePlaybackStateChanged;
+        _viewModel.PropertyChanged -= OnAudioWorkspaceSelected;
         _viewModel.PlaylistDestinationRequested -= ViewModel_PlaylistDestinationRequested;
         UnregisterMediaHotKeys();
         _windowSource?.RemoveHook(WindowProcedure);
         _windowSource = null;
         _windowHandle = IntPtr.Zero;
+        AmazonMusicWorkspace.PrepareAmazonAudio = null;
         AmazonMusicWorkspace.DisposeBrowser();
         base.OnClosed(e);
     }
@@ -525,6 +533,97 @@ public partial class MainWindow : Window
         }));
     }
 
+    private bool PrepareAmazonAudio()
+    {
+        if (_viewModel.IsPlaybackPlaying)
+        {
+            _viewModel.TogglePlaybackCommand.Execute(null);
+        }
+
+        return !_viewModel.IsPlaybackPlaying;
+    }
+
+    private async void OnNativePlaybackStateChanged(
+        object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.IsPlaybackPlaying))
+            return;
+
+        var playing = _viewModel.IsPlaybackPlaying;
+        var justStarted = playing && !_lastNativePlaying;
+        _lastNativePlaying = playing;
+
+        if (!justStarted)
+            return;
+
+        try
+        {
+            var paused = await AmazonMusicWorkspace.TryPauseForLocalAudioAsync();
+
+            if (paused == false)
+            {
+                _viewModel.ReportAmazonPauseFailure("Amazon could not be paused automatically. " +
+                    "Use Amazon Music's Pause button.");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon handoff error: {ex.GetType().Name}");
+
+            _viewModel.ReportAmazonPauseFailure("Amazon pause unavailable. Use its Pause button.");
+        }
+    }
+    private async void OnAudioWorkspaceSelected(
+        object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.ActiveSection))
+            return;
+
+        // Amazon selected: pause native Cadence playback.
+        if (_viewModel.IsAmazonMusicActive)
+        {
+            if (!PrepareAmazonAudio())
+            {
+                _viewModel.ReportAmazonPauseFailure(
+                    "Local playback could not be paused. " +
+                    "Pause it before listening to Amazon.");
+            }
+
+            return;
+        }
+
+        // Settings is neutral. Only local music sections take ownership.
+        if (!_viewModel.IsLibraryActive &&
+            !_viewModel.IsPlaylistsActive &&
+            !_viewModel.IsQueueActive)
+            return;
+
+        // Local source selected: pause Amazon's playback, not its audio output.
+        try
+        {
+            var paused =
+                await AmazonMusicWorkspace.TryPauseForLocalAudioAsync();
+
+            if (paused == false &&
+                (_viewModel.IsLibraryActive ||
+                 _viewModel.IsPlaylistsActive ||
+                 _viewModel.IsQueueActive))
+            {
+                _viewModel.ReportAmazonPauseFailure(
+                    "Amazon could not be paused on source switch. " +
+                    "Use Amazon Music's Pause button.");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Source switching error: {ex.GetType().Name}");
+
+            _viewModel.ReportAmazonPauseFailure(
+                "Amazon pause unavailable. Use its Pause button.");
+        }
+    }
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainWindowViewModel.NowPlayingTitle))

@@ -46,6 +46,13 @@
             Orientation="Horizontal"
             VerticalAlignment="Center">
 
+    <Button Content="Listen to Amazon"
+            ToolTip="Pause local music and enable Amazon audio"
+            Style="{StaticResource PillButtonStyle}"
+            IsEnabled="{Binding IsEnabled, ElementName=ToggleAmazonSoundButton}"
+            Click="ListenToAmazon_Click"
+            Margin="0,0,8,0"/>
+
     <Button x:Name="ToggleAmazonSoundButton"
             Content="Mute Amazon"
             Style="{StaticResource PillButtonStyle}"
