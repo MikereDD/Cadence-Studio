@@ -2,6 +2,14 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## v1.5.0 — Telegram Desktop sharing
+
+- Added native sharing of local tracks through Telegram Desktop.
+- Added an icon-only Now Playing Telegram action with an accessible tooltip.
+- Added individual track sharing actions in Library and Queue.
+- Kept recipient selection and sending inside Telegram Desktop.
+- Preserved original music files and existing personal settings.
+- Retained manual-install distribution while automatic-update discovery remains inactive.
 ## v1.4.0 — Library reliability and interface update
 
 - Improved persistent library indexing and recovery behavior.
