@@ -47,6 +47,58 @@ public partial class AmazonMusicView : UserControl
         await InitializeIfVisibleAsync();
     }
 
+    private const string RuntimeDownloadUrl =
+        "https://developer.microsoft.com/en-us/microsoft-edge/webview2/";
+
+    private void ShowMissingRuntime()
+    {
+        if (_disposed)
+            return;
+
+        Browser.Visibility = Visibility.Collapsed;
+        MissingWebView2Panel.Visibility = Visibility.Visible;
+
+        OriginText.Text = "Amazon Music unavailable";
+        AudioStateText.Text = "WebView2 Runtime unavailable";
+        ToggleAmazonSoundButton.IsEnabled = false;
+    }
+
+    private void OpenRuntimeDownload_Click(
+        object sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+            return;
+
+        try
+        {
+            System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo(RuntimeDownloadUrl)
+                {
+                    UseShellExecute = true
+                });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Runtime download link unavailable: {ex.GetType().Name}");
+
+            MessageBox.Show(
+                Window.GetWindow(this),
+                "Open Microsoft's official WebView2 download page:" +
+                Environment.NewLine + RuntimeDownloadUrl,
+                "WebView2 Runtime",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+    }
+
+    private async void RetryRuntime_Click(
+        object sender, RoutedEventArgs e)
+    {
+        if (!_disposed)
+            await InitializeIfVisibleAsync();
+    }
+
     private async Task InitializeIfVisibleAsync()
     {
         if (_disposed || !IsLoaded || !IsVisible || _initializing || _initialized)
@@ -56,6 +108,17 @@ public partial class AmazonMusicView : UserControl
 
         try
         {
+            // The embedded browser is optional.
+            // Local music playback must remain available without it.
+            var runtimeVersion =
+                CoreWebView2Environment.GetAvailableBrowserVersionString();
+
+            if (string.IsNullOrWhiteSpace(runtimeVersion))
+            {
+                ShowMissingRuntime();
+                return;
+            }
+
             var profileRoot =
                 Environment.GetEnvironmentVariable(
                     "CADENCE_V2_TEST_PROFILE");
@@ -87,6 +150,9 @@ public partial class AmazonMusicView : UserControl
             if (_disposed)
                 return;
 
+            MissingWebView2Panel.Visibility = Visibility.Collapsed;
+            Browser.Visibility = Visibility.Visible;
+
             Browser.CoreWebView2.IsDocumentPlayingAudioChanged +=
                 OnBrowserAudioStateChanged;
 
@@ -102,6 +168,10 @@ public partial class AmazonMusicView : UserControl
                 "https://music.amazon.com/");
 
             _initialized = true;
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            ShowMissingRuntime();
         }
         catch (Exception ex)
         {

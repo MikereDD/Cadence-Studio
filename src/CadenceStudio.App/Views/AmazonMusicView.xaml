@@ -73,7 +73,57 @@
                 BorderThickness="1"
                 CornerRadius="12">
 
-            <web:WebView2 x:Name="Browser"/>
+            <Grid>
+                <web:WebView2 x:Name="Browser"/>
+
+                <Border x:Name="MissingWebView2Panel"
+                        Visibility="Collapsed"
+                        Background="{DynamicResource WindowBrush}"
+                        Padding="24">
+
+                    <StackPanel VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                MaxWidth="560">
+
+                        <TextBlock Text="Amazon Music requires WebView2"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14"/>
+
+                        <TextBlock Text="Microsoft Edge WebView2 Runtime is not installed or available on this computer."
+                                   FontSize="14"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,12"/>
+
+                        <TextBlock Text="Your local music library, playlists, queue and playback remain available."
+                                   FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,24"/>
+
+                        <StackPanel Orientation="Horizontal">
+
+                            <Button Content="Get WebView2 Runtime"
+                                    Style="{StaticResource PillButtonStyle}"
+                                    Click="OpenRuntimeDownload_Click"
+                                    Margin="0,0,10,0"/>
+
+                            <Button Content="Retry"
+                                    Style="{StaticResource PillButtonStyle}"
+                                    Click="RetryRuntime_Click"/>
+
+                        </StackPanel>
+
+                        <TextBlock Text="Downloads are provided directly by Microsoft."
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,16,0,0"/>
+
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

@@ -42,3 +42,31 @@ Outputs:
 5. Uninstall Cadence Studio.
 6. Confirm `%LOCALAPPDATA%\CadenceStudio` remains.
 7. Reinstall and confirm the preserved data is restored automatically.
+
+## WebView2 Runtime
+
+The optional embedded Amazon Music workspace uses
+Microsoft.Web.WebView2 SDK version 1.0.4370.26.
+
+The Microsoft Edge WebView2 Evergreen Runtime is a separate
+system dependency. It is not supplied by the .NET self-contained
+publish and is not bundled by the current packaging workflow.
+
+If the Runtime is unavailable, Amazon Music presents a dedicated
+fallback screen with an official Microsoft download link and
+a Retry action.
+
+Local music playback, library management, playlists and queue
+functionality do not require the WebView2 Runtime.
+
+Official download:
+https://developer.microsoft.com/en-us/microsoft-edge/webview2/
+
+Release validation must verify the published presence of:
+
+- Microsoft.Web.WebView2.Core.dll
+- Microsoft.Web.WebView2.Wpf.dll
+- WebView2Loader.dll
+
+Missing-Runtime behavior must be validated in an isolated Windows
+test environment. Do not uninstall the Runtime from a production PC.

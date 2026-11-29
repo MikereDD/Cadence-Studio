@@ -9,4 +9,6 @@ Cadence Studio v1.0 references or accesses:
 - **LRCLIB** for optional online lyrics fallback. Lyrics remain the property of their respective rights holders.
 - **Wikipedia / Wikimedia APIs** for artist introductions. Displayed summaries include source attribution and are subject to Wikimedia licensing.
 
+- **Microsoft.Web.WebView2 1.0.4370.26** by Microsoft, used for the optional embedded Amazon Music workspace. The Microsoft Edge WebView2 Evergreen Runtime is separately installed and maintained by Microsoft. SDK licensing: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26/License
+
 NuGet dependencies are restored during `dotnet restore`. Consult the restored package metadata and provider documentation for complete terms.
