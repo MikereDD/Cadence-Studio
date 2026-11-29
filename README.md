@@ -50,6 +50,12 @@ v1.6.0 introduces an optional integrated Amazon Music workspace, bringing local 
 <p align="center"><em>Library, Now Playing, lyrics, queue, visualizer, and transport controls in one focused workspace.</em></p>
 
 <p align="center">
+  <img src="docs/images/cadence-amazonmusic.png" width="100%" alt="Cadence Studio integrated Amazon Music workspace">
+</p>
+
+<p align="center"><em>Integrated Amazon Music streaming with coordinated local playback, source-aware media controls, and independent Amazon audio controls.</em></p>
+
+<p align="center">
   <img src="docs/images/cadence-visualizer.png" width="100%" alt="Cadence Studio detached Window Visualizer">
 </p>
 
