@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Web.WebView2.Core;
+using CadenceStudio.App.Services;
 
 namespace CadenceStudio.App.Views;
 
@@ -12,6 +13,9 @@ public partial class AmazonMusicView : UserControl
     private bool _initializing;
     private bool _initialized;
     private bool _wasAudible;
+    private bool _browserFailed;
+
+    public event EventHandler? BrowserUnavailable;
 
     public event EventHandler? AudioBecameAudible;
 
@@ -20,14 +24,120 @@ public partial class AmazonMusicView : UserControl
         RefreshAudioState();
     }
 
+
     private void OnBrowserNavigationStarting(
         object? sender, CoreWebView2NavigationStartingEventArgs args)
     {
-        if (_disposed)
+        if (_disposed || _browserFailed || !AmazonBrowserPolicy.IsAllowedNavigation(args.Uri))
+        {
+            args.Cancel = true;
+
+            if (!_disposed && !_browserFailed)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "Amazon Music blocked an unapproved navigation.");
+
+                OriginText.Text = "Navigation blocked";
+            }
+
             return;
+        }
 
         if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri))
             OriginText.Text = uri.Host;
+    }
+
+    private void OnBrowserNewWindowRequested(
+        object? sender, CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        // Never allow an unmanaged browser popup.
+        args.Handled = true;
+
+        if (!_disposed)
+            System.Diagnostics.Debug.WriteLine(
+                "Amazon Music blocked a popup request.");
+    }
+
+    private void OnBrowserLaunchingExternalUriScheme(
+        object? sender,
+        CoreWebView2LaunchingExternalUriSchemeEventArgs args)
+    {
+        args.Cancel = true;
+    }
+
+    private void OnBrowserPermissionRequested(
+        object? sender, CoreWebView2PermissionRequestedEventArgs args)
+    {
+        args.State = CoreWebView2PermissionState.Deny;
+        args.Handled = true;
+    }
+
+    private void OnBrowserDownloadStarting(
+        object? sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        args.Cancel = true;
+        args.Handled = true;
+    }
+
+    private void OnBrowserProcessFailed(
+        object? sender, CoreWebView2ProcessFailedEventArgs args)
+    {
+        if (_disposed || _browserFailed)
+            return;
+
+        System.Diagnostics.Debug.WriteLine(
+            $"Amazon browser process failure: {args.ProcessFailedKind}");
+
+        switch (args.ProcessFailedKind)
+        {
+            case CoreWebView2ProcessFailedKind.BrowserProcessExited:
+                MarkBrowserUnavailable();
+                break;
+
+            case CoreWebView2ProcessFailedKind.RenderProcessExited:
+            case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+                OriginText.Text = "Amazon Music interrupted";
+                AudioStateText.Text =
+                    "Use Reload to recover the browser.";
+                break;
+        }
+    }
+
+    private void MarkBrowserUnavailable()
+    {
+        if (_disposed || _browserFailed)
+            return;
+
+        _browserFailed = true;
+        _initialized = false;
+        _wasAudible = false;
+
+        ShowBrowserFailurePanel();
+
+        try
+        {
+            Browser.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon browser visibility: {ex.GetType().Name}");
+        }
+
+        BrowserUnavailable?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowBrowserFailurePanel()
+    {
+        ToggleAmazonSoundButton.IsEnabled = false;
+        ReloadAmazonButton.IsEnabled = false;
+
+        MissingWebView2Panel.Visibility = Visibility.Collapsed;
+        BrowserFailurePanel.Visibility = Visibility.Visible;
+
+        OriginText.Text = "Amazon Music unavailable";
+        AudioStateText.Text =
+            "Browser stopped. Restart Cadence to reconnect.";
     }
 
     public AmazonMusicView()
@@ -44,6 +154,17 @@ public partial class AmazonMusicView : UserControl
         object sender,
         DependencyPropertyChangedEventArgs e)
     {
+        if (_disposed)
+            return;
+
+        if (_browserFailed)
+        {
+            if (IsVisible)
+                ShowBrowserFailurePanel();
+
+            return;
+        }
+
         await InitializeIfVisibleAsync();
     }
 
@@ -52,9 +173,10 @@ public partial class AmazonMusicView : UserControl
 
     private void ShowMissingRuntime()
     {
-        if (_disposed)
+        if (_disposed || _browserFailed)
             return;
 
+        BrowserFailurePanel.Visibility = Visibility.Collapsed;
         Browser.Visibility = Visibility.Collapsed;
         MissingWebView2Panel.Visibility = Visibility.Visible;
 
@@ -101,7 +223,7 @@ public partial class AmazonMusicView : UserControl
 
     private async Task InitializeIfVisibleAsync()
     {
-        if (_disposed || !IsLoaded || !IsVisible || _initializing || _initialized)
+        if (_disposed || _browserFailed || !IsLoaded || !IsVisible || _initializing || _initialized)
             return;
 
         _initializing = true;
@@ -150,6 +272,21 @@ public partial class AmazonMusicView : UserControl
             if (_disposed)
                 return;
 
+            var core = Browser.CoreWebView2;
+
+            // Amazon Music does not require native application bridges.
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = false;
+            core.Settings.AreDevToolsEnabled = false;
+
+            core.ProcessFailed += OnBrowserProcessFailed;
+            core.PermissionRequested += OnBrowserPermissionRequested;
+            core.DownloadStarting += OnBrowserDownloadStarting;
+            core.NewWindowRequested += OnBrowserNewWindowRequested;
+            core.LaunchingExternalUriScheme +=
+                OnBrowserLaunchingExternalUriScheme;
+
+            BrowserFailurePanel.Visibility = Visibility.Collapsed;
             MissingWebView2Panel.Visibility = Visibility.Collapsed;
             Browser.Visibility = Visibility.Visible;
 
@@ -160,6 +297,9 @@ public partial class AmazonMusicView : UserControl
                 OnBrowserAudioStateChanged;
 
             RefreshAudioState();
+
+            if (_disposed || _browserFailed)
+                return;
 
             Browser.CoreWebView2.NavigationStarting +=
                 OnBrowserNavigationStarting;
@@ -175,7 +315,7 @@ public partial class AmazonMusicView : UserControl
         }
         catch (Exception ex)
         {
-            if (_disposed)
+            if (_disposed || _browserFailed)
                 return;
 
             OriginText.Text = "Amazon Music unavailable";
@@ -198,53 +338,69 @@ public partial class AmazonMusicView : UserControl
     private void ListenToAmazon_Click(
         object sender, RoutedEventArgs e)
     {
-        if (_disposed || Browser.CoreWebView2 is not { } core)
-            return;
-
-        // Unmuting an idle browser does not pause local music.
-        // Actual Amazon audio activity triggers the playback handoff.
-        core.IsMuted = false;
-        RefreshAudioState();
+        ChangeAmazonMute(false);
     }
 
     public async System.Threading.Tasks.Task<bool?> TryPauseForLocalAudioAsync()
     {
-        if (_disposed || Browser.CoreWebView2 is not { } core)
+        if (_disposed || _browserFailed)
             return null;
 
-        if (!core.IsDocumentPlayingAudio)
-            return null;
+        CoreWebView2? core;
 
-        if (!Uri.TryCreate(core.Source, UriKind.Absolute, out var uri) ||
-            !string.Equals(uri.Host, "music.amazon.com",
-                StringComparison.OrdinalIgnoreCase))
+        try
+        {
+            core = Browser.CoreWebView2;
+
+            if (core is null || !core.IsDocumentPlayingAudio)
+                return null;
+
+            if (!AmazonBrowserPolicy.IsAllowedPlaybackOrigin(core.Source))
+                return false;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon pause preflight failed: {ex.GetType().Name}");
             return false;
+        }
 
         const string script = """
             (() => {
-                let paused = 0;
+                if (window.location.origin !== 'https://music.amazon.com')
+                    return false;
+
+                let attempted = 0;
+                let failed = 0;
 
                 for (const media of document.querySelectorAll('audio, video')) {
                     if (media.paused || media.ended)
                         continue;
 
+                    attempted++;
+
                     try {
                         media.pause();
-                        if (media.paused)
-                            paused++;
+
+                        if (!media.paused && !media.ended)
+                            failed++;
                     } catch {
-                        // Unsupported media elements are not modified.
+                        failed++;
                     }
                 }
 
-                return paused;
+                const remaining = Array.from(
+                    document.querySelectorAll('audio, video')
+                ).some(media => !media.paused && !media.ended);
+
+                return attempted > 0 && failed === 0 && !remaining;
             })()
             """;
 
         try
         {
             var result = await core.ExecuteScriptAsync(script);
-            return int.TryParse(result, out var count) && count > 0;
+            return string.Equals(result, "true", StringComparison.Ordinal);
         }
         catch (Exception ex)
         {
@@ -256,50 +412,101 @@ public partial class AmazonMusicView : UserControl
     private void ToggleAmazonSound_Click(
         object sender, RoutedEventArgs e)
     {
-        if (_disposed || Browser.CoreWebView2 is not { } core)
+        ChangeAmazonMute(null);
+    }
+
+    private void ChangeAmazonMute(bool? muted)
+    {
+        if (_disposed || _browserFailed)
             return;
 
-        // Deliberately user-controlled. No automatic source muting.
-        core.IsMuted = !core.IsMuted;
+        try
+        {
+            if (Browser.CoreWebView2 is not { } core)
+                return;
+
+            // Deliberately user-controlled. No automatic muting.
+            core.IsMuted = muted ?? !core.IsMuted;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon mute operation failed: {ex.GetType().Name}");
+
+            MarkBrowserUnavailable();
+            return;
+        }
+
         RefreshAudioState();
     }
     private async void Reload_Click(
         object sender,
         RoutedEventArgs e)
     {
+        if (_disposed || _browserFailed)
+            return;
+
         if (!_initialized)
         {
             await InitializeIfVisibleAsync();
             return;
         }
 
-        Browser.CoreWebView2?.Reload();
+        try
+        {
+            Browser.CoreWebView2?.Reload();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon reload failed: {ex.GetType().Name}");
+
+            OriginText.Text = "Amazon Music unavailable";
+            AudioStateText.Text =
+                "Reload failed. Restart Cadence to reconnect.";
+        }
     }
 
     private bool _disposed;
 
     private void RefreshAudioState()
     {
-        if (_disposed)
+        if (_disposed || _browserFailed)
             return;
 
-        var core = Browser.CoreWebView2;
+        bool available;
+        bool playing;
+        bool muted;
 
-        AudioStateText.Text = core is null
+        try
+        {
+            var core = Browser.CoreWebView2;
+            available = core is not null;
+            playing = core?.IsDocumentPlayingAudio == true;
+            muted = core?.IsMuted == true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon audio observation failed: {ex.GetType().Name}");
+
+            MarkBrowserUnavailable();
+            return;
+        }
+
+        AudioStateText.Text = !available
             ? "Audio: unavailable"
-            : !core.IsDocumentPlayingAudio
+            : !playing
                 ? "Audio: idle"
-                : core.IsMuted
+                : muted
                     ? "Audio: active (muted)"
                     : "Audio: active";
 
-        ToggleAmazonSoundButton.IsEnabled = core is not null;
+        ToggleAmazonSoundButton.IsEnabled = available;
         ToggleAmazonSoundButton.Content =
-            core?.IsMuted == true
-                ? "Unmute Amazon"
-                : "Mute Amazon";
-        var audible = core is not null &&
-            core.IsDocumentPlayingAudio && !core.IsMuted;
+            muted ? "Unmute Amazon" : "Mute Amazon";
+
+        var audible = available && playing && !muted;
 
         var justBecameAudible = audible && !_wasAudible;
         _wasAudible = audible;
@@ -315,19 +522,50 @@ public partial class AmazonMusicView : UserControl
 
         _disposed = true;
 
-        if (Browser.CoreWebView2 is { } core)
+        try
         {
-            core.IsDocumentPlayingAudioChanged -=
-                OnBrowserAudioStateChanged;
+            if (Browser.CoreWebView2 is { } core)
+            {
+                core.IsDocumentPlayingAudioChanged -=
+                    OnBrowserAudioStateChanged;
 
-            core.IsMutedChanged -=
-                OnBrowserAudioStateChanged;
+                core.IsMutedChanged -=
+                    OnBrowserAudioStateChanged;
 
-            core.NavigationStarting -=
-                OnBrowserNavigationStarting;
+                core.NavigationStarting -=
+                    OnBrowserNavigationStarting;
+
+                core.ProcessFailed -= OnBrowserProcessFailed;
+
+                core.PermissionRequested -=
+                    OnBrowserPermissionRequested;
+
+                core.DownloadStarting -=
+                    OnBrowserDownloadStarting;
+
+                core.NewWindowRequested -=
+                    OnBrowserNewWindowRequested;
+
+                core.LaunchingExternalUriScheme -=
+                    OnBrowserLaunchingExternalUriScheme;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon browser detach: {ex.GetType().Name}");
         }
 
         _wasAudible = false;
-        Browser.Dispose();
+
+        try
+        {
+            Browser.Dispose();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Amazon browser disposal: {ex.GetType().Name}");
+        }
     }
 }

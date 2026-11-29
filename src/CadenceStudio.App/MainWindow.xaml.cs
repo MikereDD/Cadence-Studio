@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += OnNativePlaybackStateChanged;
 
         AmazonMusicWorkspace.AudioBecameAudible += OnAmazonAudioBecameAudible;
+        AmazonMusicWorkspace.BrowserUnavailable += OnAmazonBrowserUnavailable;
         _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
         RestoreWindowPlacement();
 
@@ -171,6 +172,7 @@ public partial class MainWindow : Window
         _windowSource = null;
         _windowHandle = IntPtr.Zero;
         AmazonMusicWorkspace.AudioBecameAudible -= OnAmazonAudioBecameAudible;
+        AmazonMusicWorkspace.BrowserUnavailable -= OnAmazonBrowserUnavailable;
         AmazonMusicWorkspace.DisposeBrowser();
         base.OnClosed(e);
     }
@@ -535,6 +537,20 @@ public partial class MainWindow : Window
             UpdateResponsivePanelWidths();
             AnimateNowPlayingModeSwitch();
         }));
+    }
+
+    private void OnAmazonBrowserUnavailable(object? sender, EventArgs e)
+    {
+        if (_amazonPauseCoordinationClosed)
+            return;
+
+        ++_amazonPauseEpoch;
+
+        _viewModel.SetPlaybackSource(false);
+        RegisterMediaHotKeys();
+
+        _viewModel.ReportAmazonPauseFailure(
+            "Amazon Music browser stopped. Local playback remains available.");
     }
 
     private void OnAmazonAudioBecameAudible(object? sender, EventArgs e)

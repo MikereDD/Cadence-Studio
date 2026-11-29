@@ -60,7 +60,7 @@
             Click="ToggleAmazonSound_Click"
             Margin="0,0,8,0"/>
 
-    <Button Content="Reload"
+    <Button x:Name="ReloadAmazonButton" Content="Reload"
             Style="{StaticResource PillButtonStyle}"
             Click="Reload_Click"/>
 </StackPanel>
@@ -75,6 +75,69 @@
 
             <Grid>
                 <web:WebView2 x:Name="Browser"/>
+
+                <Border x:Name="BrowserFailurePanel"
+                        Visibility="Collapsed"
+                        Background="{DynamicResource WindowBrush}"
+                        Padding="24">
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalAlignment="Center">
+
+                        <Border Background="{DynamicResource SurfaceRaisedBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Padding="32"
+                                MaxWidth="560"
+                                HorizontalAlignment="Center">
+
+                            <StackPanel>
+
+                                <TextBlock Text="AMAZON MUSIC"
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,12"/>
+
+                                <TextBlock Text="Amazon Music disconnected"
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,16"/>
+
+                                <TextBlock Text="The embedded browser is unavailable."
+                                           FontSize="15"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12"/>
+
+                                <TextBlock Text="Your local music library, playlists, queue and playback remain available."
+                                           FontSize="14"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,24"/>
+
+                                <Border Height="1"
+                                        Background="{DynamicResource BorderBrush}"
+                                        Margin="0,0,0,20"/>
+
+                                <TextBlock Text="Restart Cadence Studio to reconnect."
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12"/>
+
+                                <TextBlock Text="Exit Cadence normally, then reopen the application. Your existing Amazon browser profile will be reused."
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"/>
+
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Border>
 
                 <Border x:Name="MissingWebView2Panel"
                         Visibility="Collapsed"

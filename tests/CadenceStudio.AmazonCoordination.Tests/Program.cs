@@ -187,5 +187,66 @@ await Check("Failed pause differs from skipped request", async () =>
     Require(skipped is null, "Skipped request was reported as a failure");
 });
 
+var originCases = new
+    (string Name, string? Url, bool Navigation, bool Playback)[]
+{
+    ("Music root", "https://music.amazon.com/", true, true),
+    ("Music path", "https://music.amazon.com/albums/example", true, true),
+    ("Music uppercase", "HTTPS://MUSIC.AMAZON.COM/", true, true),
+    ("Explicit HTTPS port", "https://music.amazon.com:443/", true, true),
+    ("Amazon authentication", "https://www.amazon.com/ap/signin", true, false),
+    ("Amazon homepage", "https://www.amazon.com/", true, false),
+    ("HTTP Music", "http://music.amazon.com/", false, false),
+    ("HTTP authentication", "http://www.amazon.com/", false, false),
+    ("Nonstandard port", "https://music.amazon.com:8443/", false, false),
+    ("HTTPS on port 80", "https://music.amazon.com:80/", false, false),
+    ("Username in URL", "https://user@music.amazon.com/", false, false),
+    ("Credentials in URL", "https://user:pass@music.amazon.com/", false, false),
+    ("Deceptive user information", "https://music.amazon.com@example.com/", false, false),
+    ("Hostname suffix", "https://music.amazon.com.example.com/", false, false),
+    ("Hostname prefix", "https://evil-music.amazon.com/", false, false),
+    ("Nested subdomain", "https://evil.music.amazon.com/", false, false),
+    ("Bare Amazon", "https://amazon.com/", false, false),
+    ("Trailing hostname dot", "https://music.amazon.com./", false, false),
+    ("Regional domain", "https://music.amazon.co.uk/", false, false),
+    ("Unrelated website", "https://example.com/", false, false),
+    ("IPv4 loopback", "https://127.0.0.1/", false, false),
+    ("IPv6 loopback", "https://[::1]/", false, false),
+    ("Relative path", "/ap/signin", false, false),
+    ("Scheme relative", "//music.amazon.com/", false, false),
+    ("File URI", "file:///C:/example.html", false, false),
+    ("Data URI", "data:text/html,example", false, false),
+    ("JavaScript URI", "javascript:void(0)", false, false),
+    ("External protocol", "mailto:test@example.com", false, false),
+    ("About blank", "about:blank", false, false),
+    ("Malformed URI", "https://", false, false),
+    ("Empty URI", "", false, false),
+    ("Whitespace URI", "   ", false, false),
+    ("Null URI", null, false, false)
+};
+
+foreach (var item in originCases)
+{
+    await Check($"Navigation policy: {item.Name}", () =>
+    {
+        Require(
+            AmazonBrowserPolicy.IsAllowedNavigation(item.Url) ==
+                item.Navigation,
+            $"Unexpected navigation decision: {item.Name}");
+
+        return Task.CompletedTask;
+    });
+
+    await Check($"Playback policy: {item.Name}", () =>
+    {
+        Require(
+            AmazonBrowserPolicy.IsAllowedPlaybackOrigin(item.Url) ==
+                item.Playback,
+            $"Unexpected playback decision: {item.Name}");
+
+        return Task.CompletedTask;
+    });
+}
+
 Console.WriteLine($"Failures: {failures}");
 return failures == 0 ? 0 : 1;

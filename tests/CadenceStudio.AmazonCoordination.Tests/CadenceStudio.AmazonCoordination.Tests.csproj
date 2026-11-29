@@ -8,5 +8,7 @@
   <ItemGroup>
     <Compile Include="../../src/CadenceStudio.App/Services/AmazonPauseQueue.cs"
              Link="AmazonPauseQueue.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/AmazonBrowserPolicy.cs"
+             Link="AmazonBrowserPolicy.cs" />
   </ItemGroup>
 </Project>
