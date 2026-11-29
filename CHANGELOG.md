@@ -2,6 +2,20 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## v1.6.0 — Amazon Music integration
+
+- Added an optional embedded Amazon Music workspace.
+- Added bidirectional local and Amazon Music playback coordination.
+- Made hardware media keys and system tray controls source-aware.
+- Added independent Amazon Music mute and unmute controls.
+- Preserved browser authentication across application restarts.
+- Restricted top-level browser navigation and playback script origins.
+- Blocked unmanaged popups, external URI launches, downloads, permission requests, and unnecessary native bridges.
+- Added a missing-WebView2 Runtime fallback with official download and Retry actions.
+- Added persistent fatal-browser recovery guidance and local playback containment.
+- Added permanent C# browser-policy and JavaScript pause-bridge regression tests.
+- Retained manual-install distribution and disabled stable automatic-update discovery.
+
 ## v1.5.0 — Telegram Desktop sharing
 
 - Added native sharing of local tracks through Telegram Desktop.

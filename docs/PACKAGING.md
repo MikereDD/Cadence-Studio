@@ -70,3 +70,27 @@ Release validation must verify the published presence of:
 
 Missing-Runtime behavior must be validated in an isolated Windows
 test environment. Do not uninstall the Runtime from a production PC.
+
+## Amazon Music browser recovery qualification
+
+The embedded browser is optional and isolated from local playback.
+
+A fatal browser-process failure displays persistent restart guidance,
+disables unavailable Amazon controls, and restores local playback
+ownership. Restart Cadence normally to reconnect using the existing
+browser profile.
+
+Before publishing a release:
+
+- Verify the three WebView2 SDK/loader files in both portable variants
+  and the installed application.
+- Verify normal local playback without opening Amazon Music.
+- Verify Amazon Music startup and playback with an available Runtime.
+- Confirm the browser profile is excluded from all release artifacts.
+- Verify upgrade and uninstall preserve the application user-data boundary.
+- Record any unexecuted Runtime-free, renderer-specific, or live
+  negative browser-event qualification cases explicitly.
+- Keep stable automatic-update discovery unpublished.
+
+Never uninstall the WebView2 Runtime from the production workstation
+merely to test the missing-Runtime fallback.

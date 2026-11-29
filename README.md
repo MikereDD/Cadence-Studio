@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.0-b8872c" alt="Version 1.5.0">
+  <img src="https://img.shields.io/badge/version-1.6.0-b8872c" alt="Version 1.6.0">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-555b66" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-8-555b66" alt=".NET 8">
   <img src="https://img.shields.io/badge/audio-NAudio%202.3.0-555b66" alt="NAudio 2.3.0">
@@ -32,13 +32,13 @@
 
 ---
 
-## Cadence Studio v1.5.0
+## Cadence Studio v1.6.0
 
 Cadence Studio is a modern Windows music player focused on dependable local playback, expressive visuals, strong metadata tools, and a carefully designed desktop experience.
 
-v1.5.0 adds native sharing of local audio tracks through Telegram Desktop. Share the current track with the Telegram icon or use individual Library and Queue track actions. Telegram handles recipient selection and final send confirmation; Cadence does not modify the original audio.
+v1.6.0 introduces an optional integrated Amazon Music workspace, bringing local music and online streaming together in one desktop application. Playback coordination, source-aware media controls, independent Amazon mute controls, persistent browser authentication, and graceful browser failure recovery complement the existing local music experience.
 
-**v1.5.0 is prepared as a manual-install stable release. Automatic update discovery remains unpublished.**
+**v1.6.0 uses manual-install distribution. Automatic update discovery remains unpublished.**
 
 
 ## Screenshots
@@ -62,6 +62,17 @@ v1.5.0 adds native sharing of local audio tracks through Telegram Desktop. Share
 <p align="center"><em>Visual Language, theme isolation, typography profiles, and independent text sizing.</em></p>
 
 ## Highlights
+
+### Amazon Music
+
+- Embedded Amazon Music workspace powered by Microsoft Edge WebView2.
+- Playback coordination between local audio and Amazon Music.
+- Source-aware hardware media keys and system tray controls.
+- Independent Amazon Music mute and unmute controls.
+- Persistent browser profile and authentication between application launches.
+- Restricted browser navigation and disabled unnecessary native bridges.
+- Guided recovery when WebView2 Runtime is unavailable or the browser stops unexpectedly.
+- Local music playback remains available independently of the embedded browser.
 
 ### Playback and library
 
@@ -108,7 +119,7 @@ v1.5.0 adds native sharing of local audio tracks through Telegram Desktop. Share
 
 Prebuilt installers and portable packages are published through [**GitHub Releases**](https://github.com/MikereDD/Cadence-Studio/releases). Release binaries are intentionally kept out of the source repository.
 
-v1.5.0 uses manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
+v1.6.0 uses manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
 
 ### Windows installer
 
@@ -126,6 +137,22 @@ Two portable variants are produced:
 
 - **Self-contained** — includes the .NET runtime and runs without a separate runtime installation.
 - **Framework-dependent** — smaller package that requires the .NET 8 Desktop Runtime.
+
+### Amazon Music requirements
+
+The optional Amazon Music workspace requires an internet connection,
+Microsoft Edge WebView2 Evergreen Runtime, and an eligible Amazon account.
+
+The WebView2 Runtime is separate from the .NET runtime and is not bundled
+with the installer or portable packages, including the self-contained
+variant.
+
+If WebView2 is unavailable, Cadence provides an official Microsoft
+download link and Retry action. Local playback does not require WebView2
+or an Amazon account.
+
+Amazon Music availability depends on Amazon's service, region, account,
+and subscription requirements.
 
 ### Build from source
 
@@ -175,7 +202,7 @@ See [Packaging Documentation](docs/PACKAGING.md) for the complete workflow.
 
 ## User data and privacy
 
-Cadence Studio is local-first. It requires no account, subscription, telemetry, or mandatory cloud service.
+Cadence Studio is local-first. Its local music functionality requires no account, subscription, telemetry, or mandatory cloud service. Optional online services operate under their respective provider terms and privacy policies.
 
 ```text
 %LOCALAPPDATA%\CadenceStudio
@@ -188,7 +215,18 @@ Cadence Studio is local-first. It requires no account, subscription, telemetry, 
 └── logs\cadence-studio.log
 ```
 
-Online enrichment is optional. Playback, local indexing, playlists, local metadata, and cached content remain available offline.
+Online enrichment is optional. Local playback, indexing, playlists,
+local metadata, and cached content remain available offline.
+
+The optional Amazon Music workspace connects to Amazon and uses a
+persistent WebView2 browser profile under
+`%LOCALAPPDATA%\CadenceStudio\browser\amazon-music`.
+This profile may contain authentication cookies and browser storage.
+Amazon handles account authentication and streaming. Do not distribute
+or share the browser profile as part of diagnostics or release packages.
+
+Cadence Studio is an independent application and is not affiliated with
+or endorsed by Amazon.
 
 ## License
 
