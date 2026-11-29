@@ -2629,6 +2629,11 @@
                                                 <ToggleButton Style="{StaticResource ChipToggleStyle}" Content="Enabled" IsChecked="{Binding SongChangePopupEnabled, Mode=TwoWay}" Margin="0,0,8,8"/>
                                                 <ToggleButton Style="{StaticResource ChipToggleStyle}" Content="Suppress while focused" IsChecked="{Binding SuppressPopupWhileCadenceFocused, Mode=TwoWay}" Margin="0,0,8,8"/>
                                             </WrapPanel>
+                                            <TextBlock Text="NOTIFICATION SOURCES" Style="{StaticResource CaptionStyle}" FontWeight="Bold" Margin="0,8,0,7"/>
+                                            <WrapPanel>
+                                                <ToggleButton Style="{StaticResource ChipToggleStyle}" Content="Local Music" IsChecked="{Binding LocalSongChangePopupEnabled, Mode=TwoWay}" Margin="0,0,8,8" ToolTip="Show notifications for local music"/>
+                                                <ToggleButton Style="{StaticResource ChipToggleStyle}" Content="Amazon Music" IsChecked="{Binding AmazonSongChangePopupEnabled, Mode=TwoWay}" Margin="0,0,8,8" ToolTip="Show notifications for Amazon Music"/>
+                                            </WrapPanel>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <Grid><TextBlock Text="DURATION" Style="{StaticResource CaptionStyle}" FontWeight="Bold"/><TextBlock Text="{Binding SongChangePopupDurationText}" Style="{StaticResource CaptionStyle}" HorizontalAlignment="Right"/></Grid>

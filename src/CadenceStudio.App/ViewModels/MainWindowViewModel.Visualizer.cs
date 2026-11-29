@@ -73,6 +73,32 @@ public sealed partial class MainWindowViewModel
         get => Experience.SongChangePopupEnabled;
         set { if (Experience.SongChangePopupEnabled == value) return; Experience.SongChangePopupEnabled = value; OnPropertyChanged(); }
     }
+    public bool LocalSongChangePopupEnabled
+    {
+        get => Experience.LocalSongChangePopupEnabled;
+        set
+        {
+            if (Experience.LocalSongChangePopupEnabled == value)
+                return;
+
+            Experience.LocalSongChangePopupEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool AmazonSongChangePopupEnabled
+    {
+        get => Experience.AmazonSongChangePopupEnabled;
+        set
+        {
+            if (Experience.AmazonSongChangePopupEnabled == value)
+                return;
+
+            Experience.AmazonSongChangePopupEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
     public bool SuppressPopupWhileCadenceFocused
     {
         get => Experience.SuppressPopupWhileCadenceFocused;

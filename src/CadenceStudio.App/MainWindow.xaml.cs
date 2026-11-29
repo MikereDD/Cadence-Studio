@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += OnNativePlaybackStateChanged;
 
         AmazonMusicWorkspace.AudioBecameAudible += OnAmazonAudioBecameAudible;
+        AmazonMusicWorkspace.NowPlayingObserved += OnAmazonNowPlayingObserved;
         AmazonMusicWorkspace.BrowserUnavailable += OnAmazonBrowserUnavailable;
         _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
         RestoreWindowPlacement();
@@ -172,6 +173,13 @@ public partial class MainWindow : Window
         _windowSource = null;
         _windowHandle = IntPtr.Zero;
         AmazonMusicWorkspace.AudioBecameAudible -= OnAmazonAudioBecameAudible;
+        AmazonMusicWorkspace.NowPlayingObserved -= OnAmazonNowPlayingObserved;
+        CloseAmazonNotification();
+
+        var remainingPopup = _nowPlayingPopup;
+        _nowPlayingPopup = null;
+        remainingPopup?.Close();
+
         AmazonMusicWorkspace.BrowserUnavailable -= OnAmazonBrowserUnavailable;
         AmazonMusicWorkspace.DisposeBrowser();
         base.OnClosed(e);
@@ -244,12 +252,24 @@ public partial class MainWindow : Window
 
     private void ShowNowPlayingPopup()
     {
-        if (!_viewModel.SongChangePopupEnabled) return;
+        if (_amazonPauseCoordinationClosed ||
+            _viewModel.AmazonOwnsMediaKeys ||
+            !_viewModel.SongChangePopupEnabled ||
+            !_viewModel.LocalSongChangePopupEnabled) return;
         if (_viewModel.SuppressPopupWhileCadenceFocused && IsActive) return;
         _nowPlayingPopup?.Close();
-        _nowPlayingPopup = new NowPlayingPopupWindow(_viewModel, this);
-        _nowPlayingPopup.Closed += (_, _) => _nowPlayingPopup = null;
-        _nowPlayingPopup.Show();
+        _amazonPopupModel = null;
+        CancelAmazonPopupArtwork();
+        var window = new NowPlayingPopupWindow(_viewModel, this);
+        _nowPlayingPopup = window;
+
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_nowPlayingPopup, window))
+                _nowPlayingPopup = null;
+        };
+
+        window.Show();
     }
 
     private void RestoreWindowPlacement()
@@ -544,6 +564,7 @@ public partial class MainWindow : Window
         if (_amazonPauseCoordinationClosed)
             return;
 
+        CloseAmazonNotification();
         ++_amazonPauseEpoch;
 
         _viewModel.SetPlaybackSource(false);
@@ -638,6 +659,7 @@ public partial class MainWindow : Window
             return;
 
         // A real local playback start takes ownership, regardless of tab.
+        CloseAmazonNotification();
         _viewModel.SetPlaybackSource(false);
         RegisterMediaHotKeys();
 
@@ -667,6 +689,35 @@ public partial class MainWindow : Window
     }
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (_amazonPauseCoordinationClosed)
+            return;
+
+        if (e.PropertyName ==
+            nameof(MainWindowViewModel.AmazonOwnsMediaKeys))
+        {
+            AmazonMusicWorkspace.SetNowPlayingOwnership(
+                _viewModel.AmazonOwnsMediaKeys);
+
+            if (_viewModel.AmazonOwnsMediaKeys &&
+                _amazonPopupModel is null)
+            {
+                var localPopup = _nowPlayingPopup;
+                _nowPlayingPopup = null;
+                localPopup?.Close();
+            }
+
+            return;
+        }
+
+        if (e.PropertyName is
+            nameof(MainWindowViewModel.SongChangePopupEnabled) or
+            nameof(MainWindowViewModel.LocalSongChangePopupEnabled) or
+            nameof(MainWindowViewModel.AmazonSongChangePopupEnabled))
+        {
+            ApplyNotificationPreferences();
+            return;
+        }
+
         if (e.PropertyName == nameof(MainWindowViewModel.NowPlayingTitle))
         {
             var title = _viewModel.NowPlayingTitle;

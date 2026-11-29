@@ -32,6 +32,8 @@ public sealed class VisualizerExperienceSettings
     public double FrequencyResponse { get; set; } = 0.76;
 
     public bool SongChangePopupEnabled { get; set; } = true;
+    public bool LocalSongChangePopupEnabled { get; set; } = true;
+    public bool AmazonSongChangePopupEnabled { get; set; } = true;
     public double SongChangePopupDurationSeconds { get; set; } = 4.0;
     public string SongChangePopupCorner { get; set; } = "BottomRight";
     public bool SuppressPopupWhileCadenceFocused { get; set; }

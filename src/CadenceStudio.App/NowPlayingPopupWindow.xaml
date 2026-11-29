@@ -75,7 +75,7 @@
             </Border>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
-                <TextBlock Text="NOW PLAYING" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold"/>
+                <TextBlock Text="{Binding NowPlayingSourceLabel, FallbackValue=NOW PLAYING}" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold"/>
                 <TextBlock Text="{Binding NowPlayingTitle}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="18" FontWeight="Bold"
                            TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                 <TextBlock Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5"
@@ -140,7 +140,7 @@
             </StackPanel>
 
             <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource PopupProgressStyle}" Margin="0,8,0,0"
-                         Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}"/>
+                         Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=OneWay}"/>
         </Grid>
     </Border>
 </Window>

@@ -43,6 +43,8 @@ public partial class AmazonMusicView : UserControl
             return;
         }
 
+        InvalidateNowPlayingObservation(args.NavigationId);
+
         if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri))
             OriginText.Text = uri.Host;
     }
@@ -96,6 +98,7 @@ public partial class AmazonMusicView : UserControl
 
             case CoreWebView2ProcessFailedKind.RenderProcessExited:
             case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+                InvalidateNowPlayingObservation();
                 OriginText.Text = "Amazon Music interrupted";
                 AudioStateText.Text =
                     "Use Reload to recover the browser.";
@@ -109,6 +112,7 @@ public partial class AmazonMusicView : UserControl
             return;
 
         _browserFailed = true;
+        StopNowPlayingObservation();
         _initialized = false;
         _wasAudible = false;
 
@@ -303,6 +307,8 @@ public partial class AmazonMusicView : UserControl
 
             Browser.CoreWebView2.NavigationStarting +=
                 OnBrowserNavigationStarting;
+
+            StartNowPlayingObservation();
 
             Browser.CoreWebView2.Navigate(
                 "https://music.amazon.com/");
@@ -521,6 +527,7 @@ public partial class AmazonMusicView : UserControl
             return;
 
         _disposed = true;
+        StopNowPlayingObservation();
 
         try
         {
