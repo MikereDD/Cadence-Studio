@@ -1,0 +1,2262 @@
+<UserControl
+    x:Class="CadenceStudio.App.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:settings="clr-namespace:CadenceStudio.App.Views"
+    FontFamily="{DynamicResource AppBodyFontFamily}"
+    FontSize="{DynamicResource AppBodyFontSize}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    HorizontalContentAlignment="Stretch"
+    VerticalContentAlignment="Stretch"
+    UseLayoutRounding="True"
+    SnapsToDevicePixels="True">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Themes/SettingsControls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderSoftBrush}"
+            BorderThickness="1"
+            CornerRadius="12">
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="226" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Dedicated Settings navigation. -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SidebarBrush}"
+                    BorderBrush="{DynamicResource BorderSoftBrush}"
+                    BorderThickness="0,0,1,0"
+                    CornerRadius="11,0,0,11"
+                    Padding="12,18">
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+
+                        <TextBlock Text="Settings"
+                                   Style="{StaticResource SettingsSectionTitleStyle}"
+                                   Margin="10,0,0,0" />
+
+                        <TextBlock Text="Personalize Cadence Studio"
+                                   Style="{StaticResource SettingsDescriptionStyle}"
+                                   Margin="10,5,8,0" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                    <RadioButton
+                        x:Name="AppearanceNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="True"
+                        AutomationProperties.Name="Appearance">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M12,3 A9,9 0 1 0 12,21 L14,21 A2,2 0 0 0 16,19 L16,17 A2,2 0 0 1 18,15 L20,15 A2,2 0 0 0 22,13 A10,10 0 0 0 12,3 M7,10 L7,10.1 M11,7 L11,7.1 M16,8 L16,8.1"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Appearance"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="AudioNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="Audio">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M3,9 L3,15 M7,5 L7,19 M12,2 L12,22 M17,7 L17,17 M21,10 L21,14"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Audio"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="NotificationsNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="Notifications">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M5,17 L19,17 L17,14 L17,9 A5,5 0 0 0 7,9 L7,14 Z M10,20 L14,20 M12,2 L12,4"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Notifications"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="VisualizersNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="Visualizers">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M3,3 L21,3 L21,17 L3,17 Z M7,21 L17,21 M12,17 L12,21 M5,11 L8,11 L10,7 L13,14 L16,9 L19,9"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Visualizers"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="SystemNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="Window &amp; System">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M3,4 L21,4 L21,20 L3,20 Z M3,8 L21,8 M7,6 L7,6.1 M10,6 L10,6.1 M13,6 L13,6.1"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Window &amp; System"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="ToolsNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="Tools">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M14,4 L17,7 L21,3 L22,8 L19,12 L14,12 L6,21 L3,18 L12,9 L12,5 Z"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Tools"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="AboutNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="About">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,10 L12,17 M12,6 L12,7"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="About"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    <RadioButton
+                        x:Name="UpdatesNavigation"
+                        GroupName="CadenceSettingsCategories"
+                        Style="{StaticResource SettingsNavigationStyle}"
+                        IsChecked="False"
+                        AutomationProperties.Name="Updates">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="19"
+                                     Height="19"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center">
+                                <Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,16 L4,21 L20,21 L20,16"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="Updates"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Category pages have independent scroll positions. -->
+            <Grid Grid.Column="1"
+                  ClipToBounds="True">
+
+                <ScrollViewer
+                    x:Name="AppearancePage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=AppearanceNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Appearance"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Themes, typography and interface readability."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="AppearanceContent">
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+        <TextBlock Text="Color theme"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock Text="{Binding ThemeDescription}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <UniformGrid Columns="2"
+                     Margin="-5,14,-5,0">
+<RadioButton GroupName="CadenceSettingsTheme" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsDarkMonochromeTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Dark Monochrome">
+    <StackPanel>
+        <Border x:Name="DarkMonochromePreview"
+                Height="54"
+                CornerRadius="6"
+                Margin="0,0,0,10">
+            <Grid Margin="7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="DarkMonochromePreviewSurface"
+                        CornerRadius="4"
+                        Margin="0,0,5,0" />
+                <StackPanel Grid.Column="1">
+                    <Border x:Name="DarkMonochromePreviewAccent"
+                            Height="5"
+                            Width="42"
+                            HorizontalAlignment="Left"
+                            CornerRadius="2" />
+                    <Border x:Name="DarkMonochromePreviewContent"
+                            Height="25"
+                            Margin="0,5,0,0"
+                            CornerRadius="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Text="Dark Monochrome"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Charcoal and silver"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTheme" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsOledBlackTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="OLED Black">
+    <StackPanel>
+        <Border x:Name="OledBlackPreview"
+                Height="54"
+                CornerRadius="6"
+                Margin="0,0,0,10">
+            <Grid Margin="7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="OledBlackPreviewSurface"
+                        CornerRadius="4"
+                        Margin="0,0,5,0" />
+                <StackPanel Grid.Column="1">
+                    <Border x:Name="OledBlackPreviewAccent"
+                            Height="5"
+                            Width="42"
+                            HorizontalAlignment="Left"
+                            CornerRadius="2" />
+                    <Border x:Name="OledBlackPreviewContent"
+                            Height="25"
+                            Margin="0,5,0,0"
+                            CornerRadius="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Text="OLED Black"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="True black"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTheme" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsGraphiteTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Graphite">
+    <StackPanel>
+        <Border x:Name="GraphitePreview"
+                Height="54"
+                CornerRadius="6"
+                Margin="0,0,0,10">
+            <Grid Margin="7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="GraphitePreviewSurface"
+                        CornerRadius="4"
+                        Margin="0,0,5,0" />
+                <StackPanel Grid.Column="1">
+                    <Border x:Name="GraphitePreviewAccent"
+                            Height="5"
+                            Width="42"
+                            HorizontalAlignment="Left"
+                            CornerRadius="2" />
+                    <Border x:Name="GraphitePreviewContent"
+                            Height="25"
+                            Margin="0,5,0,0"
+                            CornerRadius="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Text="Graphite"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Neutral graphite"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTheme" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsMidnightIndigoTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Midnight Indigo">
+    <StackPanel>
+        <Border x:Name="MidnightIndigoPreview"
+                Height="54"
+                CornerRadius="6"
+                Margin="0,0,0,10">
+            <Grid Margin="7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="MidnightIndigoPreviewSurface"
+                        CornerRadius="4"
+                        Margin="0,0,5,0" />
+                <StackPanel Grid.Column="1">
+                    <Border x:Name="MidnightIndigoPreviewAccent"
+                            Height="5"
+                            Width="42"
+                            HorizontalAlignment="Left"
+                            CornerRadius="2" />
+                    <Border x:Name="MidnightIndigoPreviewContent"
+                            Height="25"
+                            Margin="0,5,0,0"
+                            CornerRadius="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Text="Midnight Indigo"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Deep blue and violet"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTheme" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsObsidianGoldTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Obsidian Gold">
+    <StackPanel>
+        <Border x:Name="ObsidianGoldPreview"
+                Height="54"
+                CornerRadius="6"
+                Margin="0,0,0,10">
+            <Grid Margin="7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="ObsidianGoldPreviewSurface"
+                        CornerRadius="4"
+                        Margin="0,0,5,0" />
+                <StackPanel Grid.Column="1">
+                    <Border x:Name="ObsidianGoldPreviewAccent"
+                            Height="5"
+                            Width="42"
+                            HorizontalAlignment="Left"
+                            CornerRadius="2" />
+                    <Border x:Name="ObsidianGoldPreviewContent"
+                            Height="25"
+                            Margin="0,5,0,0"
+                            CornerRadius="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Text="Obsidian Gold"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Warm gold accents"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTheme" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsAuroraPulseTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Aurora Pulse">
+    <StackPanel>
+        <Border x:Name="AuroraPulsePreview"
+                Height="54"
+                CornerRadius="6"
+                Margin="0,0,0,10">
+            <Grid Margin="7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="AuroraPulsePreviewSurface"
+                        CornerRadius="4"
+                        Margin="0,0,5,0" />
+                <StackPanel Grid.Column="1">
+                    <Border x:Name="AuroraPulsePreviewAccent"
+                            Height="5"
+                            Width="42"
+                            HorizontalAlignment="Left"
+                            CornerRadius="2" />
+                    <Border x:Name="AuroraPulsePreviewContent"
+                            Height="25"
+                            Margin="0,5,0,0"
+                            CornerRadius="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock Text="Aurora Pulse"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Navy and teal"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+        </UniformGrid>
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+        <TextBlock Text="Typography"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock Text="{Binding TypographyDescription}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <UniformGrid Columns="3"
+                     Margin="-5,14,-5,0">
+<RadioButton GroupName="CadenceSettingsTypography" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsCadenceTypography, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Cadence typography">
+    <StackPanel>
+        <TextBlock Text="Aa"
+                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                   FontSize="{DynamicResource AppPageTitleFontSize}"
+                   FontWeight="Bold" />
+        <TextBlock Text="Cadence"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,8,0,0" />
+        <TextBlock Text="Segoe UI Variable"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTypography" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsPrecisionTypography, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Precision typography">
+    <StackPanel>
+        <TextBlock Text="Aa"
+                   FontFamily="Bahnschrift, Segoe UI"
+                   FontSize="{DynamicResource AppPageTitleFontSize}"
+                   FontWeight="Bold" />
+        <TextBlock Text="Precision"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,8,0,0" />
+        <TextBlock Text="Bahnschrift"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTypography" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsClearTypography, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Clear typography">
+    <StackPanel>
+        <TextBlock Text="Aa"
+                   FontFamily="Verdana, Segoe UI"
+                   FontSize="{DynamicResource AppPageTitleFontSize}"
+                   FontWeight="Bold" />
+        <TextBlock Text="Clear"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,8,0,0" />
+        <TextBlock Text="Verdana"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+</RadioButton>
+        </UniformGrid>
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+        <TextBlock Text="Text size"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock Text="{Binding TextSizeDescription}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <UniformGrid Columns="3"
+                     Margin="-5,14,-5,0">
+<RadioButton GroupName="CadenceSettingsTextSize" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsStandardTextSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Standard text size">
+    <TextBlock Text="Standard"
+               Style="{StaticResource SettingsLabelStyle}"
+               VerticalAlignment="Center" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTextSize" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsLargeTextSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Large text size">
+    <TextBlock Text="Large"
+               Style="{StaticResource SettingsLabelStyle}"
+               VerticalAlignment="Center" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsTextSize" Style="{StaticResource SettingsChoiceStyle}"
+              IsChecked="{Binding IsExtraLargeTextSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+              AutomationProperties.Name="Extra Large text size">
+    <TextBlock Text="Extra Large"
+               Style="{StaticResource SettingsLabelStyle}"
+               VerticalAlignment="Center" />
+</RadioButton>
+        </UniformGrid>
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Margin="0,0,16,0">
+            <TextBlock Text="Reduce motion"
+                       Style="{StaticResource SettingsLabelStyle}" />
+
+            <TextBlock Text="{Binding MotionPreferenceDescription}"
+                       Style="{StaticResource SettingsDescriptionStyle}" />
+        </StackPanel>
+
+        <settings:SettingsCommandToggleButton Grid.Column="1"
+                      Style="{StaticResource SettingsSwitchStyle}"
+                      IsChecked="{Binding ReduceMotion, Mode=OneWay}"
+                      RequestCommand="{Binding ToggleReducedMotionCommand}"
+                      AutomationProperties.Name="Reduce motion" />
+    </Grid>
+</Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="AudioPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=AudioNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Audio"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Equalizer and sound processing preferences."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="AudioContent">
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Graphic equalizer"
+                           Style="{StaticResource SettingsSectionTitleStyle}" />
+                <TextBlock Text="Ten-band sound shaping for local playback."
+                           Style="{StaticResource SettingsDescriptionStyle}" />
+            </StackPanel>
+
+            <settings:SettingsCommandToggleButton Grid.Column="1"
+                          Style="{StaticResource SettingsSwitchStyle}"
+                          IsChecked="{Binding IsEqualizerEnabled, Mode=OneWay}"
+                          RequestCommand="{Binding ToggleEqualizerCommand}"
+                          AutomationProperties.Name="Graphic equalizer" />
+        </Grid>
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+        <Border Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderSoftBrush}"
+                BorderThickness="1"
+                CornerRadius="9"
+                Padding="8,14">
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="42" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Height="180"
+                      VerticalAlignment="Top"
+                      Margin="0,30,0,0">
+
+                    <TextBlock Text="+12"
+                               Style="{StaticResource SettingsDescriptionStyle}"
+                               VerticalAlignment="Top"
+                               HorizontalAlignment="Right"
+                               Margin="0,0,6,0" />
+
+                    <TextBlock Text="0"
+                               Style="{StaticResource SettingsDescriptionStyle}"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Right"
+                               Margin="0,0,6,0" />
+
+                    <TextBlock Text="-12"
+                               Style="{StaticResource SettingsDescriptionStyle}"
+                               VerticalAlignment="Bottom"
+                               HorizontalAlignment="Right"
+                               Margin="0,0,6,0" />
+                </Grid>
+
+                <ItemsControl Grid.Column="1"
+                              ItemsSource="{Binding EqualizerBands}">
+
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" Columns="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="1,0">
+
+                                <TextBlock Text="{Binding GainText}"
+                                           FontFamily="{DynamicResource AppBodyFontFamily}"
+                                           FontSize="{DynamicResource AppSmallFontSize}"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           TextAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Height="30" />
+
+                                <Slider Minimum="-12"
+                                        Maximum="12"
+                                        Style="{StaticResource SettingsEqualizerSliderStyle}"
+                                        Value="{Binding GainDb, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        AutomationProperties.Name="{Binding Label}"
+                                        ToolTip="{Binding GainText}" />
+
+                                <TextBlock Text="{Binding Label}"
+                                           FontFamily="{DynamicResource AppBodyFontFamily}"
+                                           FontSize="{DynamicResource AppSmallFontSize}"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Margin="0,8,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+
+        <TextBlock Text="{Binding EqualizerStatusText}"
+                   Style="{StaticResource SettingsDescriptionStyle}"
+                   Margin="0,12,0,0" />
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+        <TextBlock Text="Presets"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="{Binding EqualizerPresetName}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <WrapPanel Margin="0,12,0,0">
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Flat"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Flat"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Bass Boost"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Bass Boost"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Treble Boost"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Treble Boost"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Vocal"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Vocal"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Rock"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Rock"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Electronic"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Electronic"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Classical"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Classical"
+        Margin="0,0,8,8" />
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Night"
+        Command="{Binding ApplyEqualizerPresetCommand}"
+        CommandParameter="Night"
+        Margin="0,0,8,8" />
+        </WrapPanel>
+
+        <Button Style="{StaticResource SettingsActionButtonStyle}"
+                Content="Reset equalizer"
+                Command="{Binding ResetEqualizerCommand}"
+                HorizontalAlignment="Left"
+                Margin="0,8,0,0" />
+
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+
+        <TextBlock Text="Preamp"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock Text="{Binding EqualizerPreampText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,10,0,0" />
+
+        <Slider Minimum="-12"
+                Maximum="12"
+                SmallChange="0.5"
+                LargeChange="2"
+                IsMoveToPointEnabled="True"
+                Style="{StaticResource SettingsHorizontalSliderStyle}"
+                Value="{Binding EqualizerPreampDb, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                AutomationProperties.Name="Equalizer preamp"
+                Margin="0,8,0,0" />
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Clipping protection"
+                           Style="{StaticResource SettingsLabelStyle}" />
+
+                <TextBlock Text="{Binding EqualizerEffectivePreampText}"
+                           Style="{StaticResource SettingsDescriptionStyle}" />
+            </StackPanel>
+
+            <settings:SettingsCommandToggleButton Grid.Column="1"
+                          Style="{StaticResource SettingsSwitchStyle}"
+                          IsChecked="{Binding IsEqualizerAutoHeadroomEnabled, Mode=OneWay}"
+                          RequestCommand="{Binding ToggleEqualizerHeadroomCommand}"
+                          AutomationProperties.Name="Clipping protection" />
+        </Grid>
+
+        <TextBlock
+            Text="Auto headroom adds only the reduction needed beyond your preamp setting to allow for the strongest band boost. Bypass disables all EQ processing. Extreme boosts can still clip; the final sample clamp is not a transparent limiter."
+            Style="{StaticResource SettingsDescriptionStyle}"
+            Margin="0,16,0,0" />
+
+    </StackPanel>
+</Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="NotificationsPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=NotificationsNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Notifications"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Now Playing alerts, duration and screen placement."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="NotificationsContent">
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+
+        <TextBlock Text="Notification sources"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock
+            Text="Choose which music sources display Now Playing notifications."
+            Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Master"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="Enable or disable both notification sources."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding SongChangePopupEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleNotificationMasterCommand}"
+                  AutomationProperties.Name="Master" />
+</Grid>
+<Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid Margin="0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Local Music"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="Show notifications when a local track changes."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding LocalSongChangePopupEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleLocalNotificationCommand}"
+                  AutomationProperties.Name="Local Music" />
+</Grid>
+<Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid Margin="0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Amazon Music"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="Show notifications when an Amazon Music track changes."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding AmazonSongChangePopupEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleAmazonNotificationCommand}"
+                  AutomationProperties.Name="Amazon Music" />
+</Grid>
+
+        <Border Margin="0,16,0,0"
+                Background="{DynamicResource SurfaceHoverBrush}"
+                CornerRadius="7"
+                Padding="12">
+
+            <TextBlock Text="{Binding NotificationSourcesDescription}"
+                       Style="{StaticResource SettingsLabelStyle}" />
+
+        </Border>
+
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+
+        <TextBlock Text="Notification appearance"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock
+            Text="Customize how long notifications remain visible and where they appear."
+            Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="Display duration"
+                       Style="{StaticResource SettingsLabelStyle}"
+                       Margin="0,0,12,0" />
+
+            <TextBlock Grid.Column="1"
+                       Text="{Binding SongChangePopupDurationText}"
+                       Style="{StaticResource SettingsLabelStyle}"
+                       Foreground="{DynamicResource AccentBrush}" />
+        </Grid>
+
+        <Slider Minimum="1.5"
+                Maximum="12"
+                SmallChange="0.5"
+                LargeChange="1"
+                IsMoveToPointEnabled="True"
+                Value="{Binding SongChangePopupDurationSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Style="{StaticResource SettingsHorizontalSliderStyle}"
+                AutomationProperties.Name="Notification display duration"
+                Margin="0,12,0,0"  TickFrequency="0.5" IsSnapToTickEnabled="True" />
+
+        <Grid Margin="0,5,0,0">
+            <TextBlock Text="1.5 seconds"
+                       Style="{StaticResource SettingsDescriptionStyle}"
+                       HorizontalAlignment="Left" />
+
+            <TextBlock Text="12 seconds"
+                       Style="{StaticResource SettingsDescriptionStyle}"
+                       HorizontalAlignment="Right" />
+        </Grid>
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+        <TextBlock Text="Screen placement"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="Select the desktop corner for notifications."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <UniformGrid Columns="2"
+                     Margin="-5,12,-5,0">
+
+<RadioButton GroupName="CadenceSettingsNotificationCorner"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsNotificationCornerTopLeft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Top left notification placement">
+
+    <StackPanel>
+
+        <Border Height="82"
+                CornerRadius="6"
+                Background="{DynamicResource WindowBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                Padding="7"
+                Margin="0,0,0,10">
+
+            <Border Width="58"
+                    Height="25"
+                    CornerRadius="4"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource AccentBrush}"
+                    Padding="4">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="17" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Background="{DynamicResource WindowBrush}"
+                            CornerRadius="2" />
+
+                    <StackPanel Grid.Column="1"
+                                Margin="4,3,0,0">
+                        <Border Height="3"
+                                CornerRadius="1"
+                                Background="{DynamicResource WindowBrush}" />
+
+                        <Border Height="3"
+                                Width="16"
+                                HorizontalAlignment="Left"
+                                CornerRadius="1"
+                                Margin="0,4,0,0"
+                                Background="{DynamicResource WindowBrush}" />
+                    </StackPanel>
+                </Grid>
+
+            </Border>
+        </Border>
+
+        <TextBlock Text="Top left"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsNotificationCorner"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsNotificationCornerTopRight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Top right notification placement">
+
+    <StackPanel>
+
+        <Border Height="82"
+                CornerRadius="6"
+                Background="{DynamicResource WindowBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                Padding="7"
+                Margin="0,0,0,10">
+
+            <Border Width="58"
+                    Height="25"
+                    CornerRadius="4"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource AccentBrush}"
+                    Padding="4">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="17" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Background="{DynamicResource WindowBrush}"
+                            CornerRadius="2" />
+
+                    <StackPanel Grid.Column="1"
+                                Margin="4,3,0,0">
+                        <Border Height="3"
+                                CornerRadius="1"
+                                Background="{DynamicResource WindowBrush}" />
+
+                        <Border Height="3"
+                                Width="16"
+                                HorizontalAlignment="Left"
+                                CornerRadius="1"
+                                Margin="0,4,0,0"
+                                Background="{DynamicResource WindowBrush}" />
+                    </StackPanel>
+                </Grid>
+
+            </Border>
+        </Border>
+
+        <TextBlock Text="Top right"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsNotificationCorner"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsNotificationCornerBottomLeft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Bottom left notification placement">
+
+    <StackPanel>
+
+        <Border Height="82"
+                CornerRadius="6"
+                Background="{DynamicResource WindowBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                Padding="7"
+                Margin="0,0,0,10">
+
+            <Border Width="58"
+                    Height="25"
+                    CornerRadius="4"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource AccentBrush}"
+                    Padding="4">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="17" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Background="{DynamicResource WindowBrush}"
+                            CornerRadius="2" />
+
+                    <StackPanel Grid.Column="1"
+                                Margin="4,3,0,0">
+                        <Border Height="3"
+                                CornerRadius="1"
+                                Background="{DynamicResource WindowBrush}" />
+
+                        <Border Height="3"
+                                Width="16"
+                                HorizontalAlignment="Left"
+                                CornerRadius="1"
+                                Margin="0,4,0,0"
+                                Background="{DynamicResource WindowBrush}" />
+                    </StackPanel>
+                </Grid>
+
+            </Border>
+        </Border>
+
+        <TextBlock Text="Bottom left"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+    </StackPanel>
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsNotificationCorner"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsNotificationCornerBottomRight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Bottom right notification placement">
+
+    <StackPanel>
+
+        <Border Height="82"
+                CornerRadius="6"
+                Background="{DynamicResource WindowBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                Padding="7"
+                Margin="0,0,0,10">
+
+            <Border Width="58"
+                    Height="25"
+                    CornerRadius="4"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource AccentBrush}"
+                    Padding="4">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="17" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Background="{DynamicResource WindowBrush}"
+                            CornerRadius="2" />
+
+                    <StackPanel Grid.Column="1"
+                                Margin="4,3,0,0">
+                        <Border Height="3"
+                                CornerRadius="1"
+                                Background="{DynamicResource WindowBrush}" />
+
+                        <Border Height="3"
+                                Width="16"
+                                HorizontalAlignment="Left"
+                                CornerRadius="1"
+                                Margin="0,4,0,0"
+                                Background="{DynamicResource WindowBrush}" />
+                    </StackPanel>
+                </Grid>
+
+            </Border>
+        </Border>
+
+        <TextBlock Text="Bottom right"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+    </StackPanel>
+</RadioButton>
+
+        </UniformGrid>
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Suppress while focused"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="Hide notifications while Cadence Studio is the active window."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding SuppressPopupWhileCadenceFocused, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleNotificationFocusSuppressionCommand}"
+                  AutomationProperties.Name="Suppress while focused" />
+</Grid>
+
+    </StackPanel>
+</Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="VisualizersPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=VisualizersNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Visualizers"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Embedded and detached visualizer preferences."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="VisualizersContent">
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+        <TextBlock Text="Now Playing Visualizer"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+        <TextBlock Text="The visual stage embedded in Expanded Now Playing."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Enable visualizer"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Display the visual stage in Expanded Now Playing."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsNowPlayingVisualizerExperienceEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleNowPlayingVisualizerExperienceCommand}"
+                  AutomationProperties.Name="Enable visualizer" />
+</Grid>
+
+<StackPanel Margin="0,12,0,8">
+    <TextBlock Text="Default visualization mode"
+               Style="{StaticResource SettingsLabelStyle}" />
+    <UniformGrid Columns="2"
+                 Margin="-5,7,-5,0">
+<RadioButton GroupName="CadenceSettingsEmbeddedVisualizer"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsSpectrumHorizonMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Spectrum Horizon"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Spectrum Horizon"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsEmbeddedVisualizer"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsMirroredWaveformMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Mirrored Waveform"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Mirrored Waveform"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+    </UniformGrid>
+</StackPanel>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<StackPanel Margin="0,8,0,12">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Text="Motion intensity"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,0,12,0" />
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding NowPlayingMotionIntensityText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+
+    <Slider Minimum="0"
+            Maximum="1"
+
+            Value="{Binding NowPlayingMotionIntensity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Style="{StaticResource SettingsHorizontalSliderStyle}"
+            AutomationProperties.Name="Motion intensity"
+            Margin="0,9,0,0" SmallChange="0.01" LargeChange="0.1" />
+</StackPanel>
+
+<StackPanel Margin="0,8,0,12">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Text="Glow intensity"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,0,12,0" />
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding NowPlayingGlowIntensityText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+
+    <Slider Minimum="0"
+            Maximum="1"
+
+            Value="{Binding NowPlayingGlowIntensity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Style="{StaticResource SettingsHorizontalSliderStyle}"
+            AutomationProperties.Name="Glow intensity"
+            Margin="0,9,0,0" SmallChange="0.01" LargeChange="0.1" />
+</StackPanel>
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+        <TextBlock Text="Window Visualizer"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+        <TextBlock Text="Configure the detached visual stage and its independent window behavior."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Enable Window Visualizer"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Allow the detached visualization window."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsWindowVisualizerExperienceEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleWindowVisualizerExperienceCommand}"
+                  AutomationProperties.Name="Enable Window Visualizer" />
+</Grid>
+
+<StackPanel Margin="0,12,0,8">
+    <TextBlock Text="Window preset"
+               Style="{StaticResource SettingsLabelStyle}" />
+    <UniformGrid Columns="2"
+                 Margin="-5,7,-5,0">
+<RadioButton GroupName="CadenceSettingsWindowPreset"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowPresetCelestial, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Celestial Resonance"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Celestial Resonance"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsWindowPreset"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowPresetAurora, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Aurora Cascade"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Aurora Cascade"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsWindowPreset"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowPresetGlass, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Glass Horizon"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Glass Horizon"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsWindowPreset"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowPresetInfinite, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Infinite Windows"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Infinite Windows"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+    </UniformGrid>
+</StackPanel>
+
+<StackPanel Margin="0,12,0,8">
+    <TextBlock Text="Default window mode"
+               Style="{StaticResource SettingsLabelStyle}" />
+    <UniformGrid Columns="3"
+                 Margin="-5,7,-5,0">
+<RadioButton GroupName="CadenceSettingsWindowMode"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowModePopOut, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Pop-out"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Pop-out"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsWindowMode"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowModeFloating, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Floating"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Floating"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsWindowMode"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowModeFullscreen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Fullscreen"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Fullscreen"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+    </UniformGrid>
+</StackPanel>
+
+<StackPanel Margin="0,12,0,8">
+    <TextBlock Text="Render quality"
+               Style="{StaticResource SettingsLabelStyle}" />
+    <UniformGrid Columns="3"
+                 Margin="-5,7,-5,0">
+<RadioButton GroupName="CadenceSettingsRenderQuality"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowQualityBalanced, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Balanced"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Balanced"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsRenderQuality"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowQualityHigh, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="High"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="High"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsRenderQuality"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowQualityUltra, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="Ultra"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="Ultra"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+    </UniformGrid>
+</StackPanel>
+
+<StackPanel Margin="0,12,0,8">
+    <TextBlock Text="Frame rate"
+               Style="{StaticResource SettingsLabelStyle}" />
+    <UniformGrid Columns="3"
+                 Margin="-5,7,-5,0">
+<RadioButton GroupName="CadenceSettingsFrameRate"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowFrameRate30, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="30 FPS"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="30 FPS"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsFrameRate"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowFrameRate60, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="60 FPS"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="60 FPS"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsFrameRate"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsWindowFrameRate120, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="120 FPS"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="120 FPS"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+    </UniformGrid>
+</StackPanel>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<StackPanel Margin="0,8,0,12">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Text="Particle intensity"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,0,12,0" />
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding WindowParticleIntensityText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+
+    <Slider Minimum="0"
+            Maximum="1"
+
+            Value="{Binding WindowParticleIntensity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Style="{StaticResource SettingsHorizontalSliderStyle}"
+            AutomationProperties.Name="Particle intensity"
+            Margin="0,9,0,0" SmallChange="0.01" LargeChange="0.1" />
+</StackPanel>
+
+<StackPanel Margin="0,8,0,12">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Text="Reflection intensity"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,0,12,0" />
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding WindowReflectionIntensityText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+
+    <Slider Minimum="0"
+            Maximum="1"
+
+            Value="{Binding WindowReflectionIntensity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Style="{StaticResource SettingsHorizontalSliderStyle}"
+            AutomationProperties.Name="Reflection intensity"
+            Margin="0,9,0,0" SmallChange="0.01" LargeChange="0.1" />
+</StackPanel>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Album colors"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Integrate colors derived from album artwork."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsAlbumColorIntegrationEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleAlbumColorIntegrationCommand}"
+                  AutomationProperties.Name="Album colors" />
+</Grid>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Always on top"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Keep the visualizer above other windows."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsWindowVisualizerAlwaysOnTop, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleWindowAlwaysOnTopCommand}"
+                  AutomationProperties.Name="Always on top" />
+</Grid>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Remember placement"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Restore the previous visualizer window position."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsRememberWindowPlacementEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleRememberWindowPlacementCommand}"
+                  AutomationProperties.Name="Remember placement" />
+</Grid>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Auto-open on playback"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Open the visualizer automatically when playback begins."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsAutoOpenWindowVisualizerEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleAutoOpenWindowVisualizerCommand}"
+                  AutomationProperties.Name="Auto-open on playback" />
+</Grid>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Playback controls"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Show playback controls in the visualizer window."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsWindowPlaybackControlsEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleWindowPlaybackControlsCommand}"
+                  AutomationProperties.Name="Playback controls" />
+</Grid>
+
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="Open Window Visualizer"
+        Click="OpenWindowVisualizer_Click"
+        HorizontalAlignment="Left"
+        Margin="0,16,0,0" />
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+        <TextBlock Text="Live FFT visualizer"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+        <TextBlock Text="Adjust spectrum sensitivity, decay, density and palette."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid Margin="0,5,0,5">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Enable live FFT"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Render the real playback frequency spectrum."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsVisualizerEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleVisualizerCommand}"
+                  AutomationProperties.Name="Enable live FFT" />
+</Grid>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<StackPanel Margin="0,8,0,12">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Text="Sensitivity"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,0,12,0" />
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding VisualizerSensitivityText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+
+    <Slider Minimum="0.5"
+            Maximum="2.0"
+            SmallChange="0.1" LargeChange="0.25" IsMoveToPointEnabled="True"
+            Value="{Binding VisualizerSensitivity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Style="{StaticResource SettingsHorizontalSliderStyle}"
+            AutomationProperties.Name="Sensitivity"
+            Margin="0,9,0,0" />
+</StackPanel>
+
+<StackPanel Margin="0,8,0,12">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Text="Decay"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Margin="0,0,12,0" />
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding VisualizerDecayText}"
+                   Style="{StaticResource SettingsLabelStyle}"
+                   Foreground="{DynamicResource AccentBrush}" />
+    </Grid>
+
+    <Slider Minimum="0.55"
+            Maximum="0.96"
+            SmallChange="0.02" LargeChange="0.08" IsMoveToPointEnabled="True"
+            Value="{Binding VisualizerDecay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Style="{StaticResource SettingsHorizontalSliderStyle}"
+            AutomationProperties.Name="Decay"
+            Margin="0,9,0,0" />
+</StackPanel>
+
+<StackPanel Margin="0,12,0,8">
+    <TextBlock Text="Spectrum density"
+               Style="{StaticResource SettingsLabelStyle}" />
+    <UniformGrid Columns="3"
+                 Margin="-5,7,-5,0">
+<RadioButton GroupName="CadenceSettingsFFTDensity"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsVisualizer24Bars, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="24 bars"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="24 bars"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsFFTDensity"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsVisualizer32Bars, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="32 bars"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="32 bars"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+<RadioButton GroupName="CadenceSettingsFFTDensity"
+    Style="{StaticResource SettingsChoiceStyle}"
+    IsChecked="{Binding IsVisualizer48Bars, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+    AutomationProperties.Name="48 bars"
+    MinHeight="48"
+    Padding="12">
+    <TextBlock Text="48 bars"
+               Style="{StaticResource SettingsLabelStyle}" />
+</RadioButton>
+    </UniformGrid>
+</StackPanel>
+
+<TextBlock Text="{Binding VisualizerStatusText}"
+           Style="{StaticResource SettingsDescriptionStyle}" />
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
+<TextBlock Text="Visualizer palette"
+           Style="{StaticResource SettingsLabelStyle}" />
+
+<TextBlock
+    Text="Visualizer palettes are independent of the active Studio theme."
+    Style="{StaticResource SettingsDescriptionStyle}" />
+
+<Button Style="{StaticResource SettingsActionButtonStyle}"
+        Content="{Binding VisualizerLabel}"
+        Command="{Binding CycleVisualizerCommand}"
+        HorizontalAlignment="Left"
+        Margin="0,12,0,0"
+        AutomationProperties.Name="Cycle visualizer palette" />
+    </StackPanel>
+</Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="SystemPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=SystemNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Window &amp; System"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Window behavior, background playback and startup."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="SystemContent">
+<Border Style="{StaticResource SettingsCardStyle}">
+    <StackPanel>
+
+        <TextBlock Text="Background player"
+                   Style="{StaticResource SettingsSectionTitleStyle}" />
+
+        <TextBlock
+            Text="Choose how Cadence Studio behaves when closed, minimized or started with Windows."
+            Style="{StaticResource SettingsDescriptionStyle}" />
+
+        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+<Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,18,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Close to system tray"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="{Binding CloseToTrayDescription}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding CloseToTray, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleCloseToTrayCommand}"
+                  AutomationProperties.Name="Close to system tray" />
+</Grid>
+<Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,18,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Minimize to system tray"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="{Binding MinimizeToTrayDescription}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding MinimizeToTray, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleMinimizeToTrayCommand}"
+                  AutomationProperties.Name="Minimize to system tray" />
+</Grid>
+<Border Style="{StaticResource SettingsDividerStyle}" />
+<Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,18,0"
+                VerticalAlignment="Center">
+
+        <TextBlock Text="Start with Windows"
+                   Style="{StaticResource SettingsLabelStyle}" />
+
+        <TextBlock Text="{Binding StartWithWindowsDescription}"
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding StartWithWindows, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleStartWithWindowsCommand}"
+                  AutomationProperties.Name="Start with Windows" />
+</Grid>
+
+    </StackPanel>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="28" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Viewbox Width="20"
+                 Height="20"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Top">
+
+            <Path Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,10 L12,17 M12,6 L12,7"
+                  Stroke="{DynamicResource AccentBrush}"
+                  StrokeThickness="1.8"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round" />
+
+        </Viewbox>
+
+        <StackPanel Grid.Column="1">
+            <TextBlock Text="Background playback"
+                       Style="{StaticResource SettingsLabelStyle}" />
+
+            <TextBlock
+                Text="Hardware media keys remain available while Cadence Studio is running, including when hidden in the notification area."
+                Style="{StaticResource SettingsDescriptionStyle}" />
+        </StackPanel>
+    </Grid>
+</Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="ToolsPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=ToolsNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Tools"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Metadata Workshop and keyboard shortcuts."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="ToolsContent">
+<Border Style="{StaticResource SettingsCardStyle}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Width="48"
+                    Height="48"
+                    CornerRadius="10"
+                    Background="{DynamicResource SurfaceHoverBrush}"
+                    BorderBrush="{DynamicResource BorderSoftBrush}"
+                    BorderThickness="1"
+                    VerticalAlignment="Top">
+
+                <Viewbox Width="25"
+                         Height="25">
+                    <Path Data="M4,3 L15,3 L20,8 L20,13 M15,3 L15,8 L20,8 M4,3 L4,21 L11,21 M13,17 L19,11 L22,14 L16,20 L12,21 Z"
+                          Stroke="{DynamicResource AccentBrush}"
+                          StrokeThickness="1.7"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round" />
+                </Viewbox>
+
+            </Border>
+
+            <StackPanel Grid.Column="1"
+                        Margin="16,0,0,0">
+
+                <TextBlock Text="Metadata Workshop"
+                           Style="{StaticResource SettingsSectionTitleStyle}" />
+
+                <TextBlock Text="Review current tags beside MusicBrainz proposals, create backups, write approved changes and verify the result."
+                           Style="{StaticResource SettingsDescriptionStyle}" />
+
+            </StackPanel>
+        </Grid>
+
+        <Button Grid.Row="1"
+                Style="{StaticResource SettingsActionButtonStyle}"
+                Content="Open workshop"
+                Click="MetadataWorkshop_Click"
+                HorizontalAlignment="Left"
+                Margin="64,16,0,0"
+                AutomationProperties.Name="Open workshop" />
+    </Grid>
+</Border>
+
+<Border Style="{StaticResource SettingsCardStyle}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Width="48"
+                    Height="48"
+                    CornerRadius="10"
+                    Background="{DynamicResource SurfaceHoverBrush}"
+                    BorderBrush="{DynamicResource BorderSoftBrush}"
+                    BorderThickness="1"
+                    VerticalAlignment="Top">
+
+                <Viewbox Width="25"
+                         Height="25">
+                    <Path Data="M2,5 L22,5 L22,19 L2,19 Z M5,9 L7,9 M10,9 L12,9 M15,9 L17,9 M5,13 L7,13 M10,13 L12,13 M15,13 L19,13 M7,16 L17,16"
+                          Stroke="{DynamicResource AccentBrush}"
+                          StrokeThickness="1.7"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round" />
+                </Viewbox>
+
+            </Border>
+
+            <StackPanel Grid.Column="1"
+                        Margin="16,0,0,0">
+
+                <TextBlock Text="Keyboard shortcuts"
+                           Style="{StaticResource SettingsSectionTitleStyle}" />
+
+                <TextBlock Text="Playback, navigation, search, playlists and help. Press F1 or Ctrl+/ anywhere in Cadence Studio to open the reference."
+                           Style="{StaticResource SettingsDescriptionStyle}" />
+
+            </StackPanel>
+        </Grid>
+
+        <Button Grid.Row="1"
+                Style="{StaticResource SettingsActionButtonStyle}"
+                Content="View shortcuts"
+                Click="Shortcuts_Click"
+                HorizontalAlignment="Left"
+                Margin="64,16,0,0"
+                AutomationProperties.Name="View shortcuts" />
+    </Grid>
+</Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="AboutPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=AboutNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="About"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Application information, licensing and diagnostics."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="AboutContent">
+                            <settings:AboutView />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer
+                    x:Name="UpdatesPage"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding IsChecked, ElementName=UpdatesNavigation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Margin="26,22,26,24"
+                                MaxWidth="1080">
+
+                        <TextBlock Text="Updates"
+                                   Style="{StaticResource SettingsPageTitleStyle}" />
+
+                        <TextBlock Text="Check for updates and explore the Cadence Studio changelog."
+                                   Style="{StaticResource SettingsDescriptionStyle}" />
+
+                        <Border Style="{StaticResource SettingsDividerStyle}" />
+
+                        <StackPanel x:Name="UpdatesContent">
+                            <settings:UpdatesView />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

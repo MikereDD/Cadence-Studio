@@ -207,6 +207,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _playbackService.SetEqualizer(BuildEqualizerSettings());
+        SchedulePreferenceSave();
         OnPropertyChanged(nameof(EqualizerHeadroomLabel));
         OnPropertyChanged(nameof(EqualizerEffectivePreampText));
         OnPropertyChanged(nameof(EqualizerStatusText));

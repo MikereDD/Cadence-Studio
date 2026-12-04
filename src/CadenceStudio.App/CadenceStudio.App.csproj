@@ -53,4 +53,8 @@
     </ItemGroup>
     <Copy SourceFiles="@(DryRunUpdaterFiles)" DestinationFolder="$(TargetDir)updater" />
   </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\CHANGELOG.md"
+                      LogicalName="CadenceStudio.Changelog.md" />
+  </ItemGroup>
 </Project>

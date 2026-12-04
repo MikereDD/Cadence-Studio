@@ -105,6 +105,21 @@ public static class ThemeManager
         }
     }
 
+    public static IReadOnlyList<Color> GetPreviewColors(AppTheme theme)
+    {
+        if (!Palettes.TryGetValue(theme, out var palette))
+        {
+            palette = Palettes[AppTheme.DarkMonochrome];
+        }
+
+        return new[]
+        {
+            palette.Window,
+            palette.SurfaceRaised,
+            palette.Accent
+        };
+    }
+
     public static void Apply(AppTheme theme)
     {
         if (!Palettes.TryGetValue(theme, out var palette))

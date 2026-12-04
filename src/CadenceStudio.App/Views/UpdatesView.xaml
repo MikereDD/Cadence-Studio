@@ -1,0 +1,79 @@
+<UserControl x:Class="CadenceStudio.App.Views.UpdatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource AppBodyFontFamily}"
+             FontSize="{DynamicResource AppBodyFontSize}"
+             FontWeight="Medium"
+             Foreground="{DynamicResource TextPrimaryBrush}"
+             SnapsToDevicePixels="True"
+             UseLayoutRounding="True">
+    <StackPanel>
+                    <Border Style="{StaticResource SecondaryWorkspaceCardStyle}" Margin="0,18,0,0" Padding="18">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Application updates" Style="{StaticResource PanelTitleStyle}" />
+                                    <TextBlock x:Name="UpdatePolicyText"
+                                               Text=""
+                                               Style="{StaticResource CaptionStyle}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,6,16,0" />
+                                </StackPanel>
+                                <Button x:Name="UpdateCheckButton"
+                                        Grid.Column="1"
+                                        Style="{StaticResource AccentPillButtonStyle}"
+                                        Content="Check for updates"
+                                        Click="CheckForUpdates_Click"
+                                        VerticalAlignment="Top" />
+                            </Grid>
+
+
+                            <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                                <Button x:Name="InstallButton" Content="Install update and restart"
+                                        IsEnabled="False" Visibility="Collapsed" Click="Install_Click"
+                                        Style="{StaticResource PillButtonStyle}" HorizontalAlignment="Left" Margin="0,0,0,9" />
+                                <TextBlock x:Name="UpdateStatusText" Text="Not checked yet." TextWrapping="Wrap"
+                                           Style="{StaticResource CaptionStyle}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+        <Border Style="{StaticResource SecondaryWorkspaceCardStyle}"
+                Margin="0,18,0,0" Padding="18">
+            <StackPanel>
+                                <ToggleButton x:Name="UpdaterToolsToggle" Content="Updater diagnostics"
+                                              Style="{StaticResource ChipToggleStyle}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                                <StackPanel Margin="0,8,0,0"
+                                            Visibility="{Binding IsChecked, ElementName=UpdaterToolsToggle, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <TextBlock Text="Test updater handoff without installing an update."
+                                               Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
+                                    <Button x:Name="DryRunButton" Content="Test updater (no installation)"
+                                            Click="DryRun_Click" Style="{StaticResource PillButtonStyle}"
+                                            HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource SecondaryWorkspaceCardStyle}"
+                Margin="0,18,0,0" Padding="18">
+            <StackPanel>
+                <TextBlock Text="Changelog"
+                           Style="{StaticResource PanelTitleStyle}" />
+                <TextBlock Text="Release history, improvements and fixes."
+                           Style="{StaticResource CaptionStyle}"
+                           TextWrapping="Wrap"
+                           Margin="0,6,0,16" />
+                <StackPanel x:Name="ChangelogContent"
+                            AutomationProperties.Name="Cadence Studio changelog" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

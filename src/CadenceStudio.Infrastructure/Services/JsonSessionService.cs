@@ -21,7 +21,7 @@ public sealed class JsonSessionService(AppPaths paths, IAppLogger logger) : ISes
         if (!File.Exists(paths.SessionFile))
         {
             logger.Info("No Cadence Studio session file found; using defaults.");
-            return new AppSettings();
+            return CreateDefaultSettings();
         }
 
         try
@@ -38,7 +38,7 @@ public sealed class JsonSessionService(AppPaths paths, IAppLogger logger) : ISes
         {
             PreserveCorruptSession();
             logger.Error("Session could not be loaded; defaults will be used.", exception);
-            return new AppSettings();
+            return CreateDefaultSettings();
         }
     }
 
@@ -77,6 +77,13 @@ public sealed class JsonSessionService(AppPaths paths, IAppLogger logger) : ISes
             TryDelete(tempFile);
             _saveGate.Release();
         }
+    }
+
+    private static AppSettings CreateDefaultSettings()
+    {
+        var settings = new AppSettings();
+        settings.Normalize();
+        return settings;
     }
 
     private void PreserveCorruptSession()

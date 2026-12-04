@@ -77,6 +77,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _filePicker = filePicker;
         _logger = logger;
         _settings = settings;
+        _settings.Normalize();
+        _nowPlayingVisualizerMode =
+            _settings.VisualizerExperience.NowPlayingVisualizerMode;
 
         LibraryRoots = new ObservableCollection<string>(settings.LibraryRoots);
         _pendingRootRemovals.UnionWith((settings.PendingLibraryRootRemovals ?? [])
@@ -152,6 +155,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _playbackService.PlaybackEnded += OnPlaybackEnded;
         _playbackService.VisualizerFrameReady += OnVisualizerFrameReady;
         _playbackService.SetVolume(_isMuted ? 0 : _volume);
+        InitializePreferencePersistence();
     }
 
     public string AppName => ProductInfo.Name;
@@ -708,6 +712,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        DisposePreferencePersistence();
         _playbackService.SnapshotChanged -= OnPlaybackSnapshotChanged;
         _playbackService.PlaybackEnded -= OnPlaybackEnded;
         _playbackService.VisualizerFrameReady -= OnVisualizerFrameReady;

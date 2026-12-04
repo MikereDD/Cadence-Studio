@@ -121,7 +121,7 @@ Expanded mode keeps its existing visualizer contract while allocating a taller r
 
 ## v1.0-dev.10.6 supportability and hardening
 
-The App layer now owns two presentation-only support windows: `AboutDialog` and `KeyboardShortcutsDialog`. `DiagnosticsReportBuilder` assembles a user-copyable report from public view-model state, runtime information, and `AppPaths`; it never mutates player state or reads source audio files.
+The App layer owns two presentation-only support surfaces: the About page (`Views/AboutView`, hosted in Settings since v1.7.0, which replaced the former `AboutDialog` window) and `KeyboardShortcutsDialog`. `DiagnosticsReportBuilder` assembles a user-copyable report from public view-model state, runtime information, and `AppPaths`; it never mutates player state or reads source audio files.
 
 Startup acquires a per-user named mutex before constructing services so only one process can own session, cache, playlist, and playback resources. `AppPaths` performs best-effort stale `.tmp` cleanup, while `FileAppLogger` rotates the active log near 4 MB and retains four timestamped archives. Startup and session-load timings are written to the log for real-world performance diagnosis.
 

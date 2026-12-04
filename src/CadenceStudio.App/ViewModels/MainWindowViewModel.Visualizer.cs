@@ -17,6 +17,7 @@ public sealed partial class MainWindowViewModel
     private double _visualizerDecay;
     private int _visualizerBarCount;
     private bool _visualizerReceivingAudio;
+    private double _compactVisualizerMaxBarHeight = 126;
     private double _expandedVisualizerMaxBarHeight = 122;
     private string _nowPlayingVisualizerMode = "MirroredWaveform";
 
@@ -42,6 +43,11 @@ public sealed partial class MainWindowViewModel
         get => _nowPlayingVisualizerMode;
         private set
         {
+            if (value is not ("SpectrumHorizon" or "MirroredWaveform"))
+                return;
+
+            Experience.NowPlayingVisualizerMode = value;
+
             if (SetProperty(ref _nowPlayingVisualizerMode, value))
             {
                 OnPropertyChanged(nameof(IsSpectrumHorizonMode));
@@ -51,8 +57,30 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    public bool IsSpectrumHorizonMode => NowPlayingVisualizerMode == "SpectrumHorizon";
-    public bool IsMirroredWaveformMode => NowPlayingVisualizerMode == "MirroredWaveform";
+    public bool IsSpectrumHorizonMode
+    {
+        get => NowPlayingVisualizerMode == "SpectrumHorizon";
+        set
+        {
+            if (!value || IsSpectrumHorizonMode)
+                return;
+
+            if (SetNowPlayingVisualizerModeCommand.CanExecute("SpectrumHorizon"))
+                SetNowPlayingVisualizerModeCommand.Execute("SpectrumHorizon");
+        }
+    }
+    public bool IsMirroredWaveformMode
+    {
+        get => NowPlayingVisualizerMode == "MirroredWaveform";
+        set
+        {
+            if (!value || IsMirroredWaveformMode)
+                return;
+
+            if (SetNowPlayingVisualizerModeCommand.CanExecute("MirroredWaveform"))
+                SetNowPlayingVisualizerModeCommand.Execute("MirroredWaveform");
+        }
+    }
     public string NowPlayingVisualizerModeLabel => IsMirroredWaveformMode ? "Mirrored Waveform" : "Spectrum Horizon";
 
     private VisualizerExperienceSettings Experience => _settings.VisualizerExperience;
@@ -68,36 +96,135 @@ public sealed partial class MainWindowViewModel
     public bool IsWindowPlaybackControlsEnabled => Experience.ShowPlaybackControls;
     public double WindowVisualizerControlsAutoHideSeconds => Experience.ControlsAutoHideSeconds;
 
+
+    public RelayCommand ToggleNotificationMasterCommand { get; private set; } = null!;
+    public RelayCommand ToggleLocalNotificationCommand { get; private set; } = null!;
+    public RelayCommand ToggleAmazonNotificationCommand { get; private set; } = null!;
+    public RelayCommand ToggleNotificationFocusSuppressionCommand { get; private set; } = null!;
+    public RelayCommand<object> SetNotificationCornerCommand { get; private set; } = null!;
+
+    public bool IsNotificationCornerTopLeft
+    {
+        get => SongChangePopupCorner == "TopLeft";
+        set
+        {
+            if (!value || IsNotificationCornerTopLeft)
+                return;
+
+            if (SetNotificationCornerCommand.CanExecute("TopLeft"))
+                SetNotificationCornerCommand.Execute("TopLeft");
+        }
+    }
+    public bool IsNotificationCornerTopRight
+    {
+        get => SongChangePopupCorner == "TopRight";
+        set
+        {
+            if (!value || IsNotificationCornerTopRight)
+                return;
+
+            if (SetNotificationCornerCommand.CanExecute("TopRight"))
+                SetNotificationCornerCommand.Execute("TopRight");
+        }
+    }
+    public bool IsNotificationCornerBottomLeft
+    {
+        get => SongChangePopupCorner == "BottomLeft";
+        set
+        {
+            if (!value || IsNotificationCornerBottomLeft)
+                return;
+
+            if (SetNotificationCornerCommand.CanExecute("BottomLeft"))
+                SetNotificationCornerCommand.Execute("BottomLeft");
+        }
+    }
+    public bool IsNotificationCornerBottomRight
+    {
+        get => SongChangePopupCorner == "BottomRight";
+        set
+        {
+            if (!value || IsNotificationCornerBottomRight)
+                return;
+
+            if (SetNotificationCornerCommand.CanExecute("BottomRight"))
+                SetNotificationCornerCommand.Execute("BottomRight");
+        }
+    }
+
+    private void NotifyNotificationCornerSelectionChanged()
+    {
+        OnPropertyChanged(nameof(IsNotificationCornerTopLeft));
+        OnPropertyChanged(nameof(IsNotificationCornerTopRight));
+        OnPropertyChanged(nameof(IsNotificationCornerBottomLeft));
+        OnPropertyChanged(nameof(IsNotificationCornerBottomRight));
+    }
+
     public bool SongChangePopupEnabled
     {
-        get => Experience.SongChangePopupEnabled;
-        set { if (Experience.SongChangePopupEnabled == value) return; Experience.SongChangePopupEnabled = value; OnPropertyChanged(); }
+        get => LocalSongChangePopupEnabled &&
+               AmazonSongChangePopupEnabled;
+        set => SetNotificationSources(value, value);
     }
+
     public bool LocalSongChangePopupEnabled
     {
         get => Experience.LocalSongChangePopupEnabled;
-        set
-        {
-            if (Experience.LocalSongChangePopupEnabled == value)
-                return;
-
-            Experience.LocalSongChangePopupEnabled = value;
-            OnPropertyChanged();
-        }
+        set => SetNotificationSources(
+            value, AmazonSongChangePopupEnabled);
     }
 
     public bool AmazonSongChangePopupEnabled
     {
         get => Experience.AmazonSongChangePopupEnabled;
-        set
-        {
-            if (Experience.AmazonSongChangePopupEnabled == value)
-                return;
-
-            Experience.AmazonSongChangePopupEnabled = value;
-            OnPropertyChanged();
-        }
+        set => SetNotificationSources(
+            LocalSongChangePopupEnabled, value);
     }
+
+    public string NotificationSourcesDescription =>
+        (LocalSongChangePopupEnabled, AmazonSongChangePopupEnabled) switch
+        {
+            (true, true) => "Both notification sources enabled.",
+            (true, false) => "Local Music notifications only.",
+            (false, true) => "Amazon Music notifications only.",
+            _ => "All Now Playing notifications disabled."
+        };
+
+    private void SetNotificationSources(
+        bool localEnabled,
+        bool amazonEnabled)
+    {
+        var previousLocal = LocalSongChangePopupEnabled;
+        var previousAmazon = AmazonSongChangePopupEnabled;
+        var previousMaster = SongChangePopupEnabled;
+
+        if (previousLocal == localEnabled &&
+            previousAmazon == amazonEnabled)
+        {
+            return;
+        }
+
+        Experience.SetNotificationSources(
+            localEnabled, amazonEnabled);
+
+        if (previousLocal != LocalSongChangePopupEnabled)
+        {
+            OnPropertyChanged(nameof(LocalSongChangePopupEnabled));
+        }
+
+        if (previousAmazon != AmazonSongChangePopupEnabled)
+        {
+            OnPropertyChanged(nameof(AmazonSongChangePopupEnabled));
+        }
+
+        if (previousMaster != SongChangePopupEnabled)
+        {
+            OnPropertyChanged(nameof(SongChangePopupEnabled));
+        }
+
+        OnPropertyChanged(nameof(NotificationSourcesDescription));
+    }
+
 
     public bool SuppressPopupWhileCadenceFocused
     {
@@ -107,13 +234,23 @@ public sealed partial class MainWindowViewModel
     public double SongChangePopupDurationSeconds
     {
         get => Experience.SongChangePopupDurationSeconds;
-        set { var next = Math.Clamp(value, 1.5, 12); if (Math.Abs(Experience.SongChangePopupDurationSeconds-next)<0.01) return; Experience.SongChangePopupDurationSeconds=next; OnPropertyChanged(); OnPropertyChanged(nameof(SongChangePopupDurationText)); }
+        set
+        {
+            var next = VisualizerExperienceSettings.NormalizeNotificationDuration(value);
+
+            if (Experience.SongChangePopupDurationSeconds == next)
+                return;
+
+            Experience.SongChangePopupDurationSeconds = next;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SongChangePopupDurationText));
+        }
     }
     public string SongChangePopupDurationText => $"{SongChangePopupDurationSeconds:0.#} seconds";
     public string SongChangePopupCorner
     {
         get => Experience.SongChangePopupCorner;
-        set { if (value is not ("TopLeft" or "TopRight" or "BottomLeft" or "BottomRight") || Experience.SongChangePopupCorner == value) return; Experience.SongChangePopupCorner=value; OnPropertyChanged(); OnPropertyChanged(nameof(SongChangePopupCornerLabel)); }
+        set { if (value is not ("TopLeft" or "TopRight" or "BottomLeft" or "BottomRight") || Experience.SongChangePopupCorner == value) return; Experience.SongChangePopupCorner=value; OnPropertyChanged(); OnPropertyChanged(nameof(SongChangePopupCornerLabel)); NotifyNotificationCornerSelectionChanged(); }
     }
     public string SongChangePopupCornerLabel => SongChangePopupCorner switch { "TopLeft" => "Top left", "TopRight" => "Top right", "BottomLeft" => "Bottom left", _ => "Bottom right" };
 
@@ -187,9 +324,42 @@ public sealed partial class MainWindowViewModel
     }
     public string WindowReflectionIntensityText => $"{WindowReflectionIntensity * 100:0}%";
 
-    public bool IsWindowModePopOut => Experience.DefaultWindowMode == VisualizerWindowMode.PopOut;
-    public bool IsWindowModeFloating => Experience.DefaultWindowMode == VisualizerWindowMode.Floating;
-    public bool IsWindowModeFullscreen => Experience.DefaultWindowMode == VisualizerWindowMode.Fullscreen;
+    public bool IsWindowModePopOut
+    {
+        get => Experience.DefaultWindowMode == VisualizerWindowMode.PopOut;
+        set
+        {
+            if (!value || IsWindowModePopOut)
+                return;
+
+            if (SetWindowVisualizerModeCommand.CanExecute("PopOut"))
+                SetWindowVisualizerModeCommand.Execute("PopOut");
+        }
+    }
+    public bool IsWindowModeFloating
+    {
+        get => Experience.DefaultWindowMode == VisualizerWindowMode.Floating;
+        set
+        {
+            if (!value || IsWindowModeFloating)
+                return;
+
+            if (SetWindowVisualizerModeCommand.CanExecute("Floating"))
+                SetWindowVisualizerModeCommand.Execute("Floating");
+        }
+    }
+    public bool IsWindowModeFullscreen
+    {
+        get => Experience.DefaultWindowMode == VisualizerWindowMode.Fullscreen;
+        set
+        {
+            if (!value || IsWindowModeFullscreen)
+                return;
+
+            if (SetWindowVisualizerModeCommand.CanExecute("Fullscreen"))
+                SetWindowVisualizerModeCommand.Execute("Fullscreen");
+        }
+    }
     public string WindowVisualizerModeLabel => Experience.DefaultWindowMode switch
     {
         VisualizerWindowMode.Floating => "Floating",
@@ -197,13 +367,79 @@ public sealed partial class MainWindowViewModel
         _ => "Pop-out"
     };
 
-    public bool IsWindowQualityBalanced => Experience.RenderQuality == VisualizerRenderQuality.Balanced;
-    public bool IsWindowQualityHigh => Experience.RenderQuality == VisualizerRenderQuality.High;
-    public bool IsWindowQualityUltra => Experience.RenderQuality == VisualizerRenderQuality.Ultra;
+    public bool IsWindowQualityBalanced
+    {
+        get => Experience.RenderQuality == VisualizerRenderQuality.Balanced;
+        set
+        {
+            if (!value || IsWindowQualityBalanced)
+                return;
+
+            if (SetWindowVisualizerQualityCommand.CanExecute("Balanced"))
+                SetWindowVisualizerQualityCommand.Execute("Balanced");
+        }
+    }
+    public bool IsWindowQualityHigh
+    {
+        get => Experience.RenderQuality == VisualizerRenderQuality.High;
+        set
+        {
+            if (!value || IsWindowQualityHigh)
+                return;
+
+            if (SetWindowVisualizerQualityCommand.CanExecute("High"))
+                SetWindowVisualizerQualityCommand.Execute("High");
+        }
+    }
+    public bool IsWindowQualityUltra
+    {
+        get => Experience.RenderQuality == VisualizerRenderQuality.Ultra;
+        set
+        {
+            if (!value || IsWindowQualityUltra)
+                return;
+
+            if (SetWindowVisualizerQualityCommand.CanExecute("Ultra"))
+                SetWindowVisualizerQualityCommand.Execute("Ultra");
+        }
+    }
     public string WindowVisualizerQualityLabel => Experience.RenderQuality.ToString();
-    public bool IsWindowFrameRate30 => Experience.FrameRateLimit == 30;
-    public bool IsWindowFrameRate60 => Experience.FrameRateLimit == 60;
-    public bool IsWindowFrameRate120 => Experience.FrameRateLimit == 120;
+    public bool IsWindowFrameRate30
+    {
+        get => Experience.FrameRateLimit == 30;
+        set
+        {
+            if (!value || IsWindowFrameRate30)
+                return;
+
+            if (SetWindowVisualizerFrameRateCommand.CanExecute("30"))
+                SetWindowVisualizerFrameRateCommand.Execute("30");
+        }
+    }
+    public bool IsWindowFrameRate60
+    {
+        get => Experience.FrameRateLimit == 60;
+        set
+        {
+            if (!value || IsWindowFrameRate60)
+                return;
+
+            if (SetWindowVisualizerFrameRateCommand.CanExecute("60"))
+                SetWindowVisualizerFrameRateCommand.Execute("60");
+        }
+    }
+    public bool IsWindowFrameRate120
+    {
+        get => Experience.FrameRateLimit == 120;
+        set
+        {
+            if (!value || IsWindowFrameRate120)
+                return;
+
+            if (SetWindowVisualizerFrameRateCommand.CanExecute("120"))
+                SetWindowVisualizerFrameRateCommand.Execute("120");
+        }
+    }
     public string WindowVisualizerFrameRateLabel => $"{Experience.FrameRateLimit} FPS";
 
     public double WindowVisualizerSavedWidth => Experience.WindowWidth;
@@ -233,10 +469,54 @@ public sealed partial class MainWindowViewModel
         VisualizerPreset.InfiniteWindows => "Infinite Windows",
         _ => "Celestial Resonance"
     };
-    public bool IsWindowPresetCelestial => Experience.WindowPreset == VisualizerPreset.CelestialResonance;
-    public bool IsWindowPresetAurora => Experience.WindowPreset == VisualizerPreset.AuroraCascade;
-    public bool IsWindowPresetGlass => Experience.WindowPreset == VisualizerPreset.GlassHorizon;
-    public bool IsWindowPresetInfinite => Experience.WindowPreset == VisualizerPreset.InfiniteWindows;
+    public bool IsWindowPresetCelestial
+    {
+        get => Experience.WindowPreset == VisualizerPreset.CelestialResonance;
+        set
+        {
+            if (!value || IsWindowPresetCelestial)
+                return;
+
+            if (SetWindowVisualizerPresetCommand.CanExecute("CelestialResonance"))
+                SetWindowVisualizerPresetCommand.Execute("CelestialResonance");
+        }
+    }
+    public bool IsWindowPresetAurora
+    {
+        get => Experience.WindowPreset == VisualizerPreset.AuroraCascade;
+        set
+        {
+            if (!value || IsWindowPresetAurora)
+                return;
+
+            if (SetWindowVisualizerPresetCommand.CanExecute("AuroraCascade"))
+                SetWindowVisualizerPresetCommand.Execute("AuroraCascade");
+        }
+    }
+    public bool IsWindowPresetGlass
+    {
+        get => Experience.WindowPreset == VisualizerPreset.GlassHorizon;
+        set
+        {
+            if (!value || IsWindowPresetGlass)
+                return;
+
+            if (SetWindowVisualizerPresetCommand.CanExecute("GlassHorizon"))
+                SetWindowVisualizerPresetCommand.Execute("GlassHorizon");
+        }
+    }
+    public bool IsWindowPresetInfinite
+    {
+        get => Experience.WindowPreset == VisualizerPreset.InfiniteWindows;
+        set
+        {
+            if (!value || IsWindowPresetInfinite)
+                return;
+
+            if (SetWindowVisualizerPresetCommand.CanExecute("InfiniteWindows"))
+                SetWindowVisualizerPresetCommand.Execute("InfiniteWindows");
+        }
+    }
 
     public void CaptureWindowVisualizerPlacement(double left, double top, double width, double height)
     {
@@ -327,9 +607,42 @@ public sealed partial class MainWindowViewModel
 
     public string VisualizerDensityText => $"{VisualizerBarCount} bars";
 
-    public bool IsVisualizer24Bars => VisualizerBarCount == 24;
-    public bool IsVisualizer32Bars => VisualizerBarCount == 32;
-    public bool IsVisualizer48Bars => VisualizerBarCount == 48;
+    public bool IsVisualizer24Bars
+    {
+        get => VisualizerBarCount == 24;
+        set
+        {
+            if (!value || IsVisualizer24Bars)
+                return;
+
+            if (SetVisualizerDensityCommand.CanExecute("24"))
+                SetVisualizerDensityCommand.Execute("24");
+        }
+    }
+    public bool IsVisualizer32Bars
+    {
+        get => VisualizerBarCount == 32;
+        set
+        {
+            if (!value || IsVisualizer32Bars)
+                return;
+
+            if (SetVisualizerDensityCommand.CanExecute("32"))
+                SetVisualizerDensityCommand.Execute("32");
+        }
+    }
+    public bool IsVisualizer48Bars
+    {
+        get => VisualizerBarCount == 48;
+        set
+        {
+            if (!value || IsVisualizer48Bars)
+                return;
+
+            if (SetVisualizerDensityCommand.CanExecute("48"))
+                SetVisualizerDensityCommand.Execute("48");
+        }
+    }
 
     public string VisualizerStatusText =>
         $"Live FFT • {VisualizerDensityText} • {VisualizerSensitivityText} sensitivity • {VisualizerDecayText.ToLowerInvariant()} decay";
@@ -337,7 +650,7 @@ public sealed partial class MainWindowViewModel
     public string VisualizerActivityText => !IsVisualizerEnabled
         ? "Visualizer disabled"
         : _visualizerReceivingAudio
-            ? $"Live audio spectrum • {VisualizerBarCount} bands"
+            ? "Live audio spectrum"
             : "Spectrum ready • play music to begin";
 
     private void InitializeVisualizerState(VisualizerSettings settings)
@@ -354,6 +667,32 @@ public sealed partial class MainWindowViewModel
 
     private void InitializeVisualizerCommands()
     {
+        ToggleNotificationMasterCommand = new RelayCommand(() =>
+            SongChangePopupEnabled = !SongChangePopupEnabled);
+
+        ToggleLocalNotificationCommand = new RelayCommand(() =>
+            LocalSongChangePopupEnabled = !LocalSongChangePopupEnabled);
+
+        ToggleAmazonNotificationCommand = new RelayCommand(() =>
+            AmazonSongChangePopupEnabled = !AmazonSongChangePopupEnabled);
+
+        ToggleNotificationFocusSuppressionCommand = new RelayCommand(() =>
+            SuppressPopupWhileCadenceFocused = !SuppressPopupWhileCadenceFocused);
+
+        SetNotificationCornerCommand = new RelayCommand<object>(value =>
+        {
+            if (value?.ToString() is not
+                ("TopLeft" or "TopRight" or "BottomLeft" or "BottomRight"))
+            {
+                return;
+            }
+
+            SongChangePopupCorner = value.ToString()!;
+
+            // Reassert selection even when the active corner is clicked.
+            NotifyNotificationCornerSelectionChanged();
+        });
+
         ToggleVisualizerCommand = new RelayCommand(() =>
         {
             IsVisualizerEnabled = !IsVisualizerEnabled;
@@ -526,8 +865,31 @@ public sealed partial class MainWindowViewModel
                 : bar.Level * VisualizerDecay;
 
             bar.Level = nextLevel;
-            bar.Height = 6 + (nextLevel * 120);
+            bar.Height = 6 + (nextLevel * Math.Max(0, _compactVisualizerMaxBarHeight - 6));
             bar.ExpandedHeight = 8 + (nextLevel * Math.Max(0, _expandedVisualizerMaxBarHeight - 8));
+        }
+    }
+
+    internal void SetCompactVisualizerHeight(double availableHeight)
+    {
+        if (!double.IsFinite(availableHeight))
+        {
+            return;
+        }
+
+        var maximum = Math.Clamp(availableHeight, 6d, 126d);
+
+        if (Math.Abs(maximum - _compactVisualizerMaxBarHeight) < 0.5d)
+        {
+            return;
+        }
+
+        _compactVisualizerMaxBarHeight = maximum;
+
+        foreach (var bar in VisualizerBars)
+        {
+            bar.Height = 6 + (bar.Level *
+                Math.Max(0, _compactVisualizerMaxBarHeight - 6));
         }
     }
 

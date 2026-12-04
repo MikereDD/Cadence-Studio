@@ -39,7 +39,7 @@ public sealed class AppSettings
 
     public void Normalize()
     {
-        SchemaVersion = Math.Max(12, SchemaVersion);
+        var migrateNotificationSources = SchemaVersion < 13;
         Volume = Math.Clamp(Volume, 0, 1);
         SelectedSection = string.IsNullOrWhiteSpace(SelectedSection) ? "Library" : SelectedSection;
         SelectedNowPlayingTab = SelectedNowPlayingTab is "Details" or "Lyrics" or "Bio"
@@ -56,7 +56,16 @@ public sealed class AppSettings
         Visualizer ??= new VisualizerSettings();
         Visualizer.Normalize();
         VisualizerExperience ??= new VisualizerExperienceSettings();
+
+        if (migrateNotificationSources)
+        {
+            VisualizerExperience.MigrateNotificationSources(legacySchema: true);
+        }
+
+        // Normalize also resolves source fields absent from a schema 13+
+        // session (one rewritten by v1.6.0) from the legacy switch.
         VisualizerExperience.Normalize();
+        SchemaVersion = Math.Max(13, SchemaVersion);
 
         LibraryRoots = LibraryRoots
             .Where(path => !string.IsNullOrWhiteSpace(path))

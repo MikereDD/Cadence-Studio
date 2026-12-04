@@ -22,7 +22,6 @@ public partial class MainWindow
             !_viewModel.AmazonOwnsMediaKeys ||
             snapshot is null ||
             snapshot.IsMuted ||
-            !_viewModel.SongChangePopupEnabled ||
             !_viewModel.AmazonSongChangePopupEnabled)
         {
             CloseAmazonNotification();
@@ -55,7 +54,6 @@ public partial class MainWindow
         bool Authorized() =>
             !_amazonPauseCoordinationClosed &&
             _viewModel.AmazonOwnsMediaKeys &&
-            _viewModel.SongChangePopupEnabled &&
             _viewModel.AmazonSongChangePopupEnabled &&
             popupModel is not null &&
             ReferenceEquals(_amazonPopupModel, popupModel) &&
@@ -117,15 +115,22 @@ public partial class MainWindow
             return;
         }
 
+        // Loading, loaded, or out of attempts for this URI.
         if (string.Equals(
                 _amazonArtworkRequested,
                 uri.AbsoluteUri,
                 StringComparison.Ordinal))
             return;
 
+        // A failed URI is retried only from later observation updates of this
+        // same popup, within its bounded attempt budget and back-off.
+        if (!model.CanStartArtworkAttempt(DateTime.UtcNow))
+            return;
+
         CancelAmazonPopupArtwork();
 
         _amazonArtworkRequested = uri.AbsoluteUri;
+        model.RecordArtworkAttempt();
 
         var cancellation = new CancellationTokenSource();
         _amazonPopupArtwork = cancellation;
@@ -153,12 +158,21 @@ public partial class MainWindow
                 model.ArtworkUri != uri)
                 return;
 
+            if (artwork is null)
+            {
+                ReleaseFailedAmazonArtworkRequest(model, uri, cancellation);
+                return;
+            }
+
             model.SetArtwork(artwork);
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine(
                 $"Amazon popup artwork: {ex.GetType().Name}");
+
+            if (!cancellation.IsCancellationRequested)
+                ReleaseFailedAmazonArtworkRequest(model, uri, cancellation);
         }
         finally
         {
@@ -168,6 +182,24 @@ public partial class MainWindow
 
             cancellation.Dispose();
         }
+    }
+
+    // Permits a later retry only while this exact request is still the
+    // current one for the current popup. Otherwise the URI stays marked and
+    // no further request is made for it.
+    private void ReleaseFailedAmazonArtworkRequest(
+        AmazonNowPlayingPopupViewModel model,
+        Uri uri,
+        CancellationTokenSource cancellation)
+    {
+        if (!ReferenceEquals(_amazonPopupArtwork, cancellation) ||
+            !ReferenceEquals(_amazonPopupModel, model) ||
+            model.ArtworkUri != uri ||
+            !string.Equals(_amazonArtworkRequested, uri.AbsoluteUri, StringComparison.Ordinal))
+            return;
+
+        if (model.ScheduleArtworkRetry(DateTime.UtcNow))
+            _amazonArtworkRequested = null;
     }
 
     private void CancelAmazonPopupArtwork()
@@ -184,8 +216,7 @@ public partial class MainWindow
     {
         if (_amazonPopupModel is not null)
         {
-            if (!_viewModel.SongChangePopupEnabled ||
-                !_viewModel.AmazonSongChangePopupEnabled)
+            if (!_viewModel.AmazonSongChangePopupEnabled)
             {
                 CloseAmazonNotification();
             }
@@ -193,8 +224,7 @@ public partial class MainWindow
             return;
         }
 
-        if (!_viewModel.SongChangePopupEnabled ||
-            !_viewModel.LocalSongChangePopupEnabled)
+        if (!_viewModel.LocalSongChangePopupEnabled)
         {
             var window = _nowPlayingPopup;
             _nowPlayingPopup = null;

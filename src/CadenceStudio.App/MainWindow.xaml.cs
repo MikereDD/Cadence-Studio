@@ -254,7 +254,6 @@ public partial class MainWindow : Window
     {
         if (_amazonPauseCoordinationClosed ||
             _viewModel.AmazonOwnsMediaKeys ||
-            !_viewModel.SongChangePopupEnabled ||
             !_viewModel.LocalSongChangePopupEnabled) return;
         if (_viewModel.SuppressPopupWhileCadenceFocused && IsActive) return;
         _nowPlayingPopup?.Close();
@@ -370,6 +369,168 @@ public partial class MainWindow : Window
         UpdateResponsivePanelWidths();
     }
 
+    private bool _compactStageHeightUpdatePending;
+
+    private void CompactStage_SizeChanged(
+        object sender, SizeChangedEventArgs e)
+    {
+        ScheduleCompactStageHeightUpdate();
+    }
+
+    private void CompactSpectrum_SizeChanged(
+        object sender, SizeChangedEventArgs e)
+    {
+        if (_viewModel is null || e.NewSize.Height <= 0d)
+        {
+            return;
+        }
+
+        _viewModel.SetCompactVisualizerHeight(
+            Math.Max(6d, e.NewSize.Height - 4d));
+    }
+
+    private void ScheduleCompactStageHeightUpdate()
+    {
+        if (_compactStageHeightUpdatePending ||
+            CompactNowPlayingMainStage is null ||
+            CompactHeroMetadata is null ||
+            !IsLoaded)
+        {
+            return;
+        }
+
+        _compactStageHeightUpdatePending = true;
+
+        _ = Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Loaded,
+            new Action(() =>
+            {
+                _compactStageHeightUpdatePending = false;
+                UpdateCompactStageHeight();
+            }));
+    }
+
+    private void UpdateCompactStageHeight()
+    {
+        if (!IsLoaded ||
+            WindowState == WindowState.Minimized ||
+            !CompactNowPlayingMainStage.IsVisible)
+        {
+            return;
+        }
+
+        var stageWidth = CompactNowPlayingMainStage.ActualWidth;
+        var stageHeight = CompactNowPlayingMainStage.ActualHeight;
+
+        if (!double.IsFinite(stageWidth) ||
+            !double.IsFinite(stageHeight) ||
+            stageWidth <= 0d || stageHeight <= 0d)
+        {
+            return;
+        }
+
+        var sideBySide = Grid.GetColumn(CompactHeroMetadata) == 2;
+        var verticalRoom = Math.Clamp(
+            (ActualHeight - 720d) / 360d, 0d, 1d);
+
+        var preferredArtwork = sideBySide
+            ? Math.Clamp(
+                (ActualHeight - 700d) * 0.14d + 118d,
+                118d, 165d)
+            : 138d + 76d * verticalRoom;
+
+        var preferredVisualizer = 163d + 72d * verticalRoom;
+
+        const double minimumArtwork = 64d;
+        const double minimumVisualizer = 104d;
+
+        // Measure metadata with its actual typography and
+        // the preferred artwork's available horizontal space.
+        var metadataWidth = sideBySide
+            ? Math.Max(1d,
+                Math.Min(stageWidth - 24d,
+                    preferredArtwork + 298d)
+                - preferredArtwork - 18d)
+            : Math.Max(1d, stageWidth);
+
+        CompactHeroMetadata.Measure(
+            new Size(metadataWidth, double.PositiveInfinity));
+
+        var metadataHeight =
+            CompactHeroMetadata.DesiredSize.Height;
+
+        // Metadata DesiredSize includes its own margin.
+        // Allow for the hero margin and stacked artwork margin.
+        var clearance = sideBySide ? 12d : 20d;
+
+        var preferredHero = sideBySide
+            ? Math.Max(preferredArtwork, metadataHeight)
+                + clearance
+            : preferredArtwork + metadataHeight + clearance;
+
+        // Preserve artwork size first by reducing the spectrum.
+        var visualizerHeight = Math.Clamp(
+            stageHeight - preferredHero,
+            minimumVisualizer,
+            preferredVisualizer);
+
+        // If the minimum spectrum still leaves insufficient
+        // room, reduce artwork size without shrinking text.
+        var heroHeight = Math.Max(
+            0d, stageHeight - visualizerHeight - clearance);
+
+        var artworkBudget = sideBySide
+            ? heroHeight
+            : heroHeight - metadataHeight;
+
+        var artworkSize = Math.Floor(Math.Clamp(
+            artworkBudget,
+            minimumArtwork,
+            preferredArtwork));
+
+        visualizerHeight = Math.Floor(visualizerHeight);
+
+        if (Math.Abs(
+            CompactVisualizerRow.Height.Value -
+            visualizerHeight) >= 1d)
+        {
+            CompactVisualizerRow.Height =
+                new GridLength(visualizerHeight);
+        }
+
+        if (Math.Abs(
+            NowPlayingArtworkBorder.Width -
+            artworkSize) >= 1d)
+        {
+            NowPlayingArtworkBorder.Width = artworkSize;
+            NowPlayingArtworkBorder.Height = artworkSize;
+        }
+
+        if (sideBySide)
+        {
+            var artworkColumnWidth = artworkSize + 6d;
+            var heroMaxWidth = artworkSize + 298d;
+
+            if (Math.Abs(
+                CompactHeroArtworkColumn.Width.Value -
+                artworkColumnWidth) >= 1d)
+            {
+                CompactHeroArtworkColumn.Width =
+                    new GridLength(artworkColumnWidth);
+            }
+
+            if (Math.Abs(
+                CompactHeroGrid.MaxWidth -
+                heroMaxWidth) >= 1d)
+            {
+                CompactHeroGrid.MaxWidth = heroMaxWidth;
+            }
+        }
+
+        // At exceptionally constrained sizes the hero's
+        // ScrollViewer keeps remaining content accessible.
+    }
+
     private void UpdateResponsivePanelWidths()
     {
         if (LibraryPanelColumn is null || NowPlayingPanelColumn is null)
@@ -444,9 +605,7 @@ public partial class MainWindow : Window
 
         // 1. All responsive choices use actual available WPF DIPs, never only WindowState.
         var verticalRoom = Math.Clamp((ActualHeight - 720d) / 360d, 0d, 1d);
-        var compactVisualizerHeight = 163d + 72d * verticalRoom;
-        CompactVisualizerRow.Height = new GridLength(compactVisualizerHeight);
-        CompactVisualizerBars.Height = Math.Max(90d, compactVisualizerHeight - 65d);
+        // Compact stage height is allocated after WPF layout.
 
         // At restored sizes, stack artwork to the left of a readable two-line title.
         // This prevents the art/title/metadata column from growing taller than the
@@ -454,13 +613,9 @@ public partial class MainWindow : Window
         var availableCompactHeroWidth = compactWidth - (_compactInsightsDocked
             ? EnrichmentPanelColumn.Width.Value + CompactInsightSpacerColumn.Width.Value : 0d) - 36d;
         var compactSideBySide = !_compactInsightsDocked && availableCompactHeroWidth < 670d;
-        var compactArtworkSize = compactSideBySide
-            ? Math.Clamp((ActualHeight - 700d) * 0.14d + 118d, 118d, 165d)
-            : 138d + 76d * verticalRoom;
-        NowPlayingArtworkBorder.Width = compactArtworkSize;
-        NowPlayingArtworkBorder.Height = compactArtworkSize;
         CompactHeroArtworkColumn.Width = compactSideBySide
-            ? new GridLength(compactArtworkSize + 6d) : new GridLength(1d, GridUnitType.Star);
+            ? new GridLength(NowPlayingArtworkBorder.Width + 6d)
+            : new GridLength(1d, GridUnitType.Star);
         CompactHeroGapColumn.Width = new GridLength(compactSideBySide ? 12d : 0d);
         CompactHeroGrid.ColumnDefinitions[2].Width = compactSideBySide
             ? new GridLength(1d, GridUnitType.Star) : new GridLength(0d);
@@ -468,6 +623,29 @@ public partial class MainWindow : Window
         Grid.SetRow(CompactHeroMetadata, compactSideBySide ? 0 : 1);
         CompactHeroMetadata.Margin = compactSideBySide
             ? new Thickness(4d, 0d, 4d, 0d) : new Thickness(18d, 10d, 18d, 4d);
+
+        // Center artwork and metadata as one bounded group in the
+        // horizontal compact hero. Restore the original layout when
+        // the hero returns to its vertically stacked presentation.
+        CompactHeroGrid.HorizontalAlignment = compactSideBySide
+            ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        CompactHeroGrid.MaxWidth = compactSideBySide
+            ? NowPlayingArtworkBorder.Width + 18d + 280d
+            : double.PositiveInfinity;
+        CompactHeroGrid.Margin = compactSideBySide
+            ? new Thickness(12d, 4d, 12d, 4d)
+            : new Thickness(0d, 4d, 0d, 4d);
+
+        NowPlayingArtworkBorder.VerticalAlignment = compactSideBySide
+            ? VerticalAlignment.Center : VerticalAlignment.Top;
+        NowPlayingArtworkBorder.Margin = compactSideBySide
+            ? new Thickness(0d)
+            : new Thickness(0d, 8d, 0d, 0d);
+
+        CompactHeroMetadata.VerticalAlignment = compactSideBySide
+            ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+
+        ScheduleCompactStageHeightUpdate();
 
         // Queue rows use a 192-DIP intrinsic minimum after the XAML fix. Leave
         // enough content room for play/remove actions and a visible track title.
@@ -1040,13 +1218,28 @@ public partial class MainWindow : Window
 
     private void Shortcuts_Click(object sender, RoutedEventArgs e) => ShowKeyboardShortcuts();
 
+    private void GlobalSearchTextBox_IsVisibleChanged(
+        object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is FrameworkElement searchBox &&
+            !searchBox.IsVisible &&
+            GlobalSearchPopup is not null)
+        {
+            GlobalSearchPopup.IsOpen = false;
+        }
+    }
+
     private void About_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new AboutDialog(_viewModel)
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        if (viewModel.NavigateCommand.CanExecute("Settings"))
         {
-            Owner = this
-        };
-        dialog.ShowDialog();
+            GlobalSearchPopup.IsOpen = false;
+            viewModel.NavigateCommand.Execute("Settings");
+            SettingsWorkspace.ShowAbout();
+        }
     }
 
     private void MetadataWorkshop_Click(object sender, RoutedEventArgs e)

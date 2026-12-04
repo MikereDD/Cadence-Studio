@@ -54,12 +54,78 @@ public sealed partial class MainWindowViewModel
         _ => "Dark charcoal surfaces with crisp silver accents and clean, readable controls."
     };
 
-    public bool IsDarkMonochromeTheme => CurrentTheme == AppTheme.DarkMonochrome;
-    public bool IsOledBlackTheme => CurrentTheme == AppTheme.OledBlack;
-    public bool IsGraphiteTheme => CurrentTheme == AppTheme.Graphite;
-    public bool IsMidnightIndigoTheme => CurrentTheme == AppTheme.MidnightIndigo;
-    public bool IsObsidianGoldTheme => CurrentTheme == AppTheme.ObsidianGold;
-    public bool IsAuroraPulseTheme => CurrentTheme == AppTheme.AuroraPulse;
+    public bool IsDarkMonochromeTheme
+    {
+        get => CurrentTheme == AppTheme.DarkMonochrome;
+        set
+        {
+            if (!value || CurrentTheme == AppTheme.DarkMonochrome)
+                return;
+
+            if (ApplyThemeCommand.CanExecute("DarkMonochrome"))
+                ApplyThemeCommand.Execute("DarkMonochrome");
+        }
+    }
+    public bool IsOledBlackTheme
+    {
+        get => CurrentTheme == AppTheme.OledBlack;
+        set
+        {
+            if (!value || CurrentTheme == AppTheme.OledBlack)
+                return;
+
+            if (ApplyThemeCommand.CanExecute("OledBlack"))
+                ApplyThemeCommand.Execute("OledBlack");
+        }
+    }
+    public bool IsGraphiteTheme
+    {
+        get => CurrentTheme == AppTheme.Graphite;
+        set
+        {
+            if (!value || CurrentTheme == AppTheme.Graphite)
+                return;
+
+            if (ApplyThemeCommand.CanExecute("Graphite"))
+                ApplyThemeCommand.Execute("Graphite");
+        }
+    }
+    public bool IsMidnightIndigoTheme
+    {
+        get => CurrentTheme == AppTheme.MidnightIndigo;
+        set
+        {
+            if (!value || CurrentTheme == AppTheme.MidnightIndigo)
+                return;
+
+            if (ApplyThemeCommand.CanExecute("MidnightIndigo"))
+                ApplyThemeCommand.Execute("MidnightIndigo");
+        }
+    }
+    public bool IsObsidianGoldTheme
+    {
+        get => CurrentTheme == AppTheme.ObsidianGold;
+        set
+        {
+            if (!value || CurrentTheme == AppTheme.ObsidianGold)
+                return;
+
+            if (ApplyThemeCommand.CanExecute("ObsidianGold"))
+                ApplyThemeCommand.Execute("ObsidianGold");
+        }
+    }
+    public bool IsAuroraPulseTheme
+    {
+        get => CurrentTheme == AppTheme.AuroraPulse;
+        set
+        {
+            if (!value || CurrentTheme == AppTheme.AuroraPulse)
+                return;
+
+            if (ApplyThemeCommand.CanExecute("AuroraPulse"))
+                ApplyThemeCommand.Execute("AuroraPulse");
+        }
+    }
 
     public TypographyProfile CurrentTypography
     {
@@ -94,9 +160,42 @@ public sealed partial class MainWindowViewModel
         _ => "The official Cadence Studio identity: modern Windows typography with excellent clarity."
     };
 
-    public bool IsCadenceTypography => CurrentTypography == TypographyProfile.Cadence;
-    public bool IsPrecisionTypography => CurrentTypography == TypographyProfile.Precision;
-    public bool IsClearTypography => CurrentTypography == TypographyProfile.Clear;
+    public bool IsCadenceTypography
+    {
+        get => CurrentTypography == TypographyProfile.Cadence;
+        set
+        {
+            if (!value || CurrentTypography == TypographyProfile.Cadence)
+                return;
+
+            if (ApplyTypographyCommand.CanExecute("Cadence"))
+                ApplyTypographyCommand.Execute("Cadence");
+        }
+    }
+    public bool IsPrecisionTypography
+    {
+        get => CurrentTypography == TypographyProfile.Precision;
+        set
+        {
+            if (!value || CurrentTypography == TypographyProfile.Precision)
+                return;
+
+            if (ApplyTypographyCommand.CanExecute("Precision"))
+                ApplyTypographyCommand.Execute("Precision");
+        }
+    }
+    public bool IsClearTypography
+    {
+        get => CurrentTypography == TypographyProfile.Clear;
+        set
+        {
+            if (!value || CurrentTypography == TypographyProfile.Clear)
+                return;
+
+            if (ApplyTypographyCommand.CanExecute("Clear"))
+                ApplyTypographyCommand.Execute("Clear");
+        }
+    }
 
     public TextScale CurrentTextSize
     {
@@ -124,9 +223,42 @@ public sealed partial class MainWindowViewModel
         _ => "Balanced sizing for normal desktop viewing while retaining substantial font weights."
     };
 
-    public bool IsStandardTextSize => CurrentTextSize == TextScale.Standard;
-    public bool IsLargeTextSize => CurrentTextSize == TextScale.Large;
-    public bool IsExtraLargeTextSize => CurrentTextSize == TextScale.ExtraLarge;
+    public bool IsStandardTextSize
+    {
+        get => CurrentTextSize == TextScale.Standard;
+        set
+        {
+            if (!value || CurrentTextSize == TextScale.Standard)
+                return;
+
+            if (ApplyTextSizeCommand.CanExecute("Standard"))
+                ApplyTextSizeCommand.Execute("Standard");
+        }
+    }
+    public bool IsLargeTextSize
+    {
+        get => CurrentTextSize == TextScale.Large;
+        set
+        {
+            if (!value || CurrentTextSize == TextScale.Large)
+                return;
+
+            if (ApplyTextSizeCommand.CanExecute("Large"))
+                ApplyTextSizeCommand.Execute("Large");
+        }
+    }
+    public bool IsExtraLargeTextSize
+    {
+        get => CurrentTextSize == TextScale.ExtraLarge;
+        set
+        {
+            if (!value || CurrentTextSize == TextScale.ExtraLarge)
+                return;
+
+            if (ApplyTextSizeCommand.CanExecute("ExtraLarge"))
+                ApplyTextSizeCommand.Execute("ExtraLarge");
+        }
+    }
 
     public bool ReduceMotion
     {

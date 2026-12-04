@@ -123,6 +123,7 @@ internal sealed class AmazonNowPlayingPopupViewModel
 
         if (previous.ArtworkUri != snapshot.ArtworkUri)
         {
+            ResetArtworkAttempts();
             _artwork = null;
             Notify(nameof(NowPlayingArtwork));
             Notify(nameof(ArtworkUri));
@@ -130,6 +131,20 @@ internal sealed class AmazonNowPlayingPopupViewModel
 
         return true;
     }
+
+    // Bounded artwork recovery for this popup's current artwork URI.
+    private readonly AmazonArtworkRetryPolicy _artworkRetry = new();
+
+    internal bool CanStartArtworkAttempt(DateTime utcNow) =>
+        _artworkRetry.CanStart(utcNow);
+
+    internal void RecordArtworkAttempt() => _artworkRetry.RecordAttempt();
+
+    /// <summary>Returns true when another attempt is allowed later.</summary>
+    internal bool ScheduleArtworkRetry(DateTime utcNow) =>
+        _artworkRetry.ScheduleRetry(utcNow);
+
+    private void ResetArtworkAttempts() => _artworkRetry.Reset();
 
     public void SetArtwork(byte[]? artwork)
     {
