@@ -2,6 +2,20 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## v1.7.0 — Settings 2.0 and Amazon Music notifications
+
+- Replaced the legacy settings interface with Settings 2.0 (Appearance, Audio, Notifications, Visualizers, Window & System, Tools, About, Updates).
+- Added Amazon Music Now Playing notifications with metadata, artwork, progress and transport controls.
+- Added independent Local Music and Amazon Music notification sources under a Master switch.
+- Migrated the v1.6.0 notification setting to both sources; v1.7.0 keeps writing the legacy field as the Local preference for downgrade compatibility.
+- Now Playing popups no longer take keyboard focus.
+- Added bounded retry for Amazon popup artwork.
+- Scaled About page text with the selected typography and text size.
+- Kept the selected Settings page across tray hide and restore.
+- Removed the obsolete About dialog.
+- Added notification-preference and v1.6.0 session-compatibility regression suites.
+- Documented that the equalizer applies to local playback only.
+
 ## v1.6.0 — Amazon Music integration
 
 - Added an optional embedded Amazon Music workspace.

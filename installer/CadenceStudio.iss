@@ -36,7 +36,7 @@ CloseApplications=yes
 RestartApplications=no
 ArchitecturesAllowed=x64compatible arm64
 ChangesAssociations=no
-VersionInfoVersion=1.6.0.0
+VersionInfoVersion=1.7.0.0
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription=Cadence Studio installer
 
