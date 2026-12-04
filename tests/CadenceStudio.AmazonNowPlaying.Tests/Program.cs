@@ -347,6 +347,66 @@ Check("Reset clears announcement history", () =>
            detector.Observe(trackA);
 });
 
+// F-03: bounded popup artwork recovery.
+var t0 = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+
+Check("Artwork: first attempt allowed immediately", () =>
+    new AmazonArtworkRetryPolicy().CanStart(t0));
+
+Check("Artwork: no retry before any attempt", () =>
+    !new AmazonArtworkRetryPolicy().ScheduleRetry(t0));
+
+Check("Artwork: first retry waits two seconds", () =>
+{
+    var policy = new AmazonArtworkRetryPolicy();
+    policy.RecordAttempt();
+    return policy.ScheduleRetry(t0) &&
+           !policy.CanStart(t0.AddSeconds(1.999)) &&
+           policy.CanStart(t0.AddSeconds(2));
+});
+
+Check("Artwork: second retry waits four seconds", () =>
+{
+    var policy = new AmazonArtworkRetryPolicy();
+    policy.RecordAttempt();
+    policy.ScheduleRetry(t0);
+    policy.RecordAttempt();
+    return policy.ScheduleRetry(t0.AddSeconds(2)) &&
+           !policy.CanStart(t0.AddSeconds(5.999)) &&
+           policy.CanStart(t0.AddSeconds(6));
+});
+
+Check("Artwork: budget is three attempts in total", () =>
+{
+    var policy = new AmazonArtworkRetryPolicy();
+    var started = 0;
+    var now = t0;
+
+    // Simulate a permanently failing host polled every 500 ms for an hour.
+    for (var tick = 0; tick < 7200; tick++, now = now.AddMilliseconds(500))
+    {
+        if (!policy.CanStart(now))
+            continue;
+
+        policy.RecordAttempt();
+        started++;
+        policy.ScheduleRetry(now);
+    }
+
+    return started == AmazonArtworkRetryPolicy.MaximumAttempts &&
+           started == 3 &&
+           !policy.ScheduleRetry(now) &&
+           !policy.CanStart(now.AddDays(1));
+});
+
+Check("Artwork: reset for new artwork restores the budget", () =>
+{
+    var policy = new AmazonArtworkRetryPolicy();
+    for (var i = 0; i < 3; i++) { policy.RecordAttempt(); policy.ScheduleRetry(t0); }
+    policy.Reset();
+    return policy.Attempts == 0 && policy.CanStart(t0);
+});
+
 Console.WriteLine($"RESULT: {passed} passed, {failed} failed");
 
 return failed == 0 ? 0 : 1;

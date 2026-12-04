@@ -12,5 +12,7 @@
              Link="AmazonNowPlayingProvider.cs" />
     <Compile Include="../../src/CadenceStudio.App/Services/AmazonTrackChangeDetector.cs"
              Link="AmazonTrackChangeDetector.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/AmazonArtworkRetryPolicy.cs"
+             Link="AmazonArtworkRetryPolicy.cs" />
   </ItemGroup>
 </Project>

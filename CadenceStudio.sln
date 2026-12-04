@@ -35,6 +35,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CadenceStudio.StartupIsolation.Tests", "tests\CadenceStudio.StartupIsolation.Tests\CadenceStudio.StartupIsolation.Tests.csproj", "{E68A1C70-36BF-4AE0-B3BE-DA6903A6A9E0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CadenceStudio.NotificationPreferences.Tests", "tests\CadenceStudio.NotificationPreferences.Tests\CadenceStudio.NotificationPreferences.Tests.csproj", "{6509D558-E17F-4850-A89B-8C8320A1287B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -201,6 +203,18 @@ Global
 		{E68A1C70-36BF-4AE0-B3BE-DA6903A6A9E0}.Release|x64.Build.0 = Release|Any CPU
 		{E68A1C70-36BF-4AE0-B3BE-DA6903A6A9E0}.Release|x86.ActiveCfg = Release|Any CPU
 		{E68A1C70-36BF-4AE0-B3BE-DA6903A6A9E0}.Release|x86.Build.0 = Release|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Debug|x64.Build.0 = Debug|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Debug|x86.Build.0 = Debug|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x64.ActiveCfg = Release|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x64.Build.0 = Release|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x86.ActiveCfg = Release|Any CPU
+		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -216,5 +230,6 @@ Global
 		{17179F4E-15B7-4736-956C-C3AE671B5939} = {AE810139-20B9-48B1-A28F-FFA98141298D}
 		{EBEAE2B4-0511-4473-BB41-8296CE72B0FD} = {AE810139-20B9-48B1-A28F-FFA98141298D}
 		{E68A1C70-36BF-4AE0-B3BE-DA6903A6A9E0} = {AE810139-20B9-48B1-A28F-FFA98141298D}
+		{6509D558-E17F-4850-A89B-8C8320A1287B} = {AE810139-20B9-48B1-A28F-FFA98141298D}
 	EndGlobalSection
 EndGlobal
