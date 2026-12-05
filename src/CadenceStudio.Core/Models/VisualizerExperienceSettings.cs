@@ -26,6 +26,13 @@ public sealed class VisualizerExperienceSettings
     public bool AlwaysOnTop { get; set; }
     public bool RememberWindowPlacement { get; set; } = true;
     public bool AutoOpenOnPlayback { get; set; }
+
+    /// <summary>
+    /// Opt-in: analyse Amazon Music's own browser audio (in memory only) to drive
+    /// the visualizers. Off by default and for sessions written before it existed.
+    /// The live FFT switch stays authoritative.
+    /// </summary>
+    public bool AmazonMusicVisualizationEnabled { get; set; }
     public bool ShowPlaybackControls { get; set; } = true;
     public double ControlsAutoHideSeconds { get; set; } = 2.5;
     public double ParticleIntensity { get; set; } = 0.72;

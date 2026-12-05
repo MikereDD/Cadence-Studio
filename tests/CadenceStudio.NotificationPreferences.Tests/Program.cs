@@ -11,8 +11,8 @@ using LegacySessionService = CadenceStudio.Tests.LegacyV160.JsonSessionService;
 
 // Total number of checks this suite must execute. Update deliberately when
 // checks are added or removed; a mismatch fails the run.
-// 205 model checks + 118 production-path / v1.6.0 compatibility checks.
-const int ExpectedChecks = 323;
+// 209 model checks + 118 production-path / v1.6.0 compatibility checks.
+const int ExpectedChecks = 327;
 
 var passed = 0;
 
@@ -246,6 +246,31 @@ legacyMode.Normalize();
 Check(
     legacyMode.VisualizerExperience.NowPlayingVisualizerMode == "MirroredWaveform",
     "Legacy embedded visualizer default preserved");
+
+// Amazon Music visualization is opt-in: off by default and off for sessions
+// written before the preference existed.
+var amazonDefault = new AppSettings();
+amazonDefault.Normalize();
+Check(!amazonDefault.VisualizerExperience.AmazonMusicVisualizationEnabled,
+    "Amazon Music visualization is off by default");
+Check(!legacyMode.VisualizerExperience.AmazonMusicVisualizationEnabled,
+    "Amazon Music visualization is off for sessions without the preference");
+
+foreach (var enabled in new[] { true, false })
+{
+    var settings = new AppSettings();
+    settings.Normalize();
+    settings.VisualizerExperience.AmazonMusicVisualizationEnabled = enabled;
+
+    var restored = JsonSerializer.Deserialize<AppSettings>(
+        JsonSerializer.Serialize(settings))!;
+
+    restored.Normalize();
+
+    Check(
+        restored.VisualizerExperience.AmazonMusicVisualizationEnabled == enabled,
+        $"Amazon Music visualization round trip: {enabled}");
+}
 
 // Permanent notification duration normalization regression.
 var durationCases = new (double Input, double Expected, string Name)[]

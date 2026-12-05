@@ -19,6 +19,27 @@ public partial class AmazonMusicView : UserControl
 
     public event EventHandler? AudioBecameAudible;
 
+    /// <summary>Raised whenever Amazon audio becomes audible or inaudible (pause, mute, stop).</summary>
+    public event EventHandler<bool>? AudibleStateChanged;
+
+    /// <summary>The WebView2 browser process hosting Amazon Music, when available.</summary>
+    public int? BrowserProcessId
+    {
+        get
+        {
+            try
+            {
+                return !_disposed && !_browserFailed && Browser.CoreWebView2 is { } core
+                    ? (int)core.BrowserProcessId
+                    : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+
     private void OnBrowserAudioStateChanged(object? sender, object e)
     {
         RefreshAudioState();
@@ -515,10 +536,14 @@ public partial class AmazonMusicView : UserControl
         var audible = available && playing && !muted;
 
         var justBecameAudible = audible && !_wasAudible;
+        var audibilityChanged = audible != _wasAudible;
         _wasAudible = audible;
 
         if (justBecameAudible)
             AudioBecameAudible?.Invoke(this, EventArgs.Empty);
+
+        if (audibilityChanged)
+            AudibleStateChanged?.Invoke(this, audible);
     }
 
     public void DisposeBrowser()

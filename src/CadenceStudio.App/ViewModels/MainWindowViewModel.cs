@@ -65,7 +65,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IFolderPickerService folderPicker,
         IFilePickerService filePicker,
         IAppLogger logger,
-        AppSettings settings)
+        AppSettings settings,
+        IProcessAudioAnalyzer? amazonAudioAnalyzer = null)
     {
         _playbackService = playbackService;
         _metadataService = metadataService;
@@ -154,6 +155,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _playbackService.SnapshotChanged += OnPlaybackSnapshotChanged;
         _playbackService.PlaybackEnded += OnPlaybackEnded;
         _playbackService.VisualizerFrameReady += OnVisualizerFrameReady;
+        InitializeAmazonVisualizer(amazonAudioAnalyzer);
         _playbackService.SetVolume(_isMuted ? 0 : _volume);
         InitializePreferencePersistence();
     }
@@ -422,6 +424,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _amazonOwnsMediaKeys = amazon;
         OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
+        ReevaluateAmazonVisualizer();
     }
 
     public string SectionSubtitle
@@ -716,6 +719,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _playbackService.SnapshotChanged -= OnPlaybackSnapshotChanged;
         _playbackService.PlaybackEnded -= OnPlaybackEnded;
         _playbackService.VisualizerFrameReady -= OnVisualizerFrameReady;
+        DisposeAmazonVisualizer();
         DisposeEnrichment();
         DisposeQueueArtwork();
         _playbackService.Dispose();

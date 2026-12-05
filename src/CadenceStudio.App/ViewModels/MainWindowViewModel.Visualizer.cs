@@ -649,6 +649,8 @@ public sealed partial class MainWindowViewModel
 
     public string VisualizerActivityText => !IsVisualizerEnabled
         ? "Visualizer disabled"
+        : AmazonVisualizerUnavailableText is { } amazonUnavailable
+            ? amazonUnavailable
         : _visualizerReceivingAudio
             ? "Live audio spectrum"
             : "Spectrum ready • play music to begin";
@@ -823,7 +825,10 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        _playbackService.SetVisualizer(BuildVisualizerSettings());
+        var settings = BuildVisualizerSettings();
+        _playbackService.SetVisualizer(settings);
+        _amazonAudioAnalyzer?.UpdateSettings(settings);
+        ReevaluateAmazonVisualizer();
     }
 
     private void OnVisualizerFrameReady(object? sender, VisualizerFrame frame)
@@ -839,11 +844,15 @@ public sealed partial class MainWindowViewModel
             new Action(() => ApplyVisualizerFrame(frame)));
     }
 
-    private void ApplyVisualizerFrame(VisualizerFrame frame)
+    private void ApplyVisualizerFrame(VisualizerFrame frame, bool fromAmazon = false)
     {
+        var sourceIsPlaying = fromAmazon
+            ? _amazonOwnsMediaKeys && IsAmazonVisualizerRunning
+            : _playbackService.Snapshot.State == PlaybackState.Playing;
+
         if (_disposed ||
             !IsVisualizerEnabled ||
-            _playbackService.Snapshot.State != PlaybackState.Playing ||
+            !sourceIsPlaying ||
             frame.Bands.Count == 0 ||
             VisualizerBars.Count != frame.Bands.Count)
         {
@@ -867,6 +876,15 @@ public sealed partial class MainWindowViewModel
             bar.Level = nextLevel;
             bar.Height = 6 + (nextLevel * Math.Max(0, _compactVisualizerMaxBarHeight - 6));
             bar.ExpandedHeight = 8 + (nextLevel * Math.Max(0, _expandedVisualizerMaxBarHeight - 8));
+        }
+
+        if (fromAmazon)
+        {
+            RecordAmazonFrameApplied(frame);
+        }
+        else
+        {
+            RecordLocalFrameApplied();
         }
     }
 

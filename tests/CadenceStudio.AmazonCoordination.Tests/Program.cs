@@ -248,5 +248,45 @@ foreach (var item in originCases)
     });
 }
 
+var visualizerCases = new (string Name, bool Source, bool Audible, bool Enabled, bool AmazonEnabled, int? Pid, int? Expected)[]
+{
+    ("Amazon audible source with visualizer on analyses its browser", true, true, true, true, 4242, 4242),
+    ("Paused or muted Amazon (inaudible) stops analysis", true, false, true, true, 4242, null),
+    ("Local playback as source never analyses Amazon", false, true, true, true, 4242, null),
+    ("Visualizer disabled never analyses", true, true, false, true, 4242, null),
+    ("Unavailable browser (no process) stops analysis", true, true, true, true, null, null),
+    ("Invalid process id stops analysis", true, true, true, true, 0, null),
+    ("Restarted browser targets its new process", true, true, true, true, 5151, 5151),
+    ("Amazon visualization preference off never analyses", true, true, true, false, 4242, null),
+    ("Master visualizer off overrides the Amazon preference", true, true, false, true, 4242, null),
+    ("Both switches off never analyses", true, true, false, false, 4242, null),
+};
+foreach (var item in visualizerCases)
+{
+    await Check($"Amazon visualizer policy: {item.Name}", () =>
+    {
+        Require(AmazonVisualizerPolicy.TargetProcess(item.Source, item.Audible, item.Enabled, item.AmazonEnabled, item.Pid) == item.Expected,
+            $"expected {item.Expected?.ToString() ?? "none"}");
+        return Task.CompletedTask;
+    });
+}
+
+var noticeCases = new (string Name, bool Source, bool AmazonEnabled, bool Expected)[]
+{
+    ("Amazon source with the preference off explains why the spectrum is idle", true, false, true),
+    ("Amazon source with the preference on shows no notice", true, true, false),
+    ("Local source never shows the Amazon notice", false, false, false),
+};
+foreach (var item in noticeCases)
+{
+    await Check($"Amazon visualizer notice: {item.Name}", () =>
+    {
+        var notice = AmazonVisualizerPolicy.DisabledNotice(item.Source, item.AmazonEnabled);
+        Require((notice is not null) == item.Expected, $"notice '{notice}'");
+        Require(notice is null || notice.Contains("Amazon Music"), "notice names Amazon Music");
+        return Task.CompletedTask;
+    });
+}
+
 Console.WriteLine($"Failures: {failures}");
 return failures == 0 ? 0 : 1;

@@ -10,5 +10,7 @@
              Link="AmazonPauseQueue.cs" />
     <Compile Include="../../src/CadenceStudio.App/Services/AmazonBrowserPolicy.cs"
              Link="AmazonBrowserPolicy.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/AmazonVisualizerPolicy.cs"
+             Link="AmazonVisualizerPolicy.cs" />
   </ItemGroup>
 </Project>

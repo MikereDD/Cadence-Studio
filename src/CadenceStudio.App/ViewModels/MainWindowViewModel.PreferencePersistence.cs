@@ -47,6 +47,7 @@ public sealed partial class MainWindowViewModel
             nameof(IsWindowVisualizerAlwaysOnTop) or
             nameof(IsRememberWindowPlacementEnabled) or
             nameof(IsAutoOpenWindowVisualizerEnabled) or
+            nameof(IsAmazonMusicVisualizationEnabled) or
             nameof(IsWindowPlaybackControlsEnabled) or
             nameof(WindowVisualizerModeLabel) or
             nameof(WindowVisualizerQualityLabel) or

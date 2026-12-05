@@ -1833,6 +1833,30 @@
 
 <Border Style="{StaticResource SettingsDividerStyle}" />
 
+<Grid Margin="0,5,0,5"
+      IsEnabled="{Binding IsVisualizerEnabled}">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Margin="0,0,16,0"
+                VerticalAlignment="Center">
+        <TextBlock Text="Amazon Music visualization"
+                   Style="{StaticResource SettingsLabelStyle}" />
+        <TextBlock Text="Drive the visualizers from Amazon Music playback. Its audio is analysed in memory only. Requires live FFT."
+                   Style="{StaticResource SettingsDescriptionStyle}" />
+    </StackPanel>
+
+    <settings:SettingsCommandToggleButton Grid.Column="1"
+                  Style="{StaticResource SettingsSwitchStyle}"
+                  IsChecked="{Binding IsAmazonMusicVisualizationEnabled, Mode=OneWay}"
+                  RequestCommand="{Binding ToggleAmazonMusicVisualizationCommand}"
+                  AutomationProperties.Name="Amazon Music visualization" />
+</Grid>
+
+<Border Style="{StaticResource SettingsDividerStyle}" />
+
 <StackPanel Margin="0,8,0,12">
     <Grid>
         <Grid.ColumnDefinitions>
