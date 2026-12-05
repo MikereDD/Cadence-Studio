@@ -27,6 +27,13 @@ public static class ShutdownTriggerText
     public static string RequestLogLine(ShutdownTrigger trigger) =>
         $"Shutdown requested: {Describe(trigger)}.";
 
+    /// <summary>Lines a second launch writes to the profile log before handing off and exiting.</summary>
+    public static IReadOnlyList<string> SecondInstanceHandoffLogLines(int processId) =>
+    [
+        $"Second instance PID={processId} found a running instance for this profile; activating it.",
+        RequestLogLine(ShutdownTrigger.SecondInstance)
+    ];
+
     public static string CompletionLogLine(ShutdownTrigger? trigger) =>
         $"Cadence Studio shutdown completed ({(trigger is { } value ? Describe(value) : "trigger not recorded")}).";
 }

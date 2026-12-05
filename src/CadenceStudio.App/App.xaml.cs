@@ -73,6 +73,18 @@ public partial class App : Application
         _ownsSingleInstanceMutex = createdNew;
         if (!createdNew)
         {
+            // Log to the same profile as the running instance so the handoff is attributable.
+            try
+            {
+                _logger = new FileAppLogger(new AppPaths(isolatedProfile));
+                foreach (var line in ShutdownTriggerText.SecondInstanceHandoffLogLines(Environment.ProcessId))
+                    _logger.Info(line);
+            }
+            catch (Exception)
+            {
+                _logger = null;
+            }
+
             SignalExistingInstance();
             _shutdownTrigger = ShutdownTrigger.SecondInstance;
             Shutdown();

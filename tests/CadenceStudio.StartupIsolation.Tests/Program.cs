@@ -113,6 +113,13 @@ try
         Require(ShutdownTriggerText.CompletionLogLine(null) == "Cadence Studio shutdown completed (trigger not recorded).",
             "An unrecorded trigger must be explicit, never blank");
     });
+    Check("Second-instance handoff is logged with its PID before it exits", () =>
+    {
+        var lines = ShutdownTriggerText.SecondInstanceHandoffLogLines(4242);
+        Require(lines.Count == 2, $"expected 2 lines, got {lines.Count}");
+        Require(lines[0] == "Second instance PID=4242 found a running instance for this profile; activating it.", $"Got '{lines[0]}'");
+        Require(lines[1] == ShutdownTriggerText.RequestLogLine(ShutdownTrigger.SecondInstance), $"Got '{lines[1]}'");
+    });
     Check("Production window title and tray tooltip carry no test marker", () =>
     {
         foreach (var value in new string?[] { null, "", "   " })
