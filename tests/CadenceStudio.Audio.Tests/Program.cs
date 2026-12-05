@@ -79,6 +79,88 @@ Check("A 1 kHz boost produces the requested gain", () => {
     var ratio = Math.Sqrt(output.Skip(4000).Average(x => (double)x*x) / sine.Skip(4000).Average(x => (double)x*x));
     Near(20 * Math.Log10(ratio), 6, 0.02);
 });
+// E2: auto headroom must cover the combined response of overlapping peaking filters,
+// not only the largest single band gain. The reference below is independent of the
+// production code: RBJ peaking magnitude, cascaded, evaluated on a dense log grid.
+double RefPeakingDb(double f, double fs, double f0, double gainDb)
+{
+    if (gainDb == 0) return 0;
+    var a = Math.Pow(10, gainDb / 40); var w0 = 2 * Math.PI * f0 / fs;
+    var alpha = Math.Sin(w0) / (2 * 1.4); var c = Math.Cos(w0);
+    var z1 = System.Numerics.Complex.FromPolarCoordinates(1, -2 * Math.PI * f / fs);
+    var h = (1 + alpha * a - 2 * c * z1 + (1 - alpha * a) * z1 * z1) /
+            (1 + alpha / a - 2 * c * z1 + (1 - alpha / a) * z1 * z1);
+    return 20 * Math.Log10(h.Magnitude);
+}
+double RefCascadeDb(double f, double fs, IReadOnlyList<double> gains) =>
+    Enumerable.Range(0, EqualizerSettings.BandCount)
+        .Sum(b => RefPeakingDb(f, fs, Math.Min(EqualizerSettings.FrequenciesHz[b], fs * 0.45), gains[b]));
+(double Db, double Hz) RefCascadePeak(double fs, IReadOnlyList<double> gains)
+{
+    var best = (Db: double.NegativeInfinity, Hz: 0d);
+    for (var f = 10d; f < fs / 2; f *= Math.Pow(2, 1d / 384))
+    {
+        var db = RefCascadeDb(f, fs, gains);
+        if (db > best.Db) best = (db, f);
+    }
+    return best;
+}
+EqualizerSettings Curve(double[] gains, double preamp = 0) =>
+    new() { Enabled = true, PreampDb = preamp, AutoHeadroomEnabled = true, BandGainsDb = [.. gains] };
+var headroomCurves = new (string Name, EqualizerSettings Settings)[]
+{
+    ("all bands +12", Curve(Enumerable.Repeat(12d, 10).ToArray())),
+    ("adjacent 500 Hz/1 kHz +12", Curve([0, 0, 0, 0, 12, 12, 0, 0, 0, 0])),
+    ("Bass Boost", Curve([6, 5, 4, 2, 0, -1, -1, 0, 1, 2])),
+    ("Vocal", Curve([-2, -1, 0, 1, 3, 4, 3, 1, 0, -1])),
+    ("Rock", Curve([4, 3, 2, 0, -1, -1, 1, 3, 4, 4])),
+    ("Night with -2 dB preamp", Curve([-4, -3, -2, 0, 2, 3, 2, 0, -2, -3], -2)),
+    ("alternating +/-9", Curve([9, -9, 9, -9, 9, -9, 9, -9, 9, -9])),
+    ("all cuts", Curve(Enumerable.Repeat(-6d, 10).ToArray())),
+};
+Check("E2: effective preamp offsets the combined peak of overlapping bands", () => {
+    foreach (var (name, settings) in headroomCurves)
+    {
+        var peak = RefCascadePeak(48000, settings.BandGainsDb).Db;
+        var expected = Math.Min(settings.PreampDb, -Math.Max(0, peak));
+        try { Near(settings.EffectivePreampDb, expected, 0.01); }
+        catch (Exception ex) { throw new Exception($"{name}: {ex.Message}"); }
+    }
+});
+Check("E2: a single band boost still yields exactly its own gain as headroom", () => {
+    foreach (var band in Enumerable.Range(0, EqualizerSettings.BandCount))
+    {
+        var gains = new double[10]; gains[band] = 7.5;
+        Near(Curve(gains).EffectivePreampDb, -7.5, 1e-6);
+    }
+});
+Check("E2: regression - all +12 dB with a 0.9 full-scale tone at the combined peak does not clip", () => {
+    foreach (var fs in new[] { 44100, 48000 })
+    {
+        var settings = Curve(Enumerable.Repeat(12d, 10).ToArray());
+        var peakHz = RefCascadePeak(fs, settings.BandGainsDb).Hz;
+        foreach (var hz in new[] { peakHz, 1000d, 500d })
+        {
+            var tone = Enumerable.Range(0, fs * 2).Select(i => (float)(0.9 * Math.Sin(2 * Math.PI * hz * i / fs))).ToArray();
+            var output = Render(new EqualizerSampleProvider(new Samples(tone, 1, fs), settings)).Skip(fs).ToArray();
+            var outPeak = output.Max(x => Math.Abs(x));
+            if (outPeak >= 0.9001f) throw new Exception($"fs={fs} {hz:F1} Hz: peak {outPeak:F4} exceeds input 0.9 (clamp reached: {outPeak >= 1f})");
+        }
+    }
+});
+Check("E2: measured response equals cascade plus effective preamp at 44.1 and 48 kHz", () => {
+    foreach (var fs in new[] { 44100, 48000 })
+    foreach (var (name, settings) in headroomCurves)
+    foreach (var hz in new[] { 31d, 125d, 1000d, 4000d, 12000d })
+    {
+        var tone = Enumerable.Range(0, fs * 3).Select(i => (float)(0.01 * Math.Sin(2 * Math.PI * hz * i / fs))).ToArray();
+        var output = Render(new EqualizerSampleProvider(new Samples(tone, 1, fs), settings)).Skip(fs * 2).ToArray();
+        var gainDb = 20 * Math.Log10(Math.Sqrt(output.Average(x => (double)x * x) / tone.Skip(fs * 2).Average(x => (double)x * x)));
+        var expected = RefCascadeDb(hz, fs, settings.BandGainsDb) + settings.EffectivePreampDbAt(fs);
+        try { Near(gainDb, expected, 0.05); }
+        catch (Exception ex) { throw new Exception($"{name} fs={fs} {hz} Hz: {ex.Message}"); }
+    }
+});
 if (args.Length > 0)
 {
     Check("Supplied MP3: bypass and flat EQ at 100% preserve decoded samples", () => {
@@ -119,10 +201,10 @@ if (args.Length > 1 && args[1] == "--device")
 Console.WriteLine($"Failures: {failures}");
 return failures == 0 ? 0 : 1;
 
-sealed class Samples(float[] data, int channels = 2) : ISampleProvider
+sealed class Samples(float[] data, int channels = 2, int sampleRate = 48000) : ISampleProvider
 {
     private int position;
-    public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(48000, channels);
+    public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels);
     public int Read(float[] buffer, int offset, int count)
     {
         var read = Math.Min(count, data.Length - position);

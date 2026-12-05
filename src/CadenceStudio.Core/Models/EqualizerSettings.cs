@@ -39,21 +39,31 @@ public sealed class EqualizerSettings
         };
     }
 
-    public double EffectivePreampDb
-    {
-        get
-        {
-            Normalize();
-            if (!Enabled)
-            {
-                return 0;
-            }
+    /// <summary>Effective preamp at the 48 kHz reference rate (display and logging).</summary>
+    public double EffectivePreampDb => EffectivePreampDbAt(EqualizerResponse.ReferenceSampleRate);
 
-            var highestBoost = BandGainsDb.Count == 0 ? 0 : Math.Max(0, BandGainsDb.Max());
-            // A negative user preamp already supplies headroom. Add only the
-            // missing reduction instead of subtracting the boost a second time.
-            return AutoHeadroomEnabled ? Math.Min(PreampDb, -highestBoost) : PreampDb;
+    /// <summary>
+    /// Preamp actually applied at <paramref name="sampleRate"/>. With auto headroom the
+    /// reduction covers the peak of the combined band response, because neighbouring
+    /// boosts overlap and add up beyond the largest single band gain.
+    /// </summary>
+    public double EffectivePreampDbAt(int sampleRate)
+    {
+        Normalize();
+        if (!Enabled)
+        {
+            return 0;
         }
+
+        if (!AutoHeadroomEnabled)
+        {
+            return PreampDb;
+        }
+
+        var combinedPeak = Math.Max(0, EqualizerResponse.PeakCascadeGainDb(BandGainsDb, sampleRate));
+        // A negative user preamp already supplies headroom. Add only the
+        // missing reduction instead of subtracting the boost a second time.
+        return Math.Min(PreampDb, -combinedPeak);
     }
 
     private static double NormalizeGain(double value) =>

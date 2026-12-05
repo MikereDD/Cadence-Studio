@@ -35,7 +35,7 @@ internal sealed class EqualizerSampleProvider : ISampleProvider
                 next.Enabled != _settings.Enabled ||
                 !next.BandGainsDb.SequenceEqual(_settings.BandGainsDb);
             _settings = next;
-            _preampMultiplier = DbToMultiplier(_settings.EffectivePreampDb);
+            _preampMultiplier = DbToMultiplier(_settings.EffectivePreampDbAt(WaveFormat.SampleRate));
             // Preamp/headroom changes must not reset the filters' audio history.
             if (rebuild)
             {
@@ -75,8 +75,9 @@ internal sealed class EqualizerSampleProvider : ISampleProvider
 
                 sample *= _preampMultiplier;
 
-                // Final safety guard. Auto headroom normally prevents clipping,
-                // while this clamp protects the output when the user disables it.
+                // Final safety guard. Auto headroom sizes the preamp from the combined
+                // curve, so this clamp only acts on over-full-scale sources or when the
+                // user disables auto headroom.
                 buffer[bufferIndex] = Math.Clamp(sample, -1f, 1f);
             }
         }
