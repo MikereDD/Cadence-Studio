@@ -10,5 +10,7 @@
              Link="VisualizerFramePacer.cs" />
     <Compile Include="../../src/CadenceStudio.App/Services/VisualizerBarMotion.cs"
              Link="VisualizerBarMotion.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/VisualizerBarGeometry.cs"
+             Link="VisualizerBarGeometry.cs" />
   </ItemGroup>
 </Project>

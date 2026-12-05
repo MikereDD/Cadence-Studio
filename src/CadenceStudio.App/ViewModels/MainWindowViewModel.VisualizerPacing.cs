@@ -96,7 +96,6 @@ public sealed partial class MainWindowViewModel
         _lastBarRenderTime = time;
 
         var compactRange = Math.Max(0, _compactVisualizerMaxBarHeight - 6);
-        var expandedRange = Math.Max(0, _expandedVisualizerMaxBarHeight - 8);
         var count = Math.Min(VisualizerBars.Count, _barTargets.Length);
         var settled = count == VisualizerBars.Count;
 
@@ -110,7 +109,7 @@ public sealed partial class MainWindowViewModel
             {
                 bar.Level = level;
                 bar.Height = 6 + (level * compactRange);
-                bar.ExpandedHeight = 8 + (level * expandedRange);
+                bar.ExpandedHeight = VisualizerBarGeometry.ExpandedHeight(level, _expandedVisualizerMaxBarHeight);
             }
 
             if (level != target)

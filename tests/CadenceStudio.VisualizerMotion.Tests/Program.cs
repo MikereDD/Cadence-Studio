@@ -221,6 +221,80 @@ Check("Render cost: main-bar centre ticks are kept, outside the glowing bar laye
     Require(xaml.Contains(tick, StringComparison.Ordinal), "tick element changed");
 });
 
+// --- Expanded bar geometry (AV2.3): the display mapping must use the space each bar can actually draw in. ---
+
+static double[] ExpandedCeilings(string xaml)
+{
+    // MaxHeight of every element bound to ExpandedHeight, in document order.
+    return System.Text.RegularExpressions.Regex
+        .Matches(xaml, "Height=\"\\{Binding ExpandedHeight\\}\" MaxHeight=\"(\\d+(?:\\.\\d+)?)\"")
+        .Select(m => double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
+        .ToArray();
+}
+
+Check("Expanded geometry: the mapping ceiling is the drawable ceiling of the main and mirrored bars", () =>
+{
+    var ceilings = ExpandedCeilings(File.ReadAllText(RepoFile("src/CadenceStudio.App/MainWindow.xaml")));
+    Require(ceilings.Length == 5, $"expected 5 ExpandedHeight bindings, found {ceilings.Length}");
+    Require(ceilings.Max() == VisualizerBarGeometry.ExpandedBarCeiling,
+        $"XAML ceiling {ceilings.Max()} != mapping ceiling {VisualizerBarGeometry.ExpandedBarCeiling}");
+});
+
+Check("Expanded geometry: full level reaches, and never exceeds, the space available to a bar", () =>
+{
+    // availableHeight is the bars control height - 4 (MainWindow layout spans 80..240 across window sizes).
+    for (var available = 80d; available <= 240d; available += 4)
+    {
+        var maximum = VisualizerBarGeometry.ExpandedMaximum(available);
+        var halfRow = (available + 4) / 2;
+        Require(maximum <= VisualizerBarGeometry.ExpandedBarCeiling, $"{available}: maximum {maximum} above ceiling");
+        Require(maximum <= halfRow, $"{available}: maximum {maximum} exceeds the {halfRow} px half-row");
+        Require(Math.Abs(VisualizerBarGeometry.ExpandedHeight(1, maximum) - maximum) < 1e-9, $"{available}: full level is not the maximum");
+    }
+});
+
+Check("Expanded geometry: dense levels stay distinguishable instead of clipping to one wall", () =>
+{
+    foreach (var available in new[] { 80d, 106d, 154d, 188d, 240d })
+    {
+        var maximum = VisualizerBarGeometry.ExpandedMaximum(available);
+        var previous = -1d;
+        foreach (var level in new[] { 0.4, 0.55, 0.7, 0.85, 1.0 })
+        {
+            var height = VisualizerBarGeometry.ExpandedHeight(level, maximum);
+            Require(height <= VisualizerBarGeometry.ExpandedBarCeiling + 1e-9, $"{available}/{level}: {height} would be clipped by MaxHeight");
+            Require(height > previous + 2, $"{available}/{level}: {height} not distinguishable from {previous}");
+            previous = height;
+        }
+    }
+});
+
+Check("Expanded geometry: silence and invalid levels keep the existing floor", () =>
+{
+    var maximum = VisualizerBarGeometry.ExpandedMaximum(188);
+    Require(VisualizerBarGeometry.ExpandedHeight(0, maximum) == VisualizerBarGeometry.ExpandedBarFloor, "silence floor changed");
+    Require(VisualizerBarGeometry.ExpandedHeight(-1, maximum) == VisualizerBarGeometry.ExpandedBarFloor, "negative level below floor");
+    Require(VisualizerBarGeometry.ExpandedHeight(double.NaN, maximum) == VisualizerBarGeometry.ExpandedBarFloor, "NaN level not floored");
+    Require(VisualizerBarGeometry.ExpandedHeight(3, maximum) == maximum, "over-range level not capped");
+    Require(VisualizerBarGeometry.ExpandedBarFloor == 8, "floor must stay 8 px");
+});
+
+Check("Expanded geometry: every view-model writer of ExpandedHeight uses the shared geometry", () =>
+{
+    foreach (var file in new[] { "src/CadenceStudio.App/ViewModels/MainWindowViewModel.Visualizer.cs",
+                                 "src/CadenceStudio.App/ViewModels/MainWindowViewModel.VisualizerPacing.cs" })
+    {
+        var source = File.ReadAllText(RepoFile(file));
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(source, @"ExpandedHeight = ([^;]+);"))
+        {
+            var rhs = m.Groups[1].Value.Trim();
+            Require(rhs.StartsWith("VisualizerBarGeometry.", StringComparison.Ordinal) || rhs == "VisualizerBarGeometry.ExpandedBarFloor",
+                $"{file}: ExpandedHeight = {rhs}");
+        }
+        Require(!source.Contains("_expandedVisualizerMaxBarHeight - 8", StringComparison.Ordinal), $"{file}: ad-hoc expanded range");
+    }
+});
+
 Console.WriteLine($"Checks: {checks}  Failures: {failures}");
 return failures == 0 ? 0 : 1;
 

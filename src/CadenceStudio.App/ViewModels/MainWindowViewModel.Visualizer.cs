@@ -18,7 +18,7 @@ public sealed partial class MainWindowViewModel
     private int _visualizerBarCount;
     private bool _visualizerReceivingAudio;
     private double _compactVisualizerMaxBarHeight = 126;
-    private double _expandedVisualizerMaxBarHeight = 122;
+    private double _expandedVisualizerMaxBarHeight = VisualizerBarGeometry.ExpandedBarCeiling;
     private string _nowPlayingVisualizerMode = "MirroredWaveform";
 
     public ObservableCollection<VisualizerBarViewModel> VisualizerBars { get; } = [];
@@ -905,10 +905,10 @@ public sealed partial class MainWindowViewModel
 
     internal void SetExpandedVisualizerHeight(double availableHeight)
     {
-        _expandedVisualizerMaxBarHeight = Math.Clamp(availableHeight, 72, 240);
+        _expandedVisualizerMaxBarHeight = VisualizerBarGeometry.ExpandedMaximum(availableHeight);
         foreach (var bar in VisualizerBars)
         {
-            bar.ExpandedHeight = 8 + (bar.Level * Math.Max(0, _expandedVisualizerMaxBarHeight - 8));
+            bar.ExpandedHeight = VisualizerBarGeometry.ExpandedHeight(bar.Level, _expandedVisualizerMaxBarHeight);
         }
     }
 
@@ -922,7 +922,7 @@ public sealed partial class MainWindowViewModel
         {
             bar.Level = 0;
             bar.Height = 6;
-            bar.ExpandedHeight = 8;
+            bar.ExpandedHeight = VisualizerBarGeometry.ExpandedBarFloor;
         }
     }
 
