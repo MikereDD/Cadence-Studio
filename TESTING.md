@@ -1,3 +1,34 @@
+# v1.8.0 development — visualizer qualification
+
+Run the executable console suites (not `dotnet test`). Include both
+`tests/CadenceStudio.VisualizerMotion.Tests` and
+`tests/CadenceStudio.VisualizerAutoOpen.Tests`; the solution and older runners do
+not enumerate every console suite automatically. Also run the two Amazon bridge
+`.test.cjs` files and:
+
+```text
+python -m unittest discover -s tests/VisualizerFocus -v
+```
+
+`Audio.Tests` now includes controlled, peak-bounded dense-comb, white-noise and
+pink-noise display-range checks. It uses in-memory synthetic samples only, covers
+44.1/48 kHz and all supported bar counts, and exercises the real spectrum
+publication throttle. Do not pass personal media or `--device` for this offline
+qualification.
+
+Before GUI work, reconcile production/disposable process identity and the watcher.
+Never target production windows or session/playlist data. A foreground trace must
+bind executable/source hashes and verified disposable identity, record continuous
+foreground changes plus input markers, and prove an actual action and window show.
+The classifier `scripts/qualify_visualizer_focus.py trace.json` returns 0 for PASS,
+1 for FAIL and 2 for INCONCLUSIVE. Concurrent input, missing observer/provenance,
+Cadence already foreground, or unavailable desktop cannot qualify external-focus
+preservation. Three clean spot samples are not continuous evidence. Replay tests
+validate the classifier, not live focus behavior; the collector and its positive
+control must be validated separately.
+
+See `docs/development/v1.8.0-qualification.md` for current limits.
+
 # M3 — Root persistence and hierarchy recovery (unreleased)
 
 Run the console regression suites, not `dotnet test`:

@@ -2,6 +2,20 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## Unreleased — v1.8.0 development
+
+- Size local EQ automatic headroom from the combined ten-filter response.
+- Add opt-in Amazon Music process-loopback visualization and retain the corrected FFT amplitude scale.
+- Pace visualizer bar rendering at the selected 30/60/120 FPS limit, with time-based motion and settled-handler detachment.
+- Consolidate spectrum effects per visualizer layer.
+- Implement playback-triggered visualizer auto-open and manual-close suppression. External-focus qualification remains incomplete; do not treat the implementation's non-activation intent as a verified guarantee.
+- Reserve display headroom for dense spectra at maximum sensitivity, and remove the upper display-ceiling clamp that changed equivalent passages at different levels. Audio samples, FFT normalization and spectral tilt are unchanged.
+- Retire process-audio capture generations before replacement, reject queued callbacks from retired captures, and dispose sources outside the analyzer callback lock. Add deterministic fake-source lifecycle regressions.
+- Add controlled display-range regressions and a fail-closed continuous-focus trace classifier with replay tests.
+- Record isolated-instance and shutdown causes for diagnosis.
+
+See `docs/development/v1.8.0-qualification.md` for qualification boundaries and the remaining application-wide objectives. This is not a release or version-metadata change.
+
 ## v1.7.0 — Settings 2.0 and Amazon Music notifications
 
 - Replaced the legacy settings interface with Settings 2.0 (Appearance, Audio, Notifications, Visualizers, Window & System, Tools, About, Updates).
