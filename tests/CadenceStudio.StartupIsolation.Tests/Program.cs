@@ -96,6 +96,23 @@ try
         Require(WindowsStartupService.IsEnabled && RegistryKey.AccessCalls > 0 && RegistryKey.Sets == 0 && RegistryKey.Deletes == 0,
             "IsEnabled read semantics changed");
     });
+    Check("Every shutdown trigger has a distinct log description", () =>
+    {
+        var triggers = Enum.GetValues<ShutdownTrigger>();
+        Require(triggers.Length >= 6, "Expected tray, window, update install, update health, second instance and session end triggers");
+        var descriptions = triggers.Select(ShutdownTriggerText.Describe).ToList();
+        Require(descriptions.All(d => !string.IsNullOrWhiteSpace(d)), "Every trigger needs a description");
+        Require(descriptions.Distinct(StringComparer.OrdinalIgnoreCase).Count() == triggers.Length, "Descriptions must be distinguishable");
+    });
+    Check("Shutdown request and completion log lines name the trigger", () =>
+    {
+        Require(ShutdownTriggerText.RequestLogLine(ShutdownTrigger.TrayMenuExit) == "Shutdown requested: tray menu Exit.",
+            "Request line must name the tray trigger");
+        Require(ShutdownTriggerText.CompletionLogLine(ShutdownTrigger.UpdateInstall) == "Cadence Studio shutdown completed (update install).",
+            "Completion line must name the trigger");
+        Require(ShutdownTriggerText.CompletionLogLine(null) == "Cadence Studio shutdown completed (trigger not recorded).",
+            "An unrecorded trigger must be explicit, never blank");
+    });
 }
 finally { Environment.SetEnvironmentVariable(ProfileVariable, originalProfile); }
 Console.WriteLine($"Startup isolation checks: {checks}; failures: {failures}");

@@ -21,7 +21,7 @@ public static class UpdateInstallService
         start.ArgumentList.Add("--transaction");
         start.ArgumentList.Add(Path.Combine(transaction.StagingRoot, "transaction.json"));
         using var process = Process.Start(start) ?? throw new IOException("Updater handoff failed.");
-        if (System.Windows.Application.Current is App app) app.RequestExit();
+        if (System.Windows.Application.Current is App app) app.RequestExit(ShutdownTrigger.UpdateInstall);
     }
 
     private static string StageUpdater(UpdateTransaction transaction)

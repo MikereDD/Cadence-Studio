@@ -14,7 +14,7 @@ public partial class App
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
             {
                 _logger?.Error("Updater startup-health handoff was rejected: " + error);
-                RequestExit();
+                RequestExit(Services.ShutdownTrigger.UpdateHealthRejected);
             }));
             return;
         }

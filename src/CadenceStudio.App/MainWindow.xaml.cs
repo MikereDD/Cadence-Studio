@@ -117,7 +117,7 @@ public partial class MainWindow : Window
             // Explicit-shutdown mode keeps Cadence alive after its main window closes,
             // so route a real close through the application shutdown path.
             e.Cancel = true;
-            app.RequestExit();
+            app.RequestExit(CadenceStudio.App.Services.ShutdownTrigger.MainWindowClose);
             return;
         }
 

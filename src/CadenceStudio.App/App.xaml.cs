@@ -29,6 +29,7 @@ public partial class App : Application
     private const string ThemePersonalizeRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
     private IAppLogger? _logger;
+    private ShutdownTrigger? _shutdownTrigger;
     private MainWindowViewModel? _mainViewModel;
     private Mutex? _singleInstanceMutex;
     private bool _ownsSingleInstanceMutex;
@@ -73,12 +74,14 @@ public partial class App : Application
         if (!createdNew)
         {
             SignalExistingInstance();
+            _shutdownTrigger = ShutdownTrigger.SecondInstance;
             Shutdown();
             return;
         }
 
         var paths = new AppPaths(isolatedProfile);
         _logger = new FileAppLogger(paths);
+        SessionEnding += OnWindowsSessionEnding;
         var staleTemporaryFilesRemoved = paths.CleanupStaleTemporaryFiles();
         if (staleTemporaryFilesRemoved > 0)
         {
@@ -139,7 +142,7 @@ public partial class App : Application
         });
     }
 
-    public void RequestExit()
+    public void RequestExit(ShutdownTrigger trigger)
     {
         if (_isExiting)
         {
@@ -147,7 +150,16 @@ public partial class App : Application
         }
 
         _isExiting = true;
+        _shutdownTrigger = trigger;
+        _logger?.Info(ShutdownTriggerText.RequestLogLine(trigger));
         Dispatcher.BeginInvoke(new Action(Shutdown));
+    }
+
+    private void OnWindowsSessionEnding(object sender, SessionEndingCancelEventArgs e)
+    {
+        // WPF shuts the application down after this event unless cancelled.
+        _shutdownTrigger ??= ShutdownTrigger.WindowsSessionEnding;
+        _logger?.Info(ShutdownTriggerText.RequestLogLine(ShutdownTrigger.WindowsSessionEnding));
     }
 
     private void InitializeTrayIcon()
@@ -198,7 +210,7 @@ public partial class App : Application
 
         _trayMenu.Items.Add(new Forms.ToolStripSeparator());
 
-        var exitItem = _trayMenu.Items.Add("Exit Cadence Studio", null, (_, _) => RequestExit());
+        var exitItem = _trayMenu.Items.Add("Exit Cadence Studio", null, (_, _) => RequestExit(ShutdownTrigger.TrayMenuExit));
 
         foreach (var item in new[] { openItem, previousItem, playPauseItem, nextItem, exitItem })
         {
@@ -431,7 +443,7 @@ public partial class App : Application
             _trayDrawingIcon = null;
 
             _mainViewModel?.Shutdown();
-            _logger?.Info("Cadence Studio shutdown completed.");
+            _logger?.Info(ShutdownTriggerText.CompletionLogLine(_shutdownTrigger));
         }
         catch (Exception exception)
         {

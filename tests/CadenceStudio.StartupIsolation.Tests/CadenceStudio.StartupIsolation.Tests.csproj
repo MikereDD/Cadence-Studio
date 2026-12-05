@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/CadenceStudio.App/Services/WindowsStartupService.cs" Link="SourceUnderTest/WindowsStartupService.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/ShutdownTrigger.cs" Link="SourceUnderTest/ShutdownTrigger.cs" />
   </ItemGroup>
 </Project>
