@@ -157,7 +157,9 @@ internal sealed class SpectrumSampleProvider : ISampleProvider
                 // while leaving centered bass intact—the exact "first six bars only"
                 // failure this provider is designed to avoid.
                 var magnitude = Math.Sqrt(channelPower / _fftBuffers.Length);
-                magnitude *= 2d / (FftLength * HammingCoherentGain);
+                // NAudio's forward FFT is already scaled by 1/N, so only the single-sided
+                // factor and the window's coherent gain remain to recover the amplitude.
+                magnitude *= 2d / HammingCoherentGain;
 
                 sumSquares += magnitude * magnitude;
                 binCount++;

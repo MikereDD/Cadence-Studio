@@ -161,6 +161,56 @@ Check("E2: measured response equals cascade plus effective preamp at 44.1 and 48
         catch (Exception ex) { throw new Exception($"{name} fs={fs} {hz} Hz: {ex.Message}"); }
     }
 });
+// Spectrum calibration: NAudio's forward FFT is already 1/N-scaled. Quiet but clearly audible
+// material must stay visible, and the adaptive range must follow the programme level.
+float[] CalibrationSine(double hz, double dbfs, int frames, int phaseFrame)
+{
+    var a = Math.Pow(10, dbfs / 20); var b = new float[frames * 2];
+    for (var i = 0; i < frames; i++) b[2 * i] = b[2 * i + 1] = (float)(a * Math.Sin(2 * Math.PI * hz * (phaseFrame + i) / 48000));
+    return b;
+}
+float[] PinkNoise(double dbfsRms, int frames, int seed)
+{
+    var rng = new Random(seed); var rows = new double[12]; var b = new float[frames * 2]; double sum = 0;
+    for (var i = 0; i < frames; i++)
+    {
+        for (var r = 0; r < 12; r++) if (((i >> r) & 1) == 1 || i == 0) rows[r] = rng.NextDouble() * 2 - 1;
+        var v = rows.Sum() / 12; b[2 * i] = b[2 * i + 1] = (float)v; sum += v * v;
+    }
+    var k = Math.Pow(10, dbfsRms / 20) / Math.Sqrt(sum / frames);
+    for (var i = 0; i < b.Length; i++) b[i] = (float)(b[i] * k);
+    return b;
+}
+float[] SpectrumOf(Func<int, float[]> chunk)
+{
+    // Ten 100 ms chunks read with real-time spacing so the provider's 30 ms publish throttle releases frames.
+    var data = new List<float>();
+    for (var i = 0; i < 10; i++) data.AddRange(chunk(i));
+    var spectrum = new SpectrumSampleProvider(new Samples(data.ToArray()), new VisualizerSettings());
+    VisualizerFrame? last = null;
+    spectrum.FrameReady += (_, frame) => last = frame;
+    var buffer = new float[9600];
+    while (spectrum.Read(buffer, 0, buffer.Length) > 0) Thread.Sleep(35);
+    return last?.Bands.ToArray() ?? [];
+}
+Check("Spectrum calibration: a -36.5 dBFS tone is clearly visible", () => {
+    var bands = SpectrumOf(i => CalibrationSine(1000, -36.5, 4800, i * 4800));
+    if (bands.Max() < 0.5f) throw new Exception($"max band {bands.Max():F3}");
+});
+Check("Spectrum calibration: -40 dB RMS broadband music-like signal lights most bands", () => {
+    var bands = SpectrumOf(i => PinkNoise(-40, 4800, i));
+    var lit = bands.Count(b => b > 0.05f);
+    if (lit < bands.Length / 2) throw new Exception($"{lit}/{bands.Length} bands lit");
+});
+Check("Spectrum calibration: display follows programme level (-20 vs -40 dB RMS)", () => {
+    var loud = SpectrumOf(i => PinkNoise(-20, 4800, i)).Average();
+    var quiet = SpectrumOf(i => PinkNoise(-40, 4800, i)).Average();
+    if (quiet < 0.1f || Math.Abs(loud - quiet) > 0.15f) throw new Exception($"loud mean {loud:F3}, quiet mean {quiet:F3}");
+});
+Check("Spectrum calibration: digital silence stays at zero", () => {
+    var bands = SpectrumOf(_ => new float[9600]);
+    if (bands.Max() != 0f) throw new Exception($"max band {bands.Max()}");
+});
 if (args.Length > 0)
 {
     Check("Supplied MP3: bypass and flat EQ at 100% preserve decoded samples", () => {
