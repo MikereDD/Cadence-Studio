@@ -720,6 +720,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _playbackService.PlaybackEnded -= OnPlaybackEnded;
         _playbackService.VisualizerFrameReady -= OnVisualizerFrameReady;
         DisposeAmazonVisualizer();
+        UnhookVisualizerRendering();
         DisposeEnrichment();
         DisposeQueueArtwork();
         _playbackService.Dispose();

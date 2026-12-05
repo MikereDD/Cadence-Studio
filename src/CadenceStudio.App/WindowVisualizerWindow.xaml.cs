@@ -215,11 +215,16 @@ public partial class WindowVisualizerWindow : Window
                     AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
                     EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
                 };
+                Timeline.SetDesiredFrameRate(pulse, AmbientFrameRate);
                 scale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
                 scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
             }
             if (group.Children[1] is RotateTransform rotate)
-                rotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(22)) { RepeatBehavior = RepeatBehavior.Forever });
+            {
+                var spin = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(22)) { RepeatBehavior = RepeatBehavior.Forever };
+                Timeline.SetDesiredFrameRate(spin, AmbientFrameRate);
+                rotate.BeginAnimation(RotateTransform.AngleProperty, spin);
+            }
         }
 
         AnimateOpacity(CoreGlow, 0.58, 1.0, 1.15);
@@ -241,33 +246,40 @@ public partial class WindowVisualizerWindow : Window
                 AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
             };
+            Timeline.SetDesiredFrameRate(tunnel, AmbientFrameRate);
             infiniteScale.BeginAnimation(ScaleTransform.ScaleXProperty, tunnel);
             infiniteScale.BeginAnimation(ScaleTransform.ScaleYProperty, tunnel);
         }
     }
 
-    private static void AnimateRotation(RotateTransform rotate, double seconds, bool reverse)
+    // Ambient (clock-driven) animations follow the visualizer frame-rate limit.
+    private int AmbientFrameRate => _viewModel.VisualizerFrameRateLimit;
+
+    private void AnimateRotation(RotateTransform rotate, double seconds, bool reverse)
     {
         var animation = new DoubleAnimation(reverse ? 360 : 0, reverse ? 0 : 360, TimeSpan.FromSeconds(seconds))
         {
             RepeatBehavior = RepeatBehavior.Forever
         };
+        Timeline.SetDesiredFrameRate(animation, AmbientFrameRate);
         rotate.BeginAnimation(RotateTransform.AngleProperty, animation);
     }
 
-    private static void AnimateRotation(FrameworkElement element, double seconds, bool reverse)
+    private void AnimateRotation(FrameworkElement element, double seconds, bool reverse)
     {
         if (element.RenderTransform is not RotateTransform rotate) return;
         AnimateRotation(rotate, seconds, reverse);
     }
 
-    private static void AnimateOpacity(UIElement element, double from, double to, double seconds)
+    private void AnimateOpacity(UIElement element, double from, double to, double seconds)
     {
-        element.BeginAnimation(OpacityProperty, new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds))
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds))
         {
             AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-        });
+        };
+        Timeline.SetDesiredFrameRate(animation, AmbientFrameRate);
+        element.BeginAnimation(OpacityProperty, animation);
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -284,6 +296,13 @@ public partial class WindowVisualizerWindow : Window
         else if (e.PropertyName == nameof(MainWindowViewModel.ReduceMotion))
         {
             ApplyReducedMotionState();
+        }
+        else if (e.PropertyName == nameof(MainWindowViewModel.VisualizerFrameRateLimit) &&
+                 _animationsStarted && !_viewModel.ReduceMotion)
+        {
+            // Live frame-rate change: restart the ambient animations with the new limit.
+            _animationsStarted = false;
+            StartAmbientAnimations();
         }
     }
 

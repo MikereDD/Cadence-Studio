@@ -1,0 +1,183 @@
+using CadenceStudio.App.Services;
+
+// AV2.1: the visualizer frame-rate limit (30/60/120 FPS) must govern how often bar motion is
+// rendered, independently of how often spectrum frames arrive, and never exceed the display.
+
+var failures = 0;
+var checks = 0;
+
+void Check(string name, Action test)
+{
+    checks++;
+    try
+    {
+        test();
+        Console.WriteLine($"PASS {name}");
+    }
+    catch (Exception exception)
+    {
+        failures++;
+        Console.WriteLine($"FAIL {name}: {exception.Message}");
+    }
+}
+
+static void Require(bool condition, string message)
+{
+    if (!condition)
+        throw new InvalidOperationException(message);
+}
+
+// Simulates display (composition) ticks at a refresh rate with +/-jitterMs, for `seconds`.
+static int RenderedFrames(VisualizerFramePacer pacer, double refreshHz, double seconds, double jitterMs = 0.4, int seed = 7)
+{
+    var random = new Random(seed);
+    var period = 1000.0 / refreshHz;
+    var frames = 0;
+    for (var tick = 1; tick * period <= seconds * 1000.0; tick++)
+    {
+        var ms = tick * period + (random.NextDouble() * 2 - 1) * jitterMs;
+        if (pacer.ShouldRender(TimeSpan.FromMilliseconds(ms)))
+            frames++;
+    }
+    return frames;
+}
+
+foreach (var refresh in new[] { 60.0, 119.0, 144.0, 240.0 })
+foreach (var limit in new[] { 30, 60, 120 })
+{
+    var expected = Math.Min(limit, refresh);
+    Check($"Pacer renders min(limit, display) FPS: limit {limit} on {refresh} Hz", () =>
+    {
+        var fps = RenderedFrames(new VisualizerFramePacer(limit), refresh, 10) / 10.0;
+        Require(Math.Abs(fps - expected) <= expected * 0.03 + 0.5, $"rendered {fps:F1} FPS, expected {expected:F1}");
+    });
+}
+
+Check("Pacer: 30 FPS on 60 Hz renders every second tick, evenly", () =>
+{
+    var pacer = new VisualizerFramePacer(30);
+    var pattern = new List<bool>();
+    for (var tick = 1; tick <= 12; tick++)
+        pattern.Add(pacer.ShouldRender(TimeSpan.FromMilliseconds(tick * 1000.0 / 60)));
+    for (var i = 2; i < pattern.Count; i++)
+        Require(pattern[i] == pattern[i - 2] && pattern[i] != pattern[i - 1], string.Join(",", pattern));
+});
+
+Check("Pacer: invalid limits fall back to 60 FPS", () =>
+{
+    foreach (var bad in new[] { 0, -1, 45, 1000 })
+        Require(new VisualizerFramePacer(bad).FrameRateLimit == 60, $"limit {bad}");
+});
+
+Check("Pacer: live limit change takes effect immediately", () =>
+{
+    var pacer = new VisualizerFramePacer(120);
+    var first = RenderedFrames(pacer, 240, 5);
+    pacer.SetLimit(30);
+    var random = new Random(3);
+    var frames = 0;
+    for (var tick = 1; tick <= 240 * 5; tick++)
+        if (pacer.ShouldRender(TimeSpan.FromMilliseconds(5000 + tick * 1000.0 / 240 + random.NextDouble() * 0.4)))
+            frames++;
+    Require(Math.Abs(first / 5.0 - 120) <= 4, $"before change {first / 5.0:F1}");
+    Require(Math.Abs(frames / 5.0 - 30) <= 1.5, $"after change {frames / 5.0:F1}");
+});
+
+Check("Pacer: a stalled UI thread resumes without a catch-up burst", () =>
+{
+    var pacer = new VisualizerFramePacer(60);
+    for (var tick = 1; tick <= 60; tick++)
+        pacer.ShouldRender(TimeSpan.FromMilliseconds(tick * 1000.0 / 60));
+    // 500 ms stall, then normal ticks: only one frame per tick, never several back-to-back owed frames.
+    var burst = 0;
+    for (var tick = 1; tick <= 10; tick++)
+        if (pacer.ShouldRender(TimeSpan.FromMilliseconds(1500 + tick * 1000.0 / 60)))
+            burst++;
+    Require(burst <= 10, $"{burst}");
+    Require(!pacer.ShouldRender(TimeSpan.FromMilliseconds(1500 + 10 * 1000.0 / 60 + 1)), "rendered twice within one interval");
+});
+
+Check("Pacer: repeated callbacks for the same composition time render once", () =>
+{
+    var pacer = new VisualizerFramePacer(60);
+    var t = TimeSpan.FromMilliseconds(500);
+    Require(pacer.ShouldRender(t), "first");
+    Require(!pacer.ShouldRender(t), "duplicate");
+});
+
+// Bar motion is time-based so its speed does not depend on the frame-rate limit.
+const double reference = VisualizerBarMotion.ReferenceFrameSeconds;
+
+Check("Motion: one reference frame reproduces the v1.7 per-frame attack (0.72)", () =>
+{
+    var level = VisualizerBarMotion.Step(0.2, 1.0, reference, 0.82);
+    Require(Math.Abs(level - (0.2 + 0.8 * 0.72)) < 1e-9, $"{level}");
+});
+
+Check("Motion: one reference frame reproduces the v1.7 per-frame decay", () =>
+{
+    var level = VisualizerBarMotion.Step(0.8, 0.0, reference, 0.82);
+    Require(Math.Abs(level - 0.8 * 0.82) < 1e-9, $"{level}");
+});
+
+foreach (var steps in new[] { 2, 4, 5 })
+{
+    Check($"Motion: {steps} small steps equal one reference step (rise and fall)", () =>
+    {
+        double rise = 0.1, fall = 0.9;
+        for (var i = 0; i < steps; i++)
+        {
+            rise = VisualizerBarMotion.Step(rise, 0.9, reference / steps, 0.82);
+            fall = VisualizerBarMotion.Step(fall, 0.1, reference / steps, 0.82);
+        }
+        Require(Math.Abs(rise - VisualizerBarMotion.Step(0.1, 0.9, reference, 0.82)) < 1e-9, $"rise {rise}");
+        Require(Math.Abs(fall - VisualizerBarMotion.Step(0.9, 0.1, reference, 0.82)) < 1e-9, $"fall {fall}");
+    });
+}
+
+Check("Motion: falling bars never undershoot the target", () =>
+{
+    var level = 0.9;
+    for (var i = 0; i < 200; i++)
+    {
+        level = VisualizerBarMotion.Step(level, 0.4, 1.0 / 120, 0.5);
+        Require(level >= 0.4 - 1e-12, $"{level}");
+    }
+});
+
+Check("Motion: silence settles to exactly zero", () =>
+{
+    var level = 1.0;
+    for (var i = 0; i < 600; i++)
+        level = VisualizerBarMotion.Step(level, 0.0, 1.0 / 60, 0.82);
+    Require(level == 0.0, $"{level}");
+});
+
+Check("Motion: a long stall does not jump further than a bounded step", () =>
+{
+    var level = VisualizerBarMotion.Step(0.0, 1.0, 5.0, 0.82);
+    var bounded = VisualizerBarMotion.Step(0.0, 1.0, VisualizerBarMotion.MaxStepSeconds, 0.82);
+    Require(Math.Abs(level - bounded) < 1e-12, $"{level} vs {bounded}");
+});
+
+Check("Motion: settled only when every bar has reached its target", () =>
+{
+    Require(VisualizerBarMotion.IsSettled([0, 0.5], [0f, 0.5f]), "levels equal targets");
+    Require(!VisualizerBarMotion.IsSettled([0, 0.01], [0f, 0f]), "level above target");
+    Require(!VisualizerBarMotion.IsSettled([0, 0], [0f, 0.2f]), "target above level");
+});
+
+Check("Motion: a constant target is reached exactly (rendering can stop while paused)", () =>
+{
+    double rise = 0.1, fall = 0.9;
+    for (var i = 0; i < 240; i++)
+    {
+        rise = VisualizerBarMotion.Step(rise, 0.6, 1.0 / 60, 0.82);
+        fall = VisualizerBarMotion.Step(fall, 0.3, 1.0 / 60, 0.82);
+    }
+    Require(rise == (double)0.6f || rise == 0.6, $"rise {rise}");
+    Require(fall == 0.3, $"fall {fall}");
+});
+
+Console.WriteLine($"Checks: {checks}  Failures: {failures}");
+return failures == 0 ? 0 : 1;

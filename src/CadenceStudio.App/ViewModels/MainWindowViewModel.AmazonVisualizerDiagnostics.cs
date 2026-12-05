@@ -20,6 +20,7 @@ public sealed partial class MainWindowViewModel
     private long _diagRenderTicks;
     private long _diagFramesApplied;
     private long _diagLocalFramesApplied;
+    private long _diagPacedFrames;
     private TimeSpan _diagLastCpu;
     private long _diagLastWallTicks;
 
@@ -53,6 +54,14 @@ public sealed partial class MainWindowViewModel
         _diagFramesApplied++;
         _diagDispatchMs.Add((DateTimeOffset.UtcNow - frame.Timestamp).TotalMilliseconds);
         _diagPendingApplyTicks = Stopwatch.GetTimestamp();
+    }
+
+    private void RecordVisualizerFramePaced()
+    {
+        if (_audioDiagnosticsTimer is not null)
+        {
+            _diagPacedFrames++;
+        }
     }
 
     private void RecordLocalFrameApplied()
@@ -90,10 +99,11 @@ public sealed partial class MainWindowViewModel
                 $"state={_amazonAudioAnalyzer!.State} packets={pipeline.Packets} silentPackets={pipeline.SilentPackets} samples={pipeline.Samples} rawPeak={Db(pipeline.RawPeak):F1}dBFS rawRms={Db(pipeline.RawRms):F1}dBFS sessionVolume={(pipeline.SessionVolume is { } v ? v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) : "n/a")} gain={pipeline.Gain:F2} scaledPeak={Db(pipeline.ScaledPeak):F1}dBFS scaledRms={Db(pipeline.ScaledRms):F1}dBFS spectrumFrames={pipeline.FramesPublished} maxBand={pipeline.MaxBand:F3} meanFrameMax={pipeline.MeanBand:F3}");
 
         _logger.Info(FormattableString.Invariant(
-            $"AmazonVisualizerDiag {pipelineText} uiFrames={_diagFramesApplied} uiFps={_diagFramesApplied / seconds:F1} localUiFrames={_diagLocalFramesApplied} renderTicksPerSec={_diagRenderTicks / seconds:F1} frameToUiMs[{Stats(_diagDispatchMs)}] uiToCompositionMs[{Stats(_diagCompositionMs)}] cpu={cpuPercent:F2}%ofMachine privateMB={process.PrivateMemorySize64 / 1048576.0:F1} managedMB={GC.GetTotalMemory(false) / 1048576.0:F1} handles={process.HandleCount} threads={process.Threads.Count}"));
+            $"AmazonVisualizerDiag {pipelineText} uiFrames={_diagFramesApplied} uiFps={_diagFramesApplied / seconds:F1} localUiFrames={_diagLocalFramesApplied} pacedFps={_diagPacedFrames / seconds:F1} fpsLimit={Experience.FrameRateLimit} renderTicksPerSec={_diagRenderTicks / seconds:F1} frameToUiMs[{Stats(_diagDispatchMs)}] uiToCompositionMs[{Stats(_diagCompositionMs)}] cpu={cpuPercent:F2}%ofMachine privateMB={process.PrivateMemorySize64 / 1048576.0:F1} managedMB={GC.GetTotalMemory(false) / 1048576.0:F1} handles={process.HandleCount} threads={process.Threads.Count}"));
 
         _diagFramesApplied = 0;
         _diagLocalFramesApplied = 0;
+        _diagPacedFrames = 0;
         _diagRenderTicks = 0;
         _diagDispatchMs.Clear();
         _diagCompositionMs.Clear();

@@ -788,6 +788,7 @@ public sealed partial class MainWindowViewModel
             if (int.TryParse(value?.ToString(), out var fps) && fps is 30 or 60 or 120)
             {
                 Experience.FrameRateLimit = fps;
+                ApplyVisualizerFrameRateLimit(fps);
                 OnPropertyChanged(nameof(IsWindowFrameRate30));
                 OnPropertyChanged(nameof(IsWindowFrameRate60));
                 OnPropertyChanged(nameof(IsWindowFrameRate120));
@@ -865,18 +866,8 @@ public sealed partial class MainWindowViewModel
             OnPropertyChanged(nameof(VisualizerActivityText));
         }
 
-        for (var index = 0; index < VisualizerBars.Count; index++)
-        {
-            var bar = VisualizerBars[index];
-            var target = Math.Clamp(frame.Bands[index], 0f, 1f);
-            var nextLevel = target >= bar.Level
-                ? bar.Level + ((target - bar.Level) * 0.72)
-                : bar.Level * VisualizerDecay;
-
-            bar.Level = nextLevel;
-            bar.Height = 6 + (nextLevel * Math.Max(0, _compactVisualizerMaxBarHeight - 6));
-            bar.ExpandedHeight = 8 + (nextLevel * Math.Max(0, _expandedVisualizerMaxBarHeight - 8));
-        }
+        // The frame only sets targets; the paced render step animates the bars toward them.
+        SetVisualizerTargets(frame.Bands);
 
         if (fromAmazon)
         {
@@ -924,6 +915,7 @@ public sealed partial class MainWindowViewModel
     {
         _visualizerReceivingAudio = false;
         OnPropertyChanged(nameof(VisualizerActivityText));
+        Array.Clear(_barTargets);
 
         foreach (var bar in VisualizerBars)
         {
@@ -944,6 +936,8 @@ public sealed partial class MainWindowViewModel
                 ExpandedFill = CreateExpandedStageBrush(index, Math.Max(1, VisualizerBarCount))
             });
         }
+
+        _barTargets = new float[VisualizerBars.Count];
     }
 
     private void RefreshVisualizerBrushes()
