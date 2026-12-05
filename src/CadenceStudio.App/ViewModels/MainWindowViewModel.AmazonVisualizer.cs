@@ -46,6 +46,7 @@ public sealed partial class MainWindowViewModel
         _amazonBrowserProcessId = browserProcessId;
         _amazonAudible = audible;
         ReevaluateAmazonVisualizer();
+        ReevaluateWindowVisualizerAutoOpen();
     }
 
     private bool IsAmazonVisualizerRunning =>

@@ -425,6 +425,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _amazonOwnsMediaKeys = amazon;
         OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
         ReevaluateAmazonVisualizer();
+        ReevaluateWindowVisualizerAutoOpen();
     }
 
     public string SectionSubtitle
@@ -1712,6 +1713,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ResetVisualizerBars();
         }
 
+        ObserveLocalPlaybackForAutoOpen(snapshot.State);
         _lastObservedPlaybackState = snapshot.State;
     }
 

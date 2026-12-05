@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private byte[]? _lastArtworkBytes;
     private string _lastArtworkFingerprint = "fallback";
     private WindowVisualizerWindow? _windowVisualizer;
+    private bool _replacingWindowVisualizer;
     private NowPlayingPopupWindow? _nowPlayingPopup;
     private string _lastPopupTrackTitle = string.Empty;
     private readonly ObservableCollection<GlobalSearchResult> _globalSearchResults = [];
@@ -76,6 +77,7 @@ public partial class MainWindow : Window
         AmazonMusicWorkspace.NowPlayingObserved += OnAmazonNowPlayingObserved;
         AmazonMusicWorkspace.BrowserUnavailable += OnAmazonBrowserUnavailable;
         _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
+        _viewModel.WindowVisualizerAutoOpenRequested += OnWindowVisualizerAutoOpenRequested;
         RestoreWindowPlacement();
 
         Loaded += (_, _) =>
@@ -171,6 +173,7 @@ public partial class MainWindow : Window
         _amazonPauseCoordinationClosed = true;
         ++_amazonPauseEpoch;
         _viewModel.PlaylistDestinationRequested -= ViewModel_PlaylistDestinationRequested;
+        _viewModel.WindowVisualizerAutoOpenRequested -= OnWindowVisualizerAutoOpenRequested;
         UnregisterMediaHotKeys();
         _windowSource?.RemoveHook(WindowProcedure);
         _windowSource = null;
@@ -198,7 +201,18 @@ public partial class MainWindow : Window
         {
             _viewModel.SetWindowVisualizerModeCommand.Execute(mode.ToString());
             if (_windowVisualizer is { IsLoaded: true })
-                _windowVisualizer.Close();
+            {
+                // Re-presenting in another mode is not a dismissal of the visualizer.
+                _replacingWindowVisualizer = true;
+                try
+                {
+                    _windowVisualizer.Close();
+                }
+                finally
+                {
+                    _replacingWindowVisualizer = false;
+                }
+            }
         }
 
         if (_windowVisualizer is { IsLoaded: true })
@@ -212,14 +226,31 @@ public partial class MainWindow : Window
             return;
         }
 
-        _windowVisualizer = new WindowVisualizerWindow(_viewModel);
-        _windowVisualizer.Closed += (_, _) =>
+        ShowWindowVisualizer(activate: true);
+    }
+
+    private void ShowWindowVisualizer(bool activate)
+    {
+        var window = new WindowVisualizerWindow(_viewModel) { ShowActivated = activate };
+        window.Closed += (_, _) =>
         {
-            _windowVisualizer = null;
+            if (ReferenceEquals(_windowVisualizer, window))
+                _windowVisualizer = null;
             UpdateWindowVisualizerLaunchState(false);
+            _viewModel.NotifyWindowVisualizerClosed(closedByUser: !_replacingWindowVisualizer);
         };
-        _windowVisualizer.Show();
+        _windowVisualizer = window;
+        window.Show();
         UpdateWindowVisualizerLaunchState(true);
+        _viewModel.NotifyWindowVisualizerOpened();
+    }
+
+    /// <summary>Auto-open on playback: never duplicates an open window and never takes focus.</summary>
+    private void OnWindowVisualizerAutoOpenRequested(object? sender, EventArgs e)
+    {
+        if (_windowVisualizer is { IsLoaded: true })
+            return;
+        ShowWindowVisualizer(activate: false);
     }
 
     private void WindowVisualizerMenu_Click(object sender, RoutedEventArgs e)

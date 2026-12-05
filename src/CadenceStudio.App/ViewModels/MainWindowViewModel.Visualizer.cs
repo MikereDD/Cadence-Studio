@@ -754,6 +754,7 @@ public sealed partial class MainWindowViewModel
         ToggleAutoOpenWindowVisualizerCommand = new RelayCommand(() =>
         {
             Experience.AutoOpenOnPlayback = !Experience.AutoOpenOnPlayback;
+            _windowVisualizerAutoOpen.AutoOpenSettingChanged();
             OnPropertyChanged(nameof(IsAutoOpenWindowVisualizerEnabled));
         });
         ToggleWindowPlaybackControlsCommand = new RelayCommand(() =>
