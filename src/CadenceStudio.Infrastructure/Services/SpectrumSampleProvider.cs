@@ -201,7 +201,10 @@ internal sealed class SpectrumSampleProvider : ISampleProvider
         var sortedLevels = compensatedDb.OrderBy(value => value).ToArray();
         var referenceIndex = Math.Clamp((int)Math.Round((sortedLevels.Length - 1) * 0.82d), 0, sortedLevels.Length - 1);
         var referenceDb = sortedLevels[referenceIndex];
-        var ceilingDb = Math.Clamp(referenceDb + 6d, -38d, -10d);
+        // Reserve 6 dB for the supported 2x sensitivity boost plus 6 dB of display
+        // headroom. Do not cap the ceiling: that made louder copies of the same
+        // dense passage clip the display even though their audio was below full scale.
+        var ceilingDb = Math.Max(referenceDb + 12d, -38d);
         var floorDb = Math.Max(-96d, ceilingDb - 58d);
         var sensitivityDb = 20d * Math.Log10(Math.Max(0.01d, _settings.Sensitivity));
 

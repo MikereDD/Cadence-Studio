@@ -335,6 +335,7 @@ Check("Spectrum calibration: digital silence stays at zero", () => {
     var bands = SpectrumOf(_ => new float[9600]);
     if (bands.Max() != 0f) throw new Exception($"max band {bands.Max()}");
 });
+SpectrumDisplayRangeChecks.Run(Check);
 if (args.Length > 0)
 {
     Check("Supplied MP3: bypass and flat EQ at 100% preserve decoded samples", () => {
