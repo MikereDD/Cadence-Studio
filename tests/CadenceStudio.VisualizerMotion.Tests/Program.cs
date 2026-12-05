@@ -179,5 +179,50 @@ Check("Motion: a constant target is reached exactly (rendering can stop while pa
     Require(fall == 0.3, $"fall {fall}");
 });
 
+// Rendering cost: an effect on every bar element forces one offscreen pass per bar per frame (measured: the main
+// window reached the screen only ~12-13 times per second at any limit). Each spectrum layer must carry its effect
+// once, on the layer container, with unchanged parameters.
+var barTemplate = new System.Text.RegularExpressions.Regex(
+    "<DataTemplate DataType=\"\\{x:Type vm:VisualizerBarViewModel\\}\">.*?</DataTemplate>",
+    System.Text.RegularExpressions.RegexOptions.Singleline);
+
+foreach (var xamlFile in new[] { "src/CadenceStudio.App/MainWindow.xaml", "src/CadenceStudio.App/WindowVisualizerWindow.xaml" })
+{
+    Check($"Render cost: no per-bar effects in {Path.GetFileName(xamlFile)} bar templates", () =>
+    {
+        var xaml = File.ReadAllText(RepoFile(xamlFile));
+        var offenders = barTemplate.Matches(xaml).Count(m => m.Value.Contains(".Effect>", StringComparison.Ordinal));
+        Require(offenders == 0, $"{offenders} bar template(s) still apply an effect per bar");
+    });
+}
+
+Check("Render cost: the five spectrum layer effects are preserved on their layer containers", () =>
+{
+    var xaml = File.ReadAllText(RepoFile("src/CadenceStudio.App/MainWindow.xaml"));
+    var compact = System.Text.RegularExpressions.Regex.Replace(xaml, "\\s+", " ");
+    foreach (var effect in new[]
+             {
+                 "<ItemsControl.Effect><BlurEffect Radius=\"8\" /></ItemsControl.Effect>",
+                 "<ItemsControl.Effect><DropShadowEffect Color=\"#AA00FFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.72\" /></ItemsControl.Effect>",
+                 "<ItemsControl.Effect><BlurEffect Radius=\"4\" /></ItemsControl.Effect>",
+                 "<ItemsControl.Effect><DropShadowEffect Color=\"#AA00FFFF\" BlurRadius=\"11\" ShadowDepth=\"0\" Opacity=\"0.70\" /></ItemsControl.Effect>",
+                 "<ItemsControl.Effect><BlurEffect Radius=\"1.5\" /></ItemsControl.Effect>"
+             })
+    {
+        Require(compact.Contains(effect, StringComparison.Ordinal), $"missing layer effect {effect}");
+    }
+});
+
+Check("Render cost: main-bar centre ticks are kept, outside the glowing bar layer", () =>
+{
+    var xaml = File.ReadAllText(RepoFile("src/CadenceStudio.App/MainWindow.xaml"));
+    Require(xaml.Contains("x:Name=\"ExpandedVisualizerBarTicks\"", StringComparison.Ordinal), "tick layer missing");
+    var tick = "<Border Grid.RowSpan=\"2\" Height=\"2\" VerticalAlignment=\"Center\" Background=\"#CCFFFFFF\" CornerRadius=\"1\" Opacity=\"0.38\" />";
+    Require(xaml.Contains(tick, StringComparison.Ordinal), "tick element changed");
+});
+
 Console.WriteLine($"Checks: {checks}  Failures: {failures}");
 return failures == 0 ? 0 : 1;
+
+static string RepoFile(string relative, [System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+    Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", relative));
