@@ -113,6 +113,18 @@ try
         Require(ShutdownTriggerText.CompletionLogLine(null) == "Cadence Studio shutdown completed (trigger not recorded).",
             "An unrecorded trigger must be explicit, never blank");
     });
+    Check("Production window title and tray tooltip carry no test marker", () =>
+    {
+        foreach (var value in new string?[] { null, "", "   " })
+            Require(TestProfileMarker.Decorate("Cadence Studio", value) == "Cadence Studio", $"Unexpected marker for '{value}'");
+    });
+    Check("Isolated test profile is visibly marked in title and tray tooltip", () =>
+    {
+        var marked = TestProfileMarker.Decorate("Cadence Studio", Path.Combine(Path.GetTempPath(), "GeneratedProfile"));
+        Require(marked == "Cadence Studio [TEST PROFILE]", $"Got '{marked}'");
+        Require(marked.Length <= 63, "NotifyIcon tooltips are limited to 63 characters");
+        Require(TestProfileMarker.ProfileVariable == ProfileVariable, "Marker must follow the same profile variable as startup");
+    });
 }
 finally { Environment.SetEnvironmentVariable(ProfileVariable, originalProfile); }
 Console.WriteLine($"Startup isolation checks: {checks}; failures: {failures}");

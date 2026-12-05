@@ -2284,7 +2284,7 @@
                         <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" />
                         <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionStyle}" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="Cadence Studio" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ProductStatusLabel" Grid.Column="1" Text="Cadence Studio" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
         </Grid>

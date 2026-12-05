@@ -60,6 +60,8 @@ public partial class MainWindow : Window
     {
         _viewModel = viewModel;
         InitializeComponent();
+        Title = CadenceStudio.App.Services.TestProfileMarker.Decorate(Title);
+        ProductStatusLabel.Text = CadenceStudio.App.Services.TestProfileMarker.Decorate(ProductStatusLabel.Text);
         DataContext = viewModel;
         GlobalSearchResultsList.ItemsSource = _globalSearchResults;
         _lastArtworkBytes = _viewModel.NowPlayingArtwork;

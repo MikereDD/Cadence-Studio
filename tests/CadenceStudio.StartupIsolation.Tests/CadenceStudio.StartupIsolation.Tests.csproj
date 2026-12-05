@@ -9,5 +9,6 @@
   <ItemGroup>
     <Compile Include="../../src/CadenceStudio.App/Services/WindowsStartupService.cs" Link="SourceUnderTest/WindowsStartupService.cs" />
     <Compile Include="../../src/CadenceStudio.App/Services/ShutdownTrigger.cs" Link="SourceUnderTest/ShutdownTrigger.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/TestProfileMarker.cs" Link="SourceUnderTest/TestProfileMarker.cs" />
   </ItemGroup>
 </Project>

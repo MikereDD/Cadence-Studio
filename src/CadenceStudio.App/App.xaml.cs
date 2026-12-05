@@ -168,7 +168,7 @@ public partial class App : Application
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = _trayDrawingIcon,
-            Text = ProductInfo.Name,
+            Text = TestProfileMarker.Decorate(ProductInfo.Name),
             Visible = true
         };
 
