@@ -15,6 +15,7 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 - Add controlled display-range regressions and a fail-closed continuous-focus trace classifier with replay tests.
 - Record isolated-instance and shutdown causes for diagnosis.
 - Add visual design regression gates: effective theme/typography resource checks, contrast checks, live-switch rendering checks, and a per-site design lint ratchet with a categorised baseline. No product change.
+- Promote the Settings 2.0 styles and metrics to an application-wide design system (`CadenceDesignSystem.xaml`) under neutral names. The Settings keys remain as compatibility aliases, and the appearance is unchanged (pixel-identical gallery).
 
 See `docs/development/v1.8.0-qualification.md` for qualification boundaries and the remaining application-wide objectives. This is not a release or version-metadata change.
 

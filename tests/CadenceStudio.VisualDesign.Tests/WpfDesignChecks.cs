@@ -326,8 +326,138 @@ internal static class WpfDesignChecks
             Require(changed.Count == 0, "shadowed gradients rewritten: " + string.Join(", ", changed));
         });
 
+        DesignSystemChecks(check);
         ContrastChecks(check);
         LiveSwitchChecks(check);
+    }
+
+    // ---------- V1.1 shared design system ----------
+
+    // Settings 2.0 styles promoted under neutral application-wide names. Settings keys remain as compatibility aliases.
+    internal static readonly (string Neutral, string Settings, Type Target)[] DesignSystemStyles =
+    {
+        ("CadencePageTitleStyle", "SettingsPageTitleStyle", typeof(TextBlock)),
+        ("CadenceSectionTitleStyle", "SettingsSectionTitleStyle", typeof(TextBlock)),
+        ("CadenceLabelStyle", "SettingsLabelStyle", typeof(TextBlock)),
+        ("CadenceDescriptionStyle", "SettingsDescriptionStyle", typeof(TextBlock)),
+        ("CadenceCardStyle", "SettingsCardStyle", typeof(Border)),
+        ("CadenceDividerStyle", "SettingsDividerStyle", typeof(Border)),
+        ("CadenceNavigationStyle", "SettingsNavigationStyle", typeof(RadioButton)),
+        ("CadenceSwitchStyle", "SettingsSwitchStyle", typeof(ToggleButton)),
+        ("CadenceChoiceStyle", "SettingsChoiceStyle", typeof(RadioButton)),
+        ("CadenceButtonStyle", "SettingsActionButtonStyle", typeof(Button)),
+        ("CadenceVerticalSliderStyle", "SettingsEqualizerSliderStyle", typeof(Slider)),
+        ("CadenceSliderStyle", "SettingsHorizontalSliderStyle", typeof(Slider)),
+    };
+
+    // Theme-invariant metrics taken from the Settings 2.0 values (StaticResource is acceptable for these only).
+    internal static readonly (string Key, object Value)[] DesignTokens =
+    {
+        ("CadenceCardCornerRadius", new CornerRadius(12)), ("CadenceControlCornerRadius", new CornerRadius(8)),
+        ("CadenceChoiceCornerRadius", new CornerRadius(9)), ("CadenceCardPadding", new Thickness(18)),
+        ("CadenceCardMargin", new Thickness(0, 0, 0, 14)), ("CadenceDividerMargin", new Thickness(0, 14, 0, 14)),
+        ("CadenceButtonPadding", new Thickness(16, 10, 16, 10)), ("CadenceChoicePadding", new Thickness(14)),
+        ("CadenceDividerThickness", 1.0), ("CadenceControlMinHeight", 40.0), ("CadenceNavigationMinHeight", 46.0),
+        ("CadenceChoiceMinHeight", 72.0), ("CadenceDisabledOpacity", 0.45),
+    };
+
+    static void DesignSystemChecks(Action<string, Action> check)
+    {
+        var app = Application.Current;
+
+        check("Design system: theme-invariant tokens are global and equal the Settings 2.0 metrics", () =>
+        {
+            var errors = DesignTokens.Where(t => !Equals(app.TryFindResource(t.Key), t.Value))
+                                     .Select(t => $"{t.Key}={app.TryFindResource(t.Key) ?? "missing"} (expected {t.Value})").ToList();
+            Require(errors.Count == 0, string.Join("; ", errors));
+        });
+
+        check("Design system: neutral styles are global with the Settings 2.0 target types", () =>
+        {
+            var errors = new List<string>();
+            foreach (var (neutral, _, target) in DesignSystemStyles)
+                if (app.TryFindResource(neutral) is not Style s) errors.Add($"{neutral} missing");
+                else if (s.TargetType != target) errors.Add($"{neutral} targets {s.TargetType?.Name}");
+            Require(errors.Count == 0, string.Join("; ", errors));
+        });
+
+        check("Design system: Settings 2.0 keys are pure compatibility aliases of the neutral styles", () =>
+        {
+            var settings = SettingsDictionary();
+            var errors = new List<string>();
+            foreach (var (neutral, key, target) in DesignSystemStyles)
+            {
+                if (settings[key] is not Style alias) { errors.Add($"{key} missing"); continue; }
+                if (!ReferenceEquals(alias.BasedOn, app.TryFindResource(neutral))) errors.Add($"{key} is not BasedOn {neutral}");
+                if (alias.Setters.Count > 0 || alias.Triggers.Count > 0 || alias.Resources.Count > 0) errors.Add($"{key} adds its own setters/triggers");
+                if (alias.TargetType != target) errors.Add($"{key} targets {alias.TargetType?.Name}");
+            }
+            var extra = settings.Keys.OfType<string>().Except(DesignSystemStyles.Select(d => d.Settings)).ToList();
+            if (extra.Count > 0) errors.Add("unexpected SettingsControls keys: " + string.Join(", ", extra));
+            Require(errors.Count == 0, string.Join("; ", errors));
+        });
+
+        check("Design system: every neutral style renders pixel-identically to its Settings alias (6 themes × 3 sizes)", () =>
+        {
+            var settings = SettingsDictionary();
+            var root = new WrapPanel { Width = 1800 };
+            root.Resources.MergedDictionaries.Add(settings);
+            var window = new Window { Content = root, ShowActivated = false };
+            var errors = new List<string>();
+            var compared = 0;
+            try
+            {
+                var pairs = new List<(string Id, Border Neutral, Border Alias)>();
+                foreach (var (neutral, key, target) in DesignSystemStyles)
+                {
+                    var n = Samples(new StyleSample(neutral, (Style)app.FindResource(neutral), target)).ToList();
+                    var a = Samples(new StyleSample(key, (Style)settings[key], target)).ToList();
+                    for (var i = 0; i < n.Count; i++)
+                    {
+                        var hn = Host(n[i].Element); var ha = Host(a[i].Element);
+                        root.Children.Add(hn); root.Children.Add(ha);
+                        pairs.Add((n[i].Id, hn, ha));
+                    }
+                }
+                foreach (var theme in Themes)
+                    foreach (var scale in Scales)
+                    {
+                        ThemeManager.Apply(theme);
+                        TypographyManager.Apply(TypographyProfile.Cadence, scale);
+                        root.InvalidateMeasure();
+                        Layout(root);
+                        foreach (var (id, hn, ha) in pairs)
+                        {
+                            compared++;
+                            if (hn.ActualWidth != ha.ActualWidth || hn.ActualHeight != ha.ActualHeight || !Render(hn).SequenceEqual(Render(ha)))
+                                errors.Add($"{theme}/{scale} {id}");
+                        }
+                    }
+            }
+            finally { window.Content = null; window.Close(); Restore(); }
+            Console.WriteLine($"  neutral vs alias: {compared} renders compared");
+            Require(compared >= 12 * 18 && errors.Count == 0, $"{errors.Count} differ: " + string.Join(", ", errors.Take(10)));
+        });
+
+        check("Design system: neutral styles resolve only live theme brushes and typography tokens", () =>
+        {
+            // Every brush the style sets directly must be a DynamicResource to a managed key, so theme switching reaches it.
+            var managed = DesignLint.Run(SourceRoot()).ManagedKeys;
+            var errors = new List<string>();
+            foreach (var (neutral, _, _) in DesignSystemStyles)
+            {
+                var style = (Style)app.FindResource(neutral);
+                foreach (var setter in style.Setters.OfType<Setter>())
+                {
+                    var isBrushOrFont = typeof(Brush).IsAssignableFrom(setter.Property.PropertyType) || setter.Property.Name is "FontSize" or "FontFamily";
+                    if (!isBrushOrFont) continue;
+                    if (setter.Value is SolidColorBrush { Color.A: 0 }) continue; // Transparent carries no theme colour
+                    if (setter.Value is not DynamicResourceExtension d || d.ResourceKey is not string k || !managed.Contains(k))
+                        errors.Add($"{neutral}.{setter.Property.Name} = {setter.Value?.GetType().Name}");
+                }
+            }
+            Require(errors.Count == 0, string.Join("; ", errors));
+        });
     }
 
     // ---------- contrast ----------
@@ -506,6 +636,9 @@ internal static class WpfDesignChecks
         ["PlayerSliderStyle"] = "slider geometry, no text",
         ["SettingsHorizontalSliderStyle"] = "slider geometry, no text",
         ["SettingsEqualizerSliderStyle"] = "slider geometry, no text",
+        ["CadenceDividerStyle"] = "divider, no text (neutral name of SettingsDividerStyle)",
+        ["CadenceSliderStyle"] = "slider geometry, no text (neutral name of SettingsHorizontalSliderStyle)",
+        ["CadenceVerticalSliderStyle"] = "slider geometry, no text (neutral name of SettingsEqualizerSliderStyle)",
         ["CadenceMenuHeadingStyle"] = "KNOWN DEFECT V24: literal 12 pt setter",
         ["SecondaryDialogTitleStyle"] = "KNOWN DEFECT V24: literal 15 pt setter",
     };
