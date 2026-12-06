@@ -1,0 +1,2616 @@
+{
+  "description": "V1.4a design lint baseline. Each entry is one pre-existing source site (rule, file, normalised line) with its multiplicity. Any site not listed fails the gate; a listed site that disappears must be removed (ratchet). Thin font weights, StaticResource references to managed keys, local copies of managed keys and undocumented managed duplicates are zero-tolerance and can never be baselined.",
+  "categories": {
+    "visualizer-art": "Intentional artistic visualizer colours/geometry (AV2 cyan glow, zone tints, scene art). Preserved by owner direction; not application chrome.",
+    "artwork-presentation": "Album-art ambience scrims, hero overlays and their glow. Presentation over artwork, not themeable chrome.",
+    "depth-effect": "Theme-neutral depth: black drop shadows, near-transparent shadow hosts (#01000000) and translucent white bevel highlights.",
+    "icon-art": "Fixed multi-colour icon artwork gradients (CadenceIcons).",
+    "shadowed-style": "Literal inside a global style that is overridden by a later merged dictionary of the same key; never effective. Remove only with the duplicate after confirming purpose.",
+    "styling-debt": "Hardcoded application styling (chrome colour or font size). Candidate for shared tokens in V1.1/V1.2; do not restyle merely to shrink the count.",
+    "theme-swatch-debt": "Main-window theme menu swatches duplicate ThemeManager.GetPreviewColors; V1.1 candidate.",
+    "native-dialog-debt": "Native MessageBox for routine information/validation; themed dialog replacement is V1.3.",
+    "fatal-fallback": "Intentional native MessageBox for fatal startup/unhandled errors where themed UI may be unavailable.",
+    "intentional-override": "Documented CadenceUniversal v1.2 solid surface override of an earlier gradient; recoloured by ThemeManager.",
+    "duplicate-debt": "Duplicate global key where the later definition wins; earlier copy is shadowed. Purpose must be reviewed before removal (V1.1)."
+  },
+  "entries": [
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "AccentPillButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "CaptionStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "CardStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "ChipToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "CompactListBoxItemStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "DarkListBoxItemStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "DarkTreeViewItemStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "DarkTreeViewStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "FocusModeButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "HeroMetadataChipStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "HeroPlayButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "HeroTransportButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "InfoTabToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "NavToggleButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PillButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PlayButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PlayerSliderStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumAccentButtonBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumAccentButtonHoverBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumButtonBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumButtonHoverBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumButtonPressedBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumCardBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumCardHoverBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumDialogChromeStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumHeroPanelStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumMenuBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumSectionHeaderStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PremiumSelectionBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "PrimaryPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "SearchBoxStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "SecondaryHeroCardStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "SecondaryWorkspaceCardStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "StatusPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TechnicalTextStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TextScaleToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "ThemeCardToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TransportButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TransportModeButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TransportModeToggleStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TreeActionButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "TypographyCardToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "UtilityPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "count": 1,
+      "category": "duplicate-debt"
+    },
+    {
+      "rule": "duplicate-key",
+      "file": "(global dictionaries)",
+      "identity": "WindowDepthBrush | src/CadenceStudio.App/Themes/Colors.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "count": 1,
+      "category": "intentional-override"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml",
+      "identity": "<TextBlock Text=\"⌄\" FontFamily=\"Segoe UI Symbol\" FontSize=\"15\" FontWeight=\"Bold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml",
+      "identity": "<TextBlock Text=\"Album Metadata Workshop\" FontSize=\"14\" FontWeight=\"Bold\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml",
+      "identity": "<Border Background=\"{DynamicResource AccentSoftBrush}\" BorderBrush=\"{DynamicResource BorderBrush}\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"8,3\" Margin=\"12,0,0,0\"><TextBlock Text=\"SAFE BATCH REVIEW\" FontSize=\"9\" FontWeight=\"Bold\"/></Border>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml",
+      "identity": "<TextBlock x:Name=\"AlbumFolderText\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontSize=\"20\" FontWeight=\"Bold\" TextTrimming=\"CharacterEllipsis\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"CADENCE STUDIO\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontWeight=\"Bold\" FontSize=\"16\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "Tag=\"{StaticResource CadenceSettingsIconGeometry}\" Height=\"18\" FontSize=\"18\" VerticalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"17\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"×\" FontSize=\"18\" FontWeight=\"SemiBold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"11\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"10\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource AccentBrush}\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"16\" Foreground=\"{DynamicResource AccentBrush}\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<StackPanel Orientation=\"Horizontal\"><Ellipse Width=\"7\" Height=\"7\" Fill=\"{DynamicResource SuccessBrush}\" Margin=\"0,0,8,0\"/><TextBlock Text=\"{Binding PlaybackStatusText}\" FontSize=\"11\" Foreground=\"{DynamicResource TextSecondaryBrush}\"/></StackPanel>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"♪\" FontFamily=\"Segoe UI Symbol\" FontSize=\"9\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"▦\" FontFamily=\"Segoe UI Symbol\" FontSize=\"30\" Foreground=\"{DynamicResource TextMutedBrush}\" HorizontalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"10\" HorizontalAlignment=\"Center\" TextTrimming=\"CharacterEllipsis\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingTitle}\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontSize=\"25\" FontWeight=\"Bold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingArtist}\" Foreground=\"{DynamicResource AccentBrush}\" FontSize=\"15\" FontWeight=\"SemiBold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingAlbum}\" Foreground=\"{DynamicResource TextMutedBrush}\" FontSize=\"12\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"LIVE\" FontSize=\"9\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "FontSize=\"10\" Cursor=\"Hand\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"NOW PLAYING INSIGHTS\" FontSize=\"14\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Grid Margin=\"0,0,0,9\"><Grid.ColumnDefinitions><ColumnDefinition Width=\"*\" /><ColumnDefinition Width=\"Auto\" /></Grid.ColumnDefinitions><TextBlock Text=\"LYRICS\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" /><Border Grid.Column=\"1\" Background=\"{DynamicResource SurfaceRaisedBrush}\" BorderBrush=\"{DynamicResource BorderBrush}\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"7,2\"><Border.Style><Style TargetType=\"Border\"><Style.Triggers><DataTrigger Binding=\"{Binding LyricsSourceText}\" Value=\"\"><Setter Property=\"Visibility\" Value=\"Collapsed\" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text=\"{Binding LyricsSourceText}\" Style=\"{StaticResource CaptionStyle}\" /></Border></Grid>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<StackPanel Orientation=\"Horizontal\"><Ellipse Width=\"8\" Height=\"8\" Fill=\"{DynamicResource SuccessBrush}\" Margin=\"0,0,8,0\" /><TextBlock Text=\"NOW PLAYING\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource AccentBrush}\" /></StackPanel>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock x:Name=\"ExpandedHeroTitleText\" Text=\"{Binding NowPlayingTitle}\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontSize=\"38\" FontWeight=\"Bold\" Margin=\"0,20,0,0\" TextWrapping=\"Wrap\" ToolTip=\"{Binding NowPlayingTitle}\">",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock x:Name=\"ExpandedHeroArtistText\" Text=\"{Binding NowPlayingArtist}\" Foreground=\"{DynamicResource AccentBrush}\" FontSize=\"21\" FontWeight=\"SemiBold\" Margin=\"0,10,0,0\" TextTrimming=\"CharacterEllipsis\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock x:Name=\"ExpandedHeroAlbumText\" Text=\"{Binding NowPlayingAlbum}\" Foreground=\"{DynamicResource TextSecondaryBrush}\" FontSize=\"16\" FontStyle=\"Italic\" Margin=\"0,7,0,0\" TextTrimming=\"CharacterEllipsis\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Style=\"{StaticResource HeroMetadataChipStyle}\"><TextBlock Text=\"{Binding NowPlayingMetadata}\" FontSize=\"11\" FontWeight=\"SemiBold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" /></Border>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Style=\"{StaticResource HeroMetadataChipStyle}\"><TextBlock Text=\"{Binding NowPlayingFormat}\" FontSize=\"11\" FontWeight=\"SemiBold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" /></Border>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Background=\"{DynamicResource AccentSoftBrush}\" BorderBrush=\"{DynamicResource AccentBrush}\" BorderThickness=\"1\" CornerRadius=\"9\" Padding=\"8,3\" Margin=\"0,0,8,0\"><TextBlock Text=\"LIVE\" FontSize=\"9\" FontWeight=\"SemiBold\" Foreground=\"{DynamicResource AccentBrush}\" /></Border>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"Up next\" FontSize=\"15\" FontWeight=\"SemiBold\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding Artist}\" Foreground=\"{DynamicResource TextSecondaryBrush}\" FontSize=\"12\" Margin=\"0,5,0,0\" TextTrimming=\"CharacterEllipsis\" ToolTip=\"{Binding Artist}\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"Now Playing insights\" FontSize=\"16\" FontWeight=\"SemiBold\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Grid Margin=\"0,0,0,12\"><Grid.ColumnDefinitions><ColumnDefinition Width=\"*\" /><ColumnDefinition Width=\"Auto\" /></Grid.ColumnDefinitions><TextBlock Text=\"LYRICS\" FontSize=\"11\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" /><Border Grid.Column=\"1\" Background=\"{DynamicResource SurfaceRaisedBrush}\" BorderBrush=\"{DynamicResource BorderBrush}\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"8,3\"><Border.Style><Style TargetType=\"Border\"><Style.Triggers><DataTrigger Binding=\"{Binding LyricsSourceText}\" Value=\"\"><Setter Property=\"Visibility\" Value=\"Collapsed\" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text=\"{Binding LyricsSourceText}\" Style=\"{StaticResource CaptionStyle}\" /></Border></Grid>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding ArtistBioText}\" TextWrapping=\"Wrap\" Foreground=\"{DynamicResource TextSecondaryBrush}\" FontSize=\"12\" LineHeight=\"21\" Padding=\"6,2\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"Finding track insights…\" FontWeight=\"SemiBold\" FontSize=\"14\" TextAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"☷\" FontFamily=\"Segoe UI Symbol\" FontSize=\"24\" Foreground=\"{DynamicResource TextMutedBrush}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"≡\" FontFamily=\"Segoe UI Symbol\" FontSize=\"28\" Foreground=\"{DynamicResource TextMutedBrush}\" HorizontalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"☷\" FontFamily=\"Segoe UI Symbol\" FontSize=\"30\" Foreground=\"{DynamicResource TextMutedBrush}\" HorizontalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingTitle}\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontWeight=\"Bold\" FontSize=\"16\" TextTrimming=\"CharacterEllipsis\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock Text=\"1\" FontSize=\"8\" FontWeight=\"Bold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml",
+      "identity": "<TextBlock Text=\"⌄\" FontFamily=\"Segoe UI Symbol\" FontSize=\"15\" FontWeight=\"Bold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml",
+      "identity": "<TextBlock Text=\"Metadata Workshop\" FontSize=\"14\" FontWeight=\"Bold\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml",
+      "identity": "<Border Background=\"{DynamicResource AccentSoftBrush}\" BorderBrush=\"{DynamicResource BorderBrush}\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"8,3\" Margin=\"12,0,0,0\"><TextBlock Text=\"SAFE REVIEW\" FontSize=\"9\" FontWeight=\"Bold\"/></Border>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml",
+      "identity": "<TextBlock x:Name=\"FileNameText\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontSize=\"20\" FontWeight=\"Bold\" TextTrimming=\"CharacterEllipsis\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingSourceLabel, FallbackValue=NOW PLAYING}\" Foreground=\"{DynamicResource AccentBrush}\" FontSize=\"10\" FontWeight=\"Bold\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingTitle}\" Foreground=\"{DynamicResource TextPrimaryBrush}\" FontSize=\"18\" FontWeight=\"Bold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingArtist}\" Foreground=\"{DynamicResource TextSecondaryBrush}\" FontSize=\"12.5\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingAlbum}\" Foreground=\"{DynamicResource TextSecondaryBrush}\" Opacity=\"0.82\" FontSize=\"11.5\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<TextBlock Text=\"&#xE892;\" FontFamily=\"Segoe Fluent Icons\" FontSize=\"15\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<TextBlock Text=\"&#xE893;\" FontFamily=\"Segoe Fluent Icons\" FontSize=\"15\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/PlaylistDestinationDialog.xaml",
+      "identity": "FontSize=\"14\" FontWeight=\"SemiBold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/PlaylistDestinationDialog.xaml",
+      "identity": "Foreground=\"{DynamicResource DangerBrush}\" FontSize=\"12\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/PlaylistRenameDialog.xaml",
+      "identity": "FontSize=\"14\"",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/PlaylistRenameDialog.xaml",
+      "identity": "FontSize=\"12\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"26\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"20\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"18\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"21\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceMenus.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"12\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceMenus.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"15\"/>",
+      "count": 3,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"11.5\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style UtilityPillButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"10.5\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style StatusPillButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"12\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TreeActionButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"11\" />",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"17\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"12\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"16\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"20\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"11\" />",
+      "count": 3,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"10\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TreeActionButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"17\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"22\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"10\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TreeActionButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"18\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style HeroTransportButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"25\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style HeroPlayButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"11\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style FocusModeButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"11.5\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style UtilityPillButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"10.5\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style StatusPillButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<TextBlock x:Name=\"Arrow\" Text=\"⌄\" FontFamily=\"Segoe UI Symbol\" FontSize=\"14\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextPrimaryBrush}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"17\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Style x:Key=\"HeroTransportButtonStyle\" TargetType=\"Button\" BasedOn=\"{StaticResource TransportButtonStyle}\"><Setter Property=\"Width\" Value=\"54\"/><Setter Property=\"Height\" Value=\"54\"/><Setter Property=\"FontSize\" Value=\"19\"/></Style>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style HeroTransportButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Style x:Key=\"HeroPlayButtonStyle\" TargetType=\"Button\" BasedOn=\"{StaticResource PlayButtonStyle}\"><Setter Property=\"Width\" Value=\"80\"/><Setter Property=\"Height\" Value=\"80\"/><Setter Property=\"FontSize\" Value=\"31\"/></Style>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style HeroPlayButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"12\"/>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TreeActionButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Style x:Key=\"FocusModeButtonStyle\" TargetType=\"Button\" BasedOn=\"{StaticResource PillButtonStyle}\"><Setter Property=\"Padding\" Value=\"12,7\"/><Setter Property=\"FontSize\" Value=\"11\"/></Style>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style FocusModeButtonStyle"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"FontSize\" Value=\"15\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"15\"",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"11\"",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"12\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"24\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"14\"",
+      "count": 3,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"16\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"13\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
+      "identity": "FontSize=\"22\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"CADENCE\" FontSize=\"11.5\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextPrimaryBrush}\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\" / VISUALIZER\" FontSize=\"10\" FontWeight=\"SemiBold\" Foreground=\"{DynamicResource AccentBrush}\"/>",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock x:Name=\"PresetCreditText\" Text=\"Inspired by TMWrath\" FontSize=\"9.5\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingTitle}\" FontSize=\"13\" FontWeight=\"SemiBold\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding NowPlayingArtist}\" FontSize=\"11\" Margin=\"0,4,0,0\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"&#xE892;\" FontFamily=\"Segoe Fluent Icons\" FontSize=\"15\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"&#xE893;\" FontFamily=\"Segoe Fluent Icons\" FontSize=\"15\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"20 Hz — 20 kHz\" FontSize=\"10\" HorizontalAlignment=\"Right\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "font-size-literal",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<TextBlock Text=\"{Binding WindowVisualizerQualityLabel}\" FontSize=\"11\"",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"26\" ShadowDepth=\"8\" Opacity=\"0.78\" />",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"24\" ShadowDepth=\"8\" Opacity=\"0.30\" /></Border.Effect>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"28\" ShadowDepth=\"10\" Opacity=\"0.55\" />",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<MenuItem.Icon><Ellipse Width=\"12\" Height=\"12\" Fill=\"#777BC7\" /></MenuItem.Icon>",
+      "count": 1,
+      "category": "theme-swatch-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<MenuItem.Icon><Ellipse Width=\"12\" Height=\"12\" Fill=\"#767CB8\" /></MenuItem.Icon>",
+      "count": 1,
+      "category": "theme-swatch-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<MenuItem.Icon><Ellipse Width=\"12\" Height=\"12\" Fill=\"#85899B\" /></MenuItem.Icon>",
+      "count": 1,
+      "category": "theme-swatch-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<MenuItem.Icon><Ellipse Width=\"12\" Height=\"12\" Fill=\"#8A7CFF\" /></MenuItem.Icon>",
+      "count": 1,
+      "category": "theme-swatch-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<MenuItem.Icon><Ellipse Width=\"12\" Height=\"12\" Fill=\"#D8A84E\" /></MenuItem.Icon>",
+      "count": 1,
+      "category": "theme-swatch-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<MenuItem.Icon><Ellipse Width=\"12\" Height=\"12\" Fill=\"#2AD4C8\" /></MenuItem.Icon>",
+      "count": 1,
+      "category": "theme-swatch-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#16000000\" Offset=\"0\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#9A000000\" Offset=\"1\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"24\" ShadowDepth=\"7\" Opacity=\"0.58\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border CornerRadius=\"19\" BorderBrush=\"#32FFFFFF\" BorderThickness=\"1\" Margin=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border VerticalAlignment=\"Bottom\" Background=\"#D10A0D12\" CornerRadius=\"0,0,19,19\" Padding=\"14,8\">",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Height=\"1\" VerticalAlignment=\"Bottom\" Margin=\"0,0,0,2\" Background=\"#38414D\" Opacity=\"0.85\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#08FFFFFF\" Offset=\"0\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#C6080C12\" Offset=\"0.62\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#F0080C12\" Offset=\"1\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"44\" ShadowDepth=\"12\" Opacity=\"0.78\" /></Border.Effect>",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border CornerRadius=\"27\" BorderBrush=\"#66FFFFFF\" BorderThickness=\"1\" Margin=\"1\" />",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border VerticalAlignment=\"Bottom\" Background=\"#E1080B10\" CornerRadius=\"0,0,27,27\" Padding=\"14,10\">",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<TextBlock.Effect><DropShadowEffect Color=\"#AA000000\" BlurRadius=\"18\" ShadowDepth=\"3\" Opacity=\"0.75\" /></TextBlock.Effect>",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#9900FFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.55\" /></Border.Effect>",
+      "count": 1,
+      "category": "artwork-presentation"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#32121A24\" Offset=\"0.34\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#F306090D\" Offset=\"1\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#20C16D32\" Offset=\"0\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#1600BDB5\" Offset=\"0.48\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<GradientStop Color=\"#247C6BDF\" Offset=\"1\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"0\" Background=\"#44B14928\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"1\" Background=\"#448B5A24\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"2\" Background=\"#445E536E\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"3\" Background=\"#443A7180\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"4\" Background=\"#44485E99\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"5\" Background=\"#446B5A9A\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Column=\"6\" Background=\"#447A8CA8\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Row=\"0\" Height=\"1\" Background=\"#66FFFFFF\" VerticalAlignment=\"Bottom\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Row=\"1\" Height=\"1\" Background=\"#55FFFFFF\" VerticalAlignment=\"Bottom\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Row=\"2\" Height=\"1\" Background=\"#44FFFFFF\" VerticalAlignment=\"Bottom\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.Row=\"3\" Height=\"1\" Background=\"#33FFFFFF\" VerticalAlignment=\"Bottom\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Ellipse Canvas.Left=\"148\" Canvas.Top=\"76\" Width=\"3\" Height=\"3\" Fill=\"#CCFFFFFF\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Ellipse Canvas.Left=\"416\" Canvas.Top=\"92\" Width=\"3\" Height=\"3\" Fill=\"#AAFFFFFF\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Ellipse Canvas.Right=\"214\" Canvas.Top=\"82\" Width=\"3\" Height=\"3\" Fill=\"#CCFFFFFF\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Ellipse Width=\"72\" Height=\"72\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" Stroke=\"#99FFFFFF\" StrokeThickness=\"1\" Opacity=\"0.15\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#CCFFFFFF\" BlurRadius=\"16\" ShadowDepth=\"0\" Opacity=\"0.72\" /></Border.Effect>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<ItemsControl.Effect><DropShadowEffect Color=\"#AA00FFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.72\" /></ItemsControl.Effect>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.RowSpan=\"2\" Height=\"2\" VerticalAlignment=\"Center\" Background=\"#CCFFFFFF\" CornerRadius=\"1\" Opacity=\"0.38\" />",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<ItemsControl.Effect><DropShadowEffect Color=\"#AA00FFFF\" BlurRadius=\"11\" ShadowDepth=\"0\" Opacity=\"0.70\" /></ItemsControl.Effect>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border Grid.RowSpan=\"2\" Height=\"2\" VerticalAlignment=\"Center\" Background=\"#E6FFFFFF\"><Border.Effect><DropShadowEffect Color=\"{DynamicResource AccentColor}\" BlurRadius=\"18\" ShadowDepth=\"0\" Opacity=\"0.9\"/></Border.Effect></Border>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Ellipse Width=\"13\" Height=\"13\" Fill=\"#FFFFFFFF\" Stroke=\"{DynamicResource AccentBrush}\" StrokeThickness=\"2\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" IsHitTestVisible=\"False\">",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Ellipse.Effect><DropShadowEffect Color=\"#FFFFFFFF\" BlurRadius=\"24\" ShadowDepth=\"0\" Opacity=\"1\" /></Ellipse.Effect>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MainWindow.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#77000000\" BlurRadius=\"16\" ShadowDepth=\"5\" Opacity=\"0.70\" /></Border.Effect>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"26\" ShadowDepth=\"8\" Opacity=\"0.78\" />",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml",
+      "identity": "<Border x:Name=\"ProposalWarningBorder\" Background=\"#331F1720\" BorderBrush=\"#A97D8290\" BorderThickness=\"1\" CornerRadius=\"10\" Padding=\"12\" Margin=\"0,0,0,14\" Visibility=\"Collapsed\">",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/NowPlayingPopupWindow.xaml",
+      "identity": "<DropShadowEffect Color=\"#CC000000\" BlurRadius=\"22\" ShadowDepth=\"5\" Opacity=\"0.48\"/>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#F5FAFF\" Offset=\"0\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#CCD9E7\" Offset=\"0.45\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#91A6BC\" Offset=\"1\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#FFE9B0\" Offset=\"0\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#E6BD69\" Offset=\"0.45\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#B98B45\" Offset=\"1\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#D6F0FF\" Offset=\"0\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#83CAF5\" Offset=\"0.45\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "<GradientStop Color=\"#559BD2\" Offset=\"1\" />",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "Stroke=\"#A6000000\" StrokeThickness=\"2.6\"",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceIcons.xaml",
+      "identity": "Stroke=\"#46FFFFFF\" StrokeThickness=\"0.65\"",
+      "count": 1,
+      "category": "icon-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/CadenceMenus.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"28\" ShadowDepth=\"7\" Opacity=\"0.61\"/></Setter.Value>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter TargetName=\"Shell\" Property=\"BorderBrush\" Value=\"#46505E\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"BorderBrush\" Value=\"#46505E\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"Background\" Value=\"#B8464F\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"Background\" Value=\"#9F3B43\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter TargetName=\"Circle\" Property=\"BorderBrush\" Value=\"#515C6B\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "Background=\"#4A5361\"",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter TargetName=\"ThumbShell\" Property=\"Background\" Value=\"#697386\" />",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"Foreground\" Value=\"#4A5361\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"BorderBrush\" Value=\"#5B6674\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"ShadowShell\" Margin=\"1\" CornerRadius=\"12\" Background=\"#01000000\">",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"10\" ShadowDepth=\"3\" Opacity=\"0.58\" /></Border.Effect>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#2B323A\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#171B20\" Offset=\"0.52\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#090B0E\" Offset=\"1\" />",
+      "count": 3,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"InnerShell\" CornerRadius=\"10\" BorderBrush=\"#3AFFFFFF\" BorderThickness=\"0.8\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#303844\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#181D24\" Offset=\"0.55\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#0A0D11\" Offset=\"1\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"8,4,8,0\" Background=\"#74FFFFFF\" CornerRadius=\"2\" Opacity=\"0.55\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border Height=\"1\" VerticalAlignment=\"Bottom\" Margin=\"8,0,8,4\" Background=\"#35000000\" CornerRadius=\"2\" Opacity=\"0.75\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter TargetName=\"OuterShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"13\" ShadowDepth=\"2\" Opacity=\"0.28\" /></Setter.Value>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"BorderBrush\" Value=\"#B9B3FF\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"14\" ShadowDepth=\"2\" Opacity=\"0.34\" /></Border.Effect>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#3A3F6F\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#252A4E\" Offset=\"0.48\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#111527\" Offset=\"1\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"InnerShell\" CornerRadius=\"10\" BorderBrush=\"#60FFFFFF\" BorderThickness=\"0.8\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#8A87F4\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#5C5BAE\" Offset=\"0.44\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#2E345F\" Offset=\"0.76\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#171B30\" Offset=\"1\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"8,4,8,0\" Background=\"#98FFFFFF\" CornerRadius=\"2\" Opacity=\"0.72\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border Height=\"1\" VerticalAlignment=\"Bottom\" Margin=\"8,0,8,4\" Background=\"#3A000000\" CornerRadius=\"2\" Opacity=\"0.78\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"FocusRing\" Margin=\"-2\" CornerRadius=\"13\" BorderBrush=\"#D1CDFF\" BorderThickness=\"1.2\" Opacity=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter TargetName=\"OuterShell\" Property=\"BorderBrush\" Value=\"#D8D4FF\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#726DFF\" BlurRadius=\"16\" ShadowDepth=\"2\" Opacity=\"0.44\" /></Setter.Value>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"BorderBrush\" Value=\"#697482\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"OuterShadow\" Margin=\"2\" CornerRadius=\"999\" Background=\"#01000000\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"12\" ShadowDepth=\"4\" Opacity=\"0.72\" /></Border.Effect>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"OuterRing\" CornerRadius=\"999\" BorderBrush=\"#6A7684\" BorderThickness=\"1.25\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#2B3138\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#161A1F\" Offset=\"0.5\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"InnerFace\" CornerRadius=\"999\" BorderBrush=\"#45101010\" BorderThickness=\"1\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#303740\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#15191E\" Offset=\"0.54\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#07090C\" Offset=\"1\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border Height=\"1.2\" VerticalAlignment=\"Top\" Margin=\"10,5,10,0\" Background=\"#78FFFFFF\" CornerRadius=\"2\" Opacity=\"0.52\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter TargetName=\"OuterRing\" Property=\"BorderBrush\" Value=\"#A8B3C0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#736DFF\" BlurRadius=\"15\" ShadowDepth=\"1\" Opacity=\"0.38\" /></Setter.Value>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"BorderBrush\" Value=\"#B7B3FF\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"18\" ShadowDepth=\"2\" Opacity=\"0.54\" /></Setter.Value></Setter>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"ModeShadow\" Margin=\"1\" CornerRadius=\"13\" Background=\"#01000000\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"11\" ShadowDepth=\"4\" Opacity=\"0.62\" /></Border.Effect>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"ModeShell\" CornerRadius=\"13\" BorderBrush=\"#596573\" BorderThickness=\"1.15\" Padding=\"{TemplateBinding Padding}\">",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#293039\" Offset=\"0\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<GradientStop Color=\"#15191E\" Offset=\"0.48\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"4,4,4,0\" Background=\"#5FFFFFFF\" CornerRadius=\"2\" />",
+      "count": 3,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"14\" ShadowDepth=\"2\" Opacity=\"0.32\" /></Setter.Value></Setter>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"ModeShadow\" Margin=\"1\" CornerRadius=\"13\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"11\" ShadowDepth=\"4\" Opacity=\"0.62\" /></Border.Effect></Border>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border.Background><LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"#293039\" Offset=\"0\" /><GradientStop Color=\"#15191E\" Offset=\"0.48\" /><GradientStop Color=\"#090B0E\" Offset=\"1\" /></LinearGradientBrush></Border.Background>",
+      "count": 9,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Grid><Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"4,4,4,0\" Background=\"#5FFFFFFF\" CornerRadius=\"2\" /><ContentPresenter HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" /></Grid>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" /><Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"14\" ShadowDepth=\"2\" Opacity=\"0.32\" /></Setter.Value></Setter></Trigger>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportModeToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"BorderBrush\" Value=\"#596573\" />",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style ChipToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"ModeShadow\" Margin=\"1\" CornerRadius=\"11\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"9\" ShadowDepth=\"3\" Opacity=\"0.54\" /></Border.Effect></Border>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style ChipToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" /><Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"13\" ShadowDepth=\"2\" Opacity=\"0.24\" /></Setter.Value></Setter><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style ChipToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Trigger Property=\"IsChecked\" Value=\"True\"><Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"{DynamicResource AccentBrush}\" /><Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"13\" ShadowDepth=\"2\" Opacity=\"0.26\" /></Setter.Value></Setter><Setter TargetName=\"ModeShell\" Property=\"Background\" Value=\"{DynamicResource AccentSoftBrush}\" /><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style ChipToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"TabShadow\" Margin=\"1\" CornerRadius=\"10\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"9\" ShadowDepth=\"3\" Opacity=\"0.50\" /></Border.Effect></Border>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style InfoTabToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"TabShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" /><Setter TargetName=\"TabShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"12\" ShadowDepth=\"2\" Opacity=\"0.22\" /></Setter.Value></Setter><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style InfoTabToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Trigger Property=\"IsChecked\" Value=\"True\"><Setter TargetName=\"TabShell\" Property=\"BorderBrush\" Value=\"{DynamicResource ControlActiveBrush}\" /><Setter TargetName=\"TabShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"12\" ShadowDepth=\"2\" Opacity=\"0.26\" /></Setter.Value></Setter><Setter TargetName=\"TabShell\" Property=\"Background\" Value=\"{DynamicResource AccentSoftBrush}\" /><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style InfoTabToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"22\" ShadowDepth=\"6\" Opacity=\"0.62\" /></Setter.Value>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style HeroPlayButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"5\" ShadowDepth=\"1\" Opacity=\"0.35\" /></Border.Effect>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Ellipse.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"8\" ShadowDepth=\"2\" Opacity=\"0.62\" /></Ellipse.Effect>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Border x:Name=\"QueueCard\" Background=\"{DynamicResource SurfaceRaisedBrush}\" BorderBrush=\"{DynamicResource BorderSoftBrush}\" BorderThickness=\"1\" CornerRadius=\"16\" Padding=\"13\"><Border.Effect><DropShadowEffect Color=\"#66000000\" BlurRadius=\"16\" ShadowDepth=\"5\" Opacity=\"0.58\" /></Border.Effect>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#55000000\" BlurRadius=\"18\" ShadowDepth=\"5\" Opacity=\"0.62\" /></Setter.Value></Setter>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"Background\" Value=\"#E60B0E13\" />",
+      "count": 1,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"14\" ShadowDepth=\"4\" Opacity=\"0.38\" /></Setter.Value></Setter>",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"22\" ShadowDepth=\"6\" Opacity=\"0.46\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PremiumHeroPanelStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"22\" ShadowDepth=\"6\" Opacity=\"0.42\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style CardStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border x:Name=\"Shadow\" Margin=\"1,2,1,0\" CornerRadius=\"10\" Background=\"#01000000\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"9\" ShadowDepth=\"2\" Opacity=\"0.32\" /></Border.Effect>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border x:Name=\"InnerHighlight\" Margin=\"1\" CornerRadius=\"9\" BorderBrush=\"#20FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border Height=\"1\" Margin=\"11,3,11,0\" VerticalAlignment=\"Top\" Background=\"#70FFFFFF\" Opacity=\"0.38\" CornerRadius=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter TargetName=\"InnerHighlight\" Property=\"BorderBrush\" Value=\"#34FFFFFF\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border x:Name=\"Shadow\" Margin=\"1,2,1,0\" CornerRadius=\"11\" Background=\"#01000000\">",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border x:Name=\"InnerHighlight\" Margin=\"1\" CornerRadius=\"10\" BorderBrush=\"#38FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border Height=\"1\" Margin=\"12,3,12,0\" VerticalAlignment=\"Top\" Background=\"#A0FFFFFF\" Opacity=\"0.48\" CornerRadius=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter TargetName=\"InnerHighlight\" Property=\"BorderBrush\" Value=\"#55FFFFFF\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border Margin=\"2\" CornerRadius=\"8\" BorderBrush=\"#30FFFFFF\" BorderThickness=\"1\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style ChipToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border x:Name=\"Shadow\" Margin=\"2\" CornerRadius=\"17\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"16\" ShadowDepth=\"5\" Opacity=\"0.42\"/></Border.Effect></Border>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style ThemeCardToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border Margin=\"-13,-13,-13,-13\" CornerRadius=\"15\" BorderBrush=\"#24FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style ThemeCardToggleStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border x:Name=\"Shadow\" Margin=\"1\" CornerRadius=\"14\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"12\" ShadowDepth=\"4\" Opacity=\"0.44\"/></Border.Effect></Border>",
+      "count": 2,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Border Margin=\"2\" Grid.ColumnSpan=\"2\" CornerRadius=\"12\" BorderBrush=\"#32FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
+      "count": 1,
+      "category": "depth-effect"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"12\" ShadowDepth=\"3\" Opacity=\"0.32\"/></Setter.Value></Setter>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style SearchBoxStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Ellipse x:Name=\"Shadow\" Margin=\"2\" Fill=\"#01000000\"><Ellipse.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"15\" ShadowDepth=\"5\" Opacity=\"0.68\"/></Ellipse.Effect></Ellipse>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Ellipse Margin=\"4\" Stroke=\"#38FFFFFF\" StrokeThickness=\"1\"/>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Ellipse Margin=\"7\" Opacity=\"0.20\"><Ellipse.Fill><RadialGradientBrush Center=\"0.35,0.25\" GradientOrigin=\"0.32,0.20\" RadiusX=\"0.8\" RadiusY=\"0.8\"><GradientStop Color=\"#FFFFFFFF\" Offset=\"0\"/><GradientStop Color=\"#00FFFFFF\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill></Ellipse>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style TransportButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Ellipse x:Name=\"Shadow\" Margin=\"1\" Fill=\"#01000000\"><Ellipse.Effect><DropShadowEffect Color=\"{DynamicResource AccentColor}\" BlurRadius=\"22\" ShadowDepth=\"4\" Opacity=\"0.58\"/></Ellipse.Effect></Ellipse>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Ellipse Margin=\"4\" Stroke=\"#58FFFFFF\" StrokeThickness=\"1\"/>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Ellipse Margin=\"7\" Opacity=\"0.24\"><Ellipse.Fill><RadialGradientBrush Center=\"0.34,0.22\" GradientOrigin=\"0.30,0.18\" RadiusX=\"0.82\" RadiusY=\"0.82\"><GradientStop Color=\"#FFFFFFFF\" Offset=\"0\"/><GradientStop Color=\"#00FFFFFF\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill></Ellipse>",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style PlayButtonStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"30\" ShadowDepth=\"10\" Opacity=\"0.62\" /></Setter.Value>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PremiumDialogChromeStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"14\" ShadowDepth=\"4\" Opacity=\"0.32\" /></Setter.Value></Setter>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style PremiumSectionHeaderStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
+      "identity": "<Setter.Value><DropShadowEffect Color=\"#B0000000\" BlurRadius=\"18\" ShadowDepth=\"5\" Opacity=\"0.34\"/></Setter.Value>",
+      "count": 1,
+      "category": "shadowed-style",
+      "note": "in shadowed style SecondaryWorkspaceCardStyle"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Setter TargetName=\"Shell\" Property=\"Background\" Value=\"#664A2430\"/>",
+      "count": 1,
+      "category": "styling-debt",
+      "note": "window visualizer chrome button hover"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Setter TargetName=\"Shell\" Property=\"BorderBrush\" Value=\"#AD5960\"/>",
+      "count": 1,
+      "category": "styling-debt",
+      "note": "window visualizer chrome button hover"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse.Fill><RadialGradientBrush><GradientStop Color=\"{DynamicResource VisualizerAtmosphereColor}\" Offset=\"0\"/><GradientStop Color=\"{DynamicResource AccentSoftColor}\" Offset=\"0.48\"/><GradientStop Color=\"#00000000\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse.Fill><RadialGradientBrush><GradientStop Color=\"{DynamicResource VisualizerBand1Color}\" Offset=\"0\"/><GradientStop Color=\"#00101018\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse.Fill><RadialGradientBrush><GradientStop Color=\"{DynamicResource VisualizerBand6Color}\" Offset=\"0\"/><GradientStop Color=\"#00000000\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse x:Name=\"CelestialDottedRing\" Width=\"300\" Height=\"300\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" Stroke=\"#55E6B65D\" StrokeThickness=\"2\" StrokeDashArray=\"1,4\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse.Fill><RadialGradientBrush><GradientStop Color=\"{DynamicResource VisualizerBand3Color}\" Offset=\"0\"/><GradientStop Color=\"{DynamicResource VisualizerBand5Color}\" Offset=\"0.48\"/><GradientStop Color=\"#00000000\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse Width=\"650\" Height=\"350\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" Fill=\"#08000000\" Stroke=\"{DynamicResource VisualizerBand5Brush}\" StrokeThickness=\"1\" Opacity=\"0.50\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Polygon.Fill><LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"#0EFFFFFF\" Offset=\"0\"/><GradientStop Color=\"{DynamicResource VisualizerBand6Color}\" Offset=\"0.55\"/><GradientStop Color=\"#02000000\" Offset=\"1\"/></LinearGradientBrush></Polygon.Fill>",
+      "count": 2,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Polygon.Fill><LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"#12FFFFFF\" Offset=\"0\"/><GradientStop Color=\"{DynamicResource VisualizerBand4Color}\" Offset=\"0.58\"/><GradientStop Color=\"#02000000\" Offset=\"1\"/></LinearGradientBrush></Polygon.Fill>",
+      "count": 2,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Polygon.Fill><LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"#0CFFFFFF\" Offset=\"0\"/><GradientStop Color=\"{DynamicResource VisualizerBand5Color}\" Offset=\"0.60\"/><GradientStop Color=\"#02000000\" Offset=\"1\"/></LinearGradientBrush></Polygon.Fill>",
+      "count": 2,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Line X1=\"190\" Y1=\"118\" X2=\"570\" Y2=\"315\" Stroke=\"#32FFFFFF\" StrokeThickness=\"1\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Line X1=\"300\" Y1=\"310\" X2=\"575\" Y2=\"100\" Stroke=\"#24FFFFFF\" StrokeThickness=\"1\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Border.Effect><DropShadowEffect Color=\"#AAFFFFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.32\"/></Border.Effect>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse Stroke=\"#90F5D58C\" StrokeThickness=\"2\" Margin=\"4\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse Stroke=\"#60B7B9FF\" StrokeThickness=\"1\" Margin=\"30\" StrokeDashArray=\"3,4\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Polygon x:Name=\"CoreHex\" Points=\"115,38 180,76 180,152 115,190 50,152 50,76\" Stroke=\"{DynamicResource VisualizerCoreBrush}\" StrokeThickness=\"2.2\" Fill=\"#142A2637\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Polygon x:Name=\"CoreDiamond\" Points=\"115,54 163,114 115,174 67,114\" Stroke=\"{DynamicResource VisualizerBand6Brush}\" StrokeThickness=\"1.4\" Fill=\"#102E3760\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Line X1=\"50\" Y1=\"76\" X2=\"180\" Y2=\"152\" Stroke=\"#70FFFFFF\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Line X1=\"180\" Y1=\"76\" X2=\"50\" Y2=\"152\" Stroke=\"#70FFFFFF\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse x:Name=\"ReflectionPlatform\" Width=\"520\" Height=\"90\" VerticalAlignment=\"Bottom\" HorizontalAlignment=\"Center\" Margin=\"0,0,0,45\" Stroke=\"#70F5C96C\" StrokeThickness=\"2\" Fill=\"#0EFFFFFF\"/>",
+      "count": 2,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse x:Name=\"ReflectionInner\" Width=\"390\" Height=\"58\" VerticalAlignment=\"Bottom\" HorizontalAlignment=\"Center\" Margin=\"0,0,0,57\" Stroke=\"#50FFFFFF\" StrokeThickness=\"1\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "hex-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"18\" ShadowDepth=\"0\" Opacity=\"0.24\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml.cs",
+      "identity": "MessageBox.Show(this, \"Select at least one track to write.\", \"Album Metadata Workshop\", MessageBoxButton.OK, MessageBoxImage.Information); ⏎ return;",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml.cs",
+      "identity": "MessageBox.Show(this, \"Album cannot be empty.\", \"Album Metadata Workshop\", MessageBoxButton.OK, MessageBoxImage.Warning); ⏎ return;",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/AlbumMetadataWorkshopDialog.xaml.cs",
+      "identity": "MessageBox.Show(this, message, \"Album Metadata Workshop\", MessageBoxButton.OK, failures.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning); ⏎ }",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/App.xaml.cs",
+      "identity": "MessageBox.Show( ⏎ \"Cadence Studio encountered an unexpected error. Details were written to the application log.\",",
+      "count": 1,
+      "category": "fatal-fallback"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/MainWindow.xaml.cs",
+      "identity": "MessageBox.Show(this, \"Select a queued track or begin playing a track first.\", \"Metadata Workshop\", MessageBoxButton.OK, MessageBoxImage.Information); ⏎ return;",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/MainWindow.xaml.cs",
+      "identity": "MessageBox.Show(this, \"Tags changed successfully. Rescan the library or reload the track to refresh all displayed metadata.\", \"Metadata Workshop\", MessageBoxButton.OK, MessageBoxImage.Information); ⏎ }",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml.cs",
+      "identity": "MessageBox.Show(this, \"Tags were backed up, written, and verified successfully.\", \"Metadata Workshop\", MessageBoxButton.OK, MessageBoxImage.Information); ⏎ }",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/MetadataWorkshopDialog.xaml.cs",
+      "identity": "MessageBox.Show(this, exception.Message, \"Metadata Workshop\", MessageBoxButton.OK, MessageBoxImage.Error); ⏎ }",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/Views/AboutView.xaml.cs",
+      "identity": "MessageBox.Show(owner, message, \"Cadence Studio\", ⏎ MessageBoxButton.OK, MessageBoxImage.Information);",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/Views/AboutView.xaml.cs",
+      "identity": "MessageBox.Show(message, \"Cadence Studio\", ⏎ MessageBoxButton.OK, MessageBoxImage.Information);",
+      "count": 1,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "message-box",
+      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml.cs",
+      "identity": "MessageBox.Show( ⏎ Window.GetWindow(this),",
+      "count": 2,
+      "category": "native-dialog-debt"
+    },
+    {
+      "rule": "named-color",
+      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
+      "identity": "<Setter Property=\"Foreground\" Value=\"White\" />",
+      "count": 2,
+      "category": "styling-debt"
+    },
+    {
+      "rule": "named-color",
+      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
+      "identity": "<Setter Property=\"Foreground\" Value=\"White\" />",
+      "count": 2,
+      "category": "shadowed-style",
+      "note": "in shadowed style AccentPillButtonStyle"
+    },
+    {
+      "rule": "named-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse x:Name=\"ParticleE\" Width=\"2\" Height=\"2\" Fill=\"White\" Canvas.Left=\"50\" Canvas.Top=\"290\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    },
+    {
+      "rule": "named-color",
+      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
+      "identity": "<Ellipse x:Name=\"ParticleF\" Width=\"2\" Height=\"2\" Fill=\"White\" Canvas.Right=\"68\" Canvas.Top=\"248\"/>",
+      "count": 1,
+      "category": "visualizer-art"
+    }
+  ]
+}

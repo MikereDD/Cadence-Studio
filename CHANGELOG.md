@@ -14,6 +14,7 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 - Retire process-audio capture generations before replacement, reject queued callbacks from retired captures, and dispose sources outside the analyzer callback lock. Add deterministic fake-source lifecycle regressions.
 - Add controlled display-range regressions and a fail-closed continuous-focus trace classifier with replay tests.
 - Record isolated-instance and shutdown causes for diagnosis.
+- Add visual design regression gates: effective theme/typography resource checks, contrast checks, live-switch rendering checks, and a per-site design lint ratchet with a categorised baseline. No product change.
 
 See `docs/development/v1.8.0-qualification.md` for qualification boundaries and the remaining application-wide objectives. This is not a release or version-metadata change.
 

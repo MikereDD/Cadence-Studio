@@ -37,6 +37,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CadenceStudio.StartupIsolat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CadenceStudio.NotificationPreferences.Tests", "tests\CadenceStudio.NotificationPreferences.Tests\CadenceStudio.NotificationPreferences.Tests.csproj", "{6509D558-E17F-4850-A89B-8C8320A1287B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CadenceStudio.VisualDesign.Tests", "tests\CadenceStudio.VisualDesign.Tests\CadenceStudio.VisualDesign.Tests.csproj", "{A7098203-6E98-426B-8AE9-22AD584CF9C3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -215,6 +217,18 @@ Global
 		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x64.Build.0 = Release|Any CPU
 		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x86.ActiveCfg = Release|Any CPU
 		{6509D558-E17F-4850-A89B-8C8320A1287B}.Release|x86.Build.0 = Release|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Debug|x64.Build.0 = Debug|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Debug|x86.Build.0 = Debug|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Release|x64.ActiveCfg = Release|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Release|x64.Build.0 = Release|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Release|x86.ActiveCfg = Release|Any CPU
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -231,5 +245,6 @@ Global
 		{EBEAE2B4-0511-4473-BB41-8296CE72B0FD} = {AE810139-20B9-48B1-A28F-FFA98141298D}
 		{E68A1C70-36BF-4AE0-B3BE-DA6903A6A9E0} = {AE810139-20B9-48B1-A28F-FFA98141298D}
 		{6509D558-E17F-4850-A89B-8C8320A1287B} = {AE810139-20B9-48B1-A28F-FFA98141298D}
+		{A7098203-6E98-426B-8AE9-22AD584CF9C3} = {AE810139-20B9-48B1-A28F-FFA98141298D}
 	EndGlobalSection
 EndGlobal
