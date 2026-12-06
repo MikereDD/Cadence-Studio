@@ -163,54 +163,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="ChipToggleStyle" TargetType="ToggleButton">
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="Background" Value="{DynamicResource PremiumButtonBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="MinHeight" Value="30" />
-        <Setter Property="Padding" Value="12,5" />
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource AppControlFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="MotionShell" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                        <Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9">
-                            <Grid>
-                                <Border Margin="2" CornerRadius="8" BorderBrush="#30FFFFFF" BorderThickness="1" />
-                                <Ellipse x:Name="ActiveLight" Width="5" Height="5" HorizontalAlignment="Left" Margin="8,0,0,0" Fill="{DynamicResource AccentBrush}" Opacity="0" />
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,0" />
-                            </Grid>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumButtonHoverBrush}"/><Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource ControlThumbBrush}"/></Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumSelectionBrush}" />
-                            <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            <Setter TargetName="Shell" Property="BorderThickness" Value="2" />
-                            <Setter TargetName="ActiveLight" Property="Opacity" Value="1" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="MotionShell" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97" /></Setter.Value></Setter></Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="MotionShell" Property="Opacity" Value="0.36" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="InfoTabToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource ChipToggleStyle}">
-        <Setter Property="MinWidth" Value="78" />
-        <Setter Property="Margin" Value="0,0,8,0" />
-    </Style>
-
     <Style x:Key="UtilityPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="MinWidth" Value="52" />
@@ -305,43 +257,6 @@
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Background="{TemplateBinding Background}"/></ControlTemplate></Setter.Value></Setter>
     </Style>
 
-
-    <Style x:Key="NavToggleButtonStyle" TargetType="ToggleButton">
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="Padding" Value="15,11" />
-        <Setter Property="Margin" Value="0,2" />
-        <Setter Property="FontSize" Value="{DynamicResource AppNavigationFontSize}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="MotionShell" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
-                        <Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <Border x:Name="ActiveRail" Width="4" HorizontalAlignment="Left" Margin="-10,2,0,2" Background="{DynamicResource AccentBrush}" CornerRadius="2" Opacity="0"/>
-                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
-                                <Ellipse x:Name="ActiveLight" Width="7" Height="7" HorizontalAlignment="Right" Fill="{DynamicResource AccentBrush}" Opacity="0"><Ellipse.Effect><DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="9" ShadowDepth="0" Opacity="0.85"/></Ellipse.Effect></Ellipse>
-                            </Grid>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumButtonHoverBrush}"/><Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></Trigger>
-                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumSelectionBrush}"/><Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="ActiveRail" Property="Opacity" Value="1"/><Setter TargetName="ActiveLight" Property="Opacity" Value="1"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="MotionShell" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.98" ScaleY="0.98"/></Setter.Value></Setter></Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 
     <Style x:Key="TransportButtonStyle" TargetType="Button">
         <Setter Property="Width" Value="50" />

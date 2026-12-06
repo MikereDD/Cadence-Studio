@@ -24,13 +24,6 @@
     {
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
-      "identity": "ChipToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
       "identity": "DarkListBoxItemStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
       "count": 1,
       "category": "duplicate-debt"
@@ -53,20 +46,6 @@
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
       "identity": "HeroTransportButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "InfoTabToggleStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "NavToggleButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
       "count": 1,
       "category": "duplicate-debt"
     },
@@ -172,13 +151,6 @@
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
       "identity": "TransportModeButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "TransportModeToggleStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
       "count": 1,
       "category": "duplicate-debt"
     },
@@ -695,7 +667,7 @@
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/Themes/Controls.xaml",
       "identity": "<Setter Property=\"FontSize\" Value=\"11\" />",
-      "count": 3,
+      "count": 1,
       "category": "styling-debt"
     },
     {
@@ -1836,7 +1808,7 @@
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
       "identity": "<Border x:Name=\"ModeShell\" CornerRadius=\"13\" BorderBrush=\"#596573\" BorderThickness=\"1.15\" Padding=\"{TemplateBinding Padding}\">",
-      "count": 2,
+      "count": 1,
       "category": "shadowed-style",
       "note": "in shadowed style TransportModeButtonStyle"
     },
@@ -1860,7 +1832,7 @@
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
       "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"4,4,4,0\" Background=\"#5FFFFFFF\" CornerRadius=\"2\" />",
-      "count": 3,
+      "count": 1,
       "category": "shadowed-style",
       "note": "in shadowed style TransportModeButtonStyle"
     },
@@ -1879,94 +1851,6 @@
       "count": 1,
       "category": "shadowed-style",
       "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"ModeShadow\" Margin=\"1\" CornerRadius=\"13\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"11\" ShadowDepth=\"4\" Opacity=\"0.62\" /></Border.Effect></Border>",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border.Background><LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"#293039\" Offset=\"0\" /><GradientStop Color=\"#15191E\" Offset=\"0.48\" /><GradientStop Color=\"#090B0E\" Offset=\"1\" /></LinearGradientBrush></Border.Background>",
-      "count": 9,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Grid><Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"4,4,4,0\" Background=\"#5FFFFFFF\" CornerRadius=\"2\" /><ContentPresenter HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" /></Grid>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" /><Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"14\" ShadowDepth=\"2\" Opacity=\"0.32\" /></Setter.Value></Setter></Trigger>",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter Property=\"BorderBrush\" Value=\"#596573\" />",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style ChipToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"ModeShadow\" Margin=\"1\" CornerRadius=\"11\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"9\" ShadowDepth=\"3\" Opacity=\"0.54\" /></Border.Effect></Border>",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style ChipToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" /><Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"13\" ShadowDepth=\"2\" Opacity=\"0.24\" /></Setter.Value></Setter><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style ChipToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Trigger Property=\"IsChecked\" Value=\"True\"><Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"{DynamicResource AccentBrush}\" /><Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"13\" ShadowDepth=\"2\" Opacity=\"0.26\" /></Setter.Value></Setter><Setter TargetName=\"ModeShell\" Property=\"Background\" Value=\"{DynamicResource AccentSoftBrush}\" /><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style ChipToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"TabShadow\" Margin=\"1\" CornerRadius=\"10\" Background=\"#01000000\"><Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"9\" ShadowDepth=\"3\" Opacity=\"0.50\" /></Border.Effect></Border>",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style InfoTabToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"TabShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" /><Setter TargetName=\"TabShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"12\" ShadowDepth=\"2\" Opacity=\"0.22\" /></Setter.Value></Setter><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style InfoTabToggleStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Trigger Property=\"IsChecked\" Value=\"True\"><Setter TargetName=\"TabShell\" Property=\"BorderBrush\" Value=\"{DynamicResource ControlActiveBrush}\" /><Setter TargetName=\"TabShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"12\" ShadowDepth=\"2\" Opacity=\"0.26\" /></Setter.Value></Setter><Setter TargetName=\"TabShell\" Property=\"Background\" Value=\"{DynamicResource AccentSoftBrush}\" /><Setter Property=\"Foreground\" Value=\"{DynamicResource TextPrimaryBrush}\" /></Trigger>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style InfoTabToggleStyle"
     },
     {
       "rule": "hex-color",
@@ -2089,14 +1973,6 @@
       "count": 1,
       "category": "shadowed-style",
       "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border Margin=\"2\" CornerRadius=\"8\" BorderBrush=\"#30FFFFFF\" BorderThickness=\"1\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style ChipToggleStyle"
     },
     {
       "rule": "hex-color",

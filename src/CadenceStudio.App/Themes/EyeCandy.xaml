@@ -157,59 +157,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="NavToggleButtonStyle" TargetType="ToggleButton">
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="Padding" Value="15,11" />
-        <Setter Property="Margin" Value="0,2" />
-        <Setter Property="FontSize" Value="{DynamicResource AppNavigationFontSize}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="NavMotion" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                        <Border x:Name="NavShell" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10" Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <Border x:Name="ActiveRail" Width="3" HorizontalAlignment="Left" Margin="-9,2,0,2"
-                                        Background="{DynamicResource AccentBrush}" CornerRadius="2" Visibility="Collapsed" />
-                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="NavShell" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-                            <Setter TargetName="NavShell" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                            <Setter TargetName="ActiveRail" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
-                                <Condition Property="IsChecked" Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="NavShell" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-                            <Setter TargetName="NavShell" Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
-                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                        </MultiTrigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="NavMotion" Property="Opacity" Value="0.78" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Style x:Key="TransportButtonStyle" TargetType="Button">
         <Setter Property="Width" Value="50" />
         <Setter Property="Height" Value="50" />
@@ -341,73 +288,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="TransportModeToggleStyle" TargetType="ToggleButton">
-        <Setter Property="Height" Value="48" />
-        <Setter Property="MinWidth" Value="112" />
-        <Setter Property="Padding" Value="15,0" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="ModeMotion" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                        <Border x:Name="ModeShadow" Margin="1" CornerRadius="13" Background="#01000000"><Border.Effect><DropShadowEffect Color="#000000" BlurRadius="11" ShadowDepth="4" Opacity="0.62" /></Border.Effect></Border>
-                        <Border x:Name="ModeShell" CornerRadius="13" BorderBrush="#596573" BorderThickness="1.15" Padding="{TemplateBinding Padding}">
-                            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#293039" Offset="0" /><GradientStop Color="#15191E" Offset="0.48" /><GradientStop Color="#090B0E" Offset="1" /></LinearGradientBrush></Border.Background>
-                            <Grid><Border Height="1" VerticalAlignment="Top" Margin="4,4,4,0" Background="#5FFFFFFF" CornerRadius="2" /><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" /></Grid>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ModeShell" Property="BorderBrush" Value="#A6B0BC" /><Setter TargetName="ModeShadow" Property="Effect"><Setter.Value><DropShadowEffect Color="#625BFF" BlurRadius="14" ShadowDepth="2" Opacity="0.32" /></Setter.Value></Setter></Trigger>
-                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="ModeShell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /><Setter TargetName="ModeShell" Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="ModeMotion" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.96" ScaleY="0.96" /></Setter.Value></Setter><Setter TargetName="ModeShell" Property="Opacity" Value="0.78" /></Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ModeShell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ModeMotion" Property="Opacity" Value="0.34" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="ChipToggleStyle" TargetType="ToggleButton">
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="BorderBrush" Value="#596573" />
-        <Setter Property="BorderThickness" Value="1.05" />
-        <Setter Property="Padding" Value="12,7" />
-        <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="ModeMotion" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                        <Border x:Name="ModeShadow" Margin="1" CornerRadius="11" Background="#01000000"><Border.Effect><DropShadowEffect Color="#000000" BlurRadius="9" ShadowDepth="3" Opacity="0.54" /></Border.Effect></Border>
-                        <Border x:Name="ModeShell" CornerRadius="11" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#293039" Offset="0" /><GradientStop Color="#15191E" Offset="0.48" /><GradientStop Color="#090B0E" Offset="1" /></LinearGradientBrush></Border.Background>
-                            <Grid>
-                                <Border Height="1" VerticalAlignment="Top" Margin="4,4,4,0" Background="#5FFFFFFF" CornerRadius="2" />
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ModeShell" Property="BorderBrush" Value="#A6B0BC" /><Setter TargetName="ModeShadow" Property="Effect"><Setter.Value><DropShadowEffect Color="#625BFF" BlurRadius="13" ShadowDepth="2" Opacity="0.24" /></Setter.Value></Setter><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></Trigger>
-                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="ModeShell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /><Setter TargetName="ModeShadow" Property="Effect"><Setter.Value><DropShadowEffect Color="#625BFF" BlurRadius="13" ShadowDepth="2" Opacity="0.26" /></Setter.Value></Setter><Setter TargetName="ModeShell" Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="ModeMotion" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97" /></Setter.Value></Setter><Setter TargetName="ModeShell" Property="Opacity" Value="0.80" /></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ModeMotion" Property="Opacity" Value="0.38" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Style x:Key="DarkListBoxItemStyle" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="Transparent" />
@@ -450,41 +330,6 @@
         <Setter Property="FontFamily" Value="Segoe UI Symbol" />
         <Setter Property="FontSize" Value="10" />
         <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style x:Key="InfoTabToggleStyle" TargetType="ToggleButton">
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="BorderBrush" Value="#596573" />
-        <Setter Property="BorderThickness" Value="1.05" />
-        <Setter Property="Padding" Value="10,7" />
-        <Setter Property="Margin" Value="2,0" />
-        <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="TabMotion" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                        <Border x:Name="TabShadow" Margin="1" CornerRadius="10" Background="#01000000"><Border.Effect><DropShadowEffect Color="#000000" BlurRadius="9" ShadowDepth="3" Opacity="0.50" /></Border.Effect></Border>
-                        <Border x:Name="TabShell" CornerRadius="10" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#293039" Offset="0" /><GradientStop Color="#15191E" Offset="0.48" /><GradientStop Color="#090B0E" Offset="1" /></LinearGradientBrush></Border.Background>
-                            <Grid>
-                                <Border Height="1" VerticalAlignment="Top" Margin="4,4,4,0" Background="#5FFFFFFF" CornerRadius="2" />
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabShell" Property="BorderBrush" Value="#A6B0BC" /><Setter TargetName="TabShadow" Property="Effect"><Setter.Value><DropShadowEffect Color="#625BFF" BlurRadius="12" ShadowDepth="2" Opacity="0.22" /></Setter.Value></Setter><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></Trigger>
-                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="TabShell" Property="BorderBrush" Value="{DynamicResource ControlActiveBrush}" /><Setter TargetName="TabShadow" Property="Effect"><Setter.Value><DropShadowEffect Color="#625BFF" BlurRadius="12" ShadowDepth="2" Opacity="0.26" /></Setter.Value></Setter><Setter TargetName="TabShell" Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="TabMotion" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97" /></Setter.Value></Setter><Setter TargetName="TabShell" Property="Opacity" Value="0.80" /></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="TabMotion" Property="Opacity" Value="0.38" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- v1.0-dev.10.5: larger mockup-inspired Now Playing controls. -->
