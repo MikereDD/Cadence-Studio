@@ -122,13 +122,6 @@
     {
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
-      "identity": "PlayerSliderStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
       "identity": "PremiumAccentButtonBrush | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
       "count": 1,
       "category": "intentional-override"
@@ -214,13 +207,6 @@
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
       "identity": "PrimaryPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "SearchBoxStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
       "count": 1,
       "category": "duplicate-debt"
     },
@@ -2248,14 +2234,6 @@
       "identity": "<Border Margin=\"2\" Grid.ColumnSpan=\"2\" CornerRadius=\"12\" BorderBrush=\"#32FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
       "count": 1,
       "category": "depth-effect"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"12\" ShadowDepth=\"3\" Opacity=\"0.32\"/></Setter.Value></Setter>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style SearchBoxStyle"
     },
     {
       "rule": "hex-color",

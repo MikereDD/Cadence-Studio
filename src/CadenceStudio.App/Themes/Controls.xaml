@@ -586,55 +586,9 @@
         </Setter>
     </Style>
 
-    <Style x:Key="PlayerSliderStyle" TargetType="Slider">
-        <Setter Property="Foreground" Value="{DynamicResource ControlFillBrush}" />
-        <Setter Property="Height" Value="22" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Slider">
-                    <Grid VerticalAlignment="Center">
-                        <Border Height="4" Background="{DynamicResource BorderBrush}" CornerRadius="2" />
-                        <Track x:Name="PART_Track">
-                            <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="Slider.DecreaseLarge" Background="{DynamicResource ControlFillBrush}" BorderThickness="0">
-                                    <RepeatButton.Template>
-                                        <ControlTemplate TargetType="RepeatButton">
-                                            <Border Background="{TemplateBinding Background}" Height="4" CornerRadius="2" />
-                                        </ControlTemplate>
-                                    </RepeatButton.Template>
-                                </RepeatButton>
-                            </Track.DecreaseRepeatButton>
-                            <Track.Thumb>
-                                <Thumb Width="12" Height="12">
-                                    <Thumb.Template>
-                                        <ControlTemplate TargetType="Thumb">
-                                            <Ellipse Fill="{DynamicResource ControlThumbBrush}" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
-                                        </ControlTemplate>
-                                    </Thumb.Template>
-                                </Thumb>
-                            </Track.Thumb>
-                            <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0" />
-                            </Track.IncreaseRepeatButton>
-                        </Track>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-
     <Style x:Key="CompactListBoxItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource DarkListBoxItemStyle}">
         <Setter Property="Padding" Value="8,6" />
         <Setter Property="Margin" Value="0,1" />
-    </Style>
-
-    <Style x:Key="SearchBoxStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="11" />
-        <Setter Property="Padding" Value="10,7" />
     </Style>
 
     <Style x:Key="SearchTextBoxStyle" TargetType="TextBox">

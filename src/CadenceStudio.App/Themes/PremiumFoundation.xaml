@@ -396,19 +396,6 @@
     </Style>
 
 
-    <Style x:Key="SearchBoxStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource PremiumButtonBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="12,9" />
-        <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="3" Opacity="0.32"/></Setter.Value></Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource PremiumButtonHoverBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource ControlThumbBrush}"/></Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource PremiumCardHoverBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-        </Style.Triggers>
-    </Style>
-
     <Style x:Key="NavToggleButtonStyle" TargetType="ToggleButton">
         <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
         <Setter Property="FontWeight" Value="SemiBold" />

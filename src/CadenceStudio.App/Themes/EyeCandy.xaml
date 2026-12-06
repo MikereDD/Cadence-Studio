@@ -455,19 +455,6 @@
         <Setter Property="Margin" Value="0,1" />
     </Style>
 
-    <Style x:Key="SearchBoxStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="11,8" />
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource ControlActiveBrush}" />
-                <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
     <Style x:Key="TreeActionButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
         <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="26" />
