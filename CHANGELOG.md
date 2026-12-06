@@ -8,7 +8,8 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 - Add opt-in Amazon Music process-loopback visualization and retain the corrected FFT amplitude scale.
 - Pace visualizer bar rendering at the selected 30/60/120 FPS limit, with time-based motion and settled-handler detachment.
 - Consolidate spectrum effects per visualizer layer.
-- Implement playback-triggered visualizer auto-open and manual-close suppression. External-focus qualification remains incomplete; do not treat the implementation's non-activation intent as a verified guarantee.
+- Implement playback-triggered visualizer auto-open and manual-close suppression without taking focus, including fullscreen mirrors on other displays.
+- Map Now Playing and detached Window Visualizer bars onto their own drawable heights, including the reflection layer.
 - Reserve display headroom for dense spectra at maximum sensitivity, and remove the upper display-ceiling clamp that changed equivalent passages at different levels. Audio samples, FFT normalization and spectral tilt are unchanged.
 - Retire process-audio capture generations before replacement, reject queued callbacks from retired captures, and dispose sources outside the analyzer callback lock. Add deterministic fake-source lifecycle regressions.
 - Add controlled display-range regressions and a fail-closed continuous-focus trace classifier with replay tests.
