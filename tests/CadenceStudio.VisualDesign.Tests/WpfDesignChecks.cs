@@ -275,6 +275,57 @@ internal static class WpfDesignChecks
             Require(shadowing.Count == 0, "SettingsControls.xaml shadows managed keys: " + string.Join(", ", shadowing));
         });
 
+        check("V16 precedence: Apply updates the definition WPF resolves when a later dictionary redefines a managed key", () =>
+        {
+            // A later merged dictionary wins WPF lookup. It duplicates one key of each value kind Apply writes:
+            // a Color, a frozen brush (forces replacement), a size and a font family.
+            var frozen = new SolidColorBrush(Colors.Magenta);
+            frozen.Freeze();
+            var later = new ResourceDictionary
+            {
+                ["SurfaceColor"] = Colors.Magenta,
+                ["TextMutedBrush"] = frozen,
+                ["AppBodyFontSize"] = 99.0,
+                ["AppDisplayFontFamily"] = new FontFamily("Courier New"),
+            };
+            app.Resources.MergedDictionaries.Add(later);
+            var errors = new List<string>();
+            try
+            {
+                foreach (var (theme, profile, scale) in new[] { (AppTheme.Graphite, TypographyProfile.Precision, TextScale.Large), (AppTheme.AuroraPulse, TypographyProfile.Clear, TextScale.ExtraLarge) })
+                {
+                    ThemeManager.Apply(theme);
+                    TypographyManager.Apply(profile, scale);
+                    if (app.FindResource("SurfaceColor") is not Color c || c != Expected(theme, "Surface")) errors.Add($"{theme} SurfaceColor effective {app.FindResource("SurfaceColor")}");
+                    if (BrushColor(app.FindResource("TextMutedBrush"), "TextMutedBrush") != Expected(theme, "TextMuted")) errors.Add($"{theme} TextMutedBrush effective {app.FindResource("TextMutedBrush")}");
+                    if (app.FindResource("AppBodyFontSize") is not double d || d != ExpectedSize(scale, "Body")) errors.Add($"{profile}/{scale} AppBodyFontSize effective {app.FindResource("AppBodyFontSize")}");
+                    if (app.FindResource("AppDisplayFontFamily") is not FontFamily f || f.Source != ExpectedFamily(profile, "Display")) errors.Add($"{profile}/{scale} AppDisplayFontFamily effective {(app.FindResource("AppDisplayFontFamily") as FontFamily)?.Source}");
+                }
+            }
+            finally
+            {
+                app.Resources.MergedDictionaries.Remove(later);
+                Restore();
+            }
+            Require(errors.Count == 0, "write landed in a shadowed definition: " + string.Join("; ", errors));
+        });
+
+        check("V16 precedence: Apply leaves shadowed definitions alone (CadenceUniversal overrides keep the original gradients beneath)", () =>
+        {
+            var shadowed = new List<(string Key, object Before)>();
+            var foundation = app.Resources.MergedDictionaries.First(d => d.Source?.OriginalString.EndsWith("PremiumFoundation.xaml") == true);
+            foreach (var (key, _) in UniversalSolids.Where(u => foundation.Contains(u.Key)))
+                shadowed.Add((key, foundation[key]));
+            Require(shadowed.Count > 0 && shadowed.All(s => s.Before is LinearGradientBrush), "expected shadowed PremiumFoundation gradients");
+            var stops = shadowed.ToDictionary(s => s.Key, s => string.Join(",", ((LinearGradientBrush)s.Before).GradientStops.Select(g => g.Color)));
+            foreach (var theme in Themes) ThemeManager.Apply(theme);
+            Restore();
+            var changed = shadowed.Where(s => !ReferenceEquals(foundation[s.Key], s.Before) ||
+                                              string.Join(",", ((LinearGradientBrush)foundation[s.Key]).GradientStops.Select(g => g.Color)) != stops[s.Key])
+                                  .Select(s => s.Key).ToList();
+            Require(changed.Count == 0, "shadowed gradients rewritten: " + string.Join(", ", changed));
+        });
+
         ContrastChecks(check);
         LiveSwitchChecks(check);
     }

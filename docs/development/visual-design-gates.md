@@ -30,6 +30,15 @@ definitions.
 - **Resource scopes:** `Apply` never rewrites a window- or view-local resource, and a local override still
   wins in its own scope.
 - **Settings 2.0:** `SettingsControls.xaml` defines no theme- or typography-managed key.
+- **Resource precedence:**
+  - A merged dictionary added after all others redefines a Color, a frozen brush, a size and a font family.
+    After `Apply`, every one still resolves to the selected theme, profile and size.
+  - The PremiumFoundation gradients beneath the ten CadenceUniversal solid overrides are never rewritten.
+  - The managers write managed values to the `Application.Resources` root. `ResourceDictionary.Contains` also
+    searches merged dictionaries, so the first match is always the root. WPF resolves the root before any merged
+    dictionary.
+  - The XAML copies in `Colors.xaml` and `Typography.xaml` are startup defaults. After the first switch they are
+    stale but never resolved. Do not remove them, and do not read managed values from a specific dictionary.
 - **Contrast:** for every theme, text on window/sidebar/surface/raised/hover/selection is at least 4.5:1,
   on-accent text (`CadenceOnAccentBrush` = Window colour on Accent) is at least 4.5:1, and the accent
   indicator against window/surface is at least 3:1.
