@@ -271,13 +271,13 @@
             <ItemsControl Grid.Row="0" ItemsSource="{Binding VisualizerBars}" VerticalAlignment="Bottom" Height="230" Opacity="0.34" IsHitTestVisible="False">
                 <ItemsControl.Effect><BlurEffect Radius="11"/></ItemsControl.Effect>
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate><DataTemplate><Border Height="{Binding ExpandedHeight}" Margin="1,0" VerticalAlignment="Bottom" Background="{Binding ExpandedFill}" CornerRadius="5"/></DataTemplate></ItemsControl.ItemTemplate>
+                <ItemsControl.ItemTemplate><DataTemplate><Border Height="{Binding Level, Converter={StaticResource VisualizerStageHeightConverter}, ConverterParameter=230}" Margin="1,0" VerticalAlignment="Bottom" Background="{Binding ExpandedFill}" CornerRadius="5"/></DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
             <ItemsControl Grid.Row="0" ItemsSource="{Binding VisualizerBars}" VerticalAlignment="Bottom" Height="230">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Height="{Binding ExpandedHeight}" Margin="2,0" VerticalAlignment="Bottom" Background="{Binding ExpandedFill}" CornerRadius="3,3,1,1">
+                        <Border Height="{Binding Level, Converter={StaticResource VisualizerStageHeightConverter}, ConverterParameter=230}" Margin="2,0" VerticalAlignment="Bottom" Background="{Binding ExpandedFill}" CornerRadius="3,3,1,1">
                             <Border.Effect><DropShadowEffect Color="#AAFFFFFF" BlurRadius="12" ShadowDepth="0" Opacity="0.32"/></Border.Effect>
                         </Border>
                     </DataTemplate>
@@ -288,7 +288,7 @@
                 <ItemsControl.RenderTransform><ScaleTransform ScaleY="-0.68"/></ItemsControl.RenderTransform>
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate><Border Height="{Binding ExpandedHeight}" Margin="2,0" VerticalAlignment="Top" Background="{Binding ExpandedFill}" CornerRadius="1,1,3,3"><Border.Effect><BlurEffect Radius="2"/></Border.Effect></Border></DataTemplate>
+                    <DataTemplate><Border Height="{Binding Level, Converter={StaticResource VisualizerStageHeightConverter}, ConverterParameter=170}" Margin="2,0" VerticalAlignment="Top" Background="{Binding ExpandedFill}" CornerRadius="1,1,3,3"><Border.Effect><BlurEffect Radius="2"/></Border.Effect></Border></DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </Grid>

@@ -22,6 +22,7 @@
             </ResourceDictionary.MergedDictionaries>
             <converters:ByteArrayToImageSourceConverter x:Key="AlbumArtConverter" />
             <converters:LibraryRowWidthConverter x:Key="LibraryRowWidthConverter" />
+            <converters:VisualizerStageHeightConverter x:Key="VisualizerStageHeightConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         </ResourceDictionary>
     </Application.Resources>

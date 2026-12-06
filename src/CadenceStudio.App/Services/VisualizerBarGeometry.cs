@@ -18,6 +18,13 @@ internal static class VisualizerBarGeometry
     public static double ExpandedMaximum(double availableHeight) =>
         Math.Clamp(availableHeight / 2d, ExpandedBarFloor + 1d, ExpandedBarCeiling);
 
+    /// <summary>
+    /// Height of a bar on a detached visualizer stage: the silence floor at level 0, the full stage at level 1.
+    /// The window visualizer has its own stage and must not inherit the Now Playing ceiling.
+    /// </summary>
+    public static double StageHeight(double level, double stage) =>
+        ExpandedHeight(level, Math.Max(ExpandedBarFloor, stage));
+
     public static double ExpandedHeight(double level, double maximum) =>
         ExpandedBarFloor + (double.IsNaN(level) ? 0d : Math.Clamp(level, 0d, 1d)) * Math.Max(0d, maximum - ExpandedBarFloor);
 }

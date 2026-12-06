@@ -295,6 +295,77 @@ Check("Expanded geometry: every view-model writer of ExpandedHeight uses the sha
     }
 });
 
+// --- Detached window geometry (AV2.3): the window visualizer has its own 230 px stage. ---
+
+Check("Detached geometry: full level fills the stage and silence keeps the floor", () =>
+{
+    const double stage = 230;
+    Require(VisualizerBarGeometry.StageHeight(1, stage) == stage, "full level does not reach the stage height");
+    Require(VisualizerBarGeometry.StageHeight(0, stage) == VisualizerBarGeometry.ExpandedBarFloor, "silence floor changed");
+    Require(VisualizerBarGeometry.StageHeight(double.NaN, stage) == VisualizerBarGeometry.ExpandedBarFloor, "NaN level not floored");
+    Require(VisualizerBarGeometry.StageHeight(-1, stage) == VisualizerBarGeometry.ExpandedBarFloor, "negative level below floor");
+    Require(VisualizerBarGeometry.StageHeight(3, stage) == stage, "over-range level not capped");
+    var previous = -1d;
+    foreach (var level in new[] { 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0 })
+    {
+        var height = VisualizerBarGeometry.StageHeight(level, stage);
+        Require(height > previous + 10, $"{level}: {height} not distinguishable from {previous}");
+        previous = height;
+    }
+});
+
+Check("Detached geometry: the detached stage is independent of the main window's bar ceiling", () =>
+{
+    // A dense passage (level 0.6) must use well over a third of the detached stage.
+    Require(VisualizerBarGeometry.StageHeight(0.6, 230) > 230 * 0.5, "dense passage compressed in the detached stage");
+    Require(VisualizerBarGeometry.StageHeight(1, 230) > VisualizerBarGeometry.ExpandedBarCeiling, "detached stage limited by main ceiling");
+});
+
+Check("Detached window: each bar layer maps Level onto its own layer height", () =>
+{
+    // Glow and bars share the 230 px stage above the horizon; the reflection layer is 170 px tall (then flipped and
+    // scaled by -0.68). A layer mapped to a taller stage than its own is clipped to a flat wall below full level.
+    var xaml = File.ReadAllText(RepoFile("src/CadenceStudio.App/WindowVisualizerWindow.xaml"));
+    Require(!xaml.Contains("{Binding ExpandedHeight}", StringComparison.Ordinal), "detached window still uses the main-window mapping");
+    var layers = System.Text.RegularExpressions.Regex.Matches(xaml,
+        "<ItemsControl Grid\\.Row=\"\\d\" ItemsSource=\"\\{Binding VisualizerBars\\}\" VerticalAlignment=\"(?:Top|Bottom)\" Height=\"(\\d+)\"" +
+        "(?:(?!</ItemsControl>).)*?Height=\"\\{Binding Level, Converter=\\{StaticResource VisualizerStageHeightConverter\\}, ConverterParameter=(\\d+)\\}\"",
+        System.Text.RegularExpressions.RegexOptions.Singleline);
+    Require(layers.Count == 3, $"expected 3 detached bar layers bound through the stage converter, found {layers.Count}");
+    var heights = new List<string>();
+    foreach (System.Text.RegularExpressions.Match m in layers)
+    {
+        heights.Add(m.Groups[1].Value);
+        Require(m.Groups[1].Value == m.Groups[2].Value, $"layer {m.Groups[1].Value} px is mapped onto a {m.Groups[2].Value} px stage");
+    }
+    Require(string.Join(",", heights) == "230,230,170", $"detached layer heights changed: {string.Join(",", heights)}");
+});
+
+Check("Detached window: no layer clips below full level", () =>
+{
+    var xaml = File.ReadAllText(RepoFile("src/CadenceStudio.App/WindowVisualizerWindow.xaml"));
+    var layers = System.Text.RegularExpressions.Regex.Matches(xaml,
+        "<ItemsControl Grid\\.Row=\"\\d\" ItemsSource=\"\\{Binding VisualizerBars\\}\" VerticalAlignment=\"(?:Top|Bottom)\" Height=\"(\\d+)\"" +
+        "(?:(?!</ItemsControl>).)*?ConverterParameter=(\\d+)\\}", System.Text.RegularExpressions.RegexOptions.Singleline);
+    Require(layers.Count == 3, $"expected 3 detached bar layers, found {layers.Count}");
+    foreach (System.Text.RegularExpressions.Match m in layers)
+    {
+        var layer = double.Parse(m.Groups[1].Value);
+        var stage = double.Parse(m.Groups[2].Value);
+        foreach (var level in new[] { 0.5, 0.75, 0.9, 0.99 })
+            Require(VisualizerBarGeometry.StageHeight(level, stage) < layer, $"level {level} clipped in the {layer} px layer (stage {stage})");
+    }
+});
+
+Check("Detached window: the stage converter delegates to the shared geometry and is registered", () =>
+{
+    var converter = File.ReadAllText(RepoFile("src/CadenceStudio.App/Converters/VisualizerStageHeightConverter.cs"));
+    Require(converter.Contains("VisualizerBarGeometry.StageHeight(", StringComparison.Ordinal), "converter does not use the shared geometry");
+    var app = File.ReadAllText(RepoFile("src/CadenceStudio.App/App.xaml"));
+    Require(app.Contains("<converters:VisualizerStageHeightConverter x:Key=\"VisualizerStageHeightConverter\" />", StringComparison.Ordinal),
+        "converter not registered in App.xaml");
+});
+
 Console.WriteLine($"Checks: {checks}  Failures: {failures}");
 return failures == 0 ? 0 : 1;
 
