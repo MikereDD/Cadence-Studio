@@ -696,7 +696,8 @@ public partial class WindowVisualizerWindow : Window
             {
                 if (_displayMirrors.Any(mirror => string.Equals(mirror._forcedDisplayName, display,
                         StringComparison.OrdinalIgnoreCase))) continue;
-                var mirror = new WindowVisualizerWindow(_viewModel, true, display, this);
+                // Mirrors only extend the picture to other displays; they never take focus.
+                var mirror = new WindowVisualizerWindow(_viewModel, true, display, this) { ShowActivated = false };
                 _displayMirrors.Add(mirror);
                 mirror.Closed += (_, _) => _displayMirrors.Remove(mirror);
                 mirror.Show();

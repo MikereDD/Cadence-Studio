@@ -366,6 +366,27 @@ Check("Detached window: the stage converter delegates to the shared geometry and
         "converter not registered in App.xaml");
 });
 
+// --- Window visualizer focus contract (AV2.2): opening on other displays must not take focus. ---
+
+Check("Window visualizer focus: display mirrors are shown without activation", () =>
+{
+    var source = File.ReadAllText(RepoFile("src/CadenceStudio.App/WindowVisualizerWindow.xaml.cs"));
+    var creations = System.Text.RegularExpressions.Regex.Matches(source, @"new WindowVisualizerWindow\(([^;]*?)\)\s*(\{[^}]*\})?\s*;");
+    Require(creations.Count == 1, $"expected one display-mirror creation, found {creations.Count}");
+    var initializer = creations[0].Groups[2].Value;
+    Require(System.Text.RegularExpressions.Regex.IsMatch(initializer, @"ShowActivated\s*=\s*false"),
+        "display mirrors use WPF's default ShowActivated=true and can take the foreground");
+    Require(!System.Text.RegularExpressions.Regex.IsMatch(source, @"mirror\.(Activate|Focus)\(\)"), "display mirrors are explicitly activated");
+});
+
+Check("Window visualizer focus: auto-open shows the primary window without activation", () =>
+{
+    var source = File.ReadAllText(RepoFile("src/CadenceStudio.App/MainWindow.xaml.cs"));
+    Require(source.Contains("new WindowVisualizerWindow(_viewModel) { ShowActivated = activate }", StringComparison.Ordinal), "primary activation flag changed");
+    Require(System.Text.RegularExpressions.Regex.IsMatch(source, @"OnWindowVisualizerAutoOpenRequested[\s\S]*?ShowWindowVisualizer\(activate: false\)"),
+        "auto-open no longer requests a non-activating window");
+});
+
 Console.WriteLine($"Checks: {checks}  Failures: {failures}");
 return failures == 0 ? 0 : 1;
 
