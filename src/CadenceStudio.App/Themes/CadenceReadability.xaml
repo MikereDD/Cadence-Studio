@@ -19,19 +19,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
 
-    <!-- Maintain the existing geometry while making small actions scale with
-         Standard/Large/Extra Large instead of fixed 10.5/11.5 pixel values. -->
-    <Style x:Key="UtilityPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
-        <Setter Property="FontSize" Value="{DynamicResource AppControlFontSize}" />
-    </Style>
-    <Style x:Key="StatusPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
-        <Setter Property="MinHeight" Value="28" />
-        <Setter Property="Padding" Value="11,4" />
-        <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="IsHitTestVisible" Value="False" />
-    </Style>
-
     <!-- The library folder row now uses the active typography scale, and
          keyboard navigation shows an accent border without a noisy glow. -->
     <Style x:Key="DarkTreeViewItemStyle" TargetType="TreeViewItem">

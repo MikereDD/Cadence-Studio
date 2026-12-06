@@ -17,13 +17,6 @@
     {
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
-      "identity": "AccentPillButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
       "identity": "DarkListBoxItemStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
       "count": 1,
       "category": "duplicate-debt"
@@ -31,14 +24,7 @@
     {
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
-      "identity": "FocusModeButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "PillButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "identity": "PillButtonStyle | src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
       "count": 1,
       "category": "duplicate-debt"
     },
@@ -108,35 +94,7 @@
     {
       "rule": "duplicate-key",
       "file": "(global dictionaries)",
-      "identity": "PrimaryPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "StatusPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "TransportModeButtonStyle | src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "TreeActionButtonStyle | src/CadenceStudio.App/Themes/Controls.xaml > src/CadenceStudio.App/Themes/EyeCandy.xaml > src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
-      "count": 1,
-      "category": "duplicate-debt"
-    },
-    {
-      "rule": "duplicate-key",
-      "file": "(global dictionaries)",
-      "identity": "UtilityPillButtonStyle | src/CadenceStudio.App/Themes/PremiumFoundation.xaml > src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceReadability.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
+      "identity": "TreeActionButtonStyle | src/CadenceStudio.App/Themes/CadenceUniversal.xaml > src/CadenceStudio.App/Themes/CadenceRings.xaml",
       "count": 1,
       "category": "duplicate-debt"
     },
@@ -577,22 +535,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"11.5\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style UtilityPillButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"10.5\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style StatusPillButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/CadenceUniversal.xaml",
       "identity": "<Setter Property=\"FontSize\" Value=\"12\" />",
       "count": 1,
       "category": "shadowed-style",
@@ -628,66 +570,10 @@
     },
     {
       "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"10\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TreeActionButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"10\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TreeActionButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"11\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style FocusModeButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"11.5\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style UtilityPillButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"10.5\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style StatusPillButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
       "identity": "<TextBlock x:Name=\"Arrow\" Text=\"⌄\" FontFamily=\"Segoe UI Symbol\" FontSize=\"14\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextPrimaryBrush}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" />",
       "count": 1,
       "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Setter Property=\"FontSize\" Value=\"12\"/>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TreeActionButtonStyle"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Style x:Key=\"FocusModeButtonStyle\" TargetType=\"Button\" BasedOn=\"{StaticResource PillButtonStyle}\"><Setter Property=\"Padding\" Value=\"12,7\"/><Setter Property=\"FontSize\" Value=\"11\"/></Style>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style FocusModeButtonStyle"
     },
     {
       "rule": "font-size-literal",
@@ -1280,22 +1166,6 @@
     {
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/Themes/Controls.xaml",
-      "identity": "<Setter TargetName=\"Shell\" Property=\"BorderBrush\" Value=\"#46505E\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
-      "identity": "<Setter Property=\"BorderBrush\" Value=\"#46505E\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/Controls.xaml",
       "identity": "<Setter Property=\"Background\" Value=\"#B8464F\" />",
       "count": 1,
       "category": "styling-debt"
@@ -1327,302 +1197,6 @@
       "identity": "<Setter Property=\"Foreground\" Value=\"#4A5361\" />",
       "count": 1,
       "category": "styling-debt"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter Property=\"BorderBrush\" Value=\"#5B6674\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"ShadowShell\" Margin=\"1\" CornerRadius=\"12\" Background=\"#01000000\">",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"10\" ShadowDepth=\"3\" Opacity=\"0.58\" /></Border.Effect>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#2B323A\" Offset=\"0\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#171B20\" Offset=\"0.52\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#090B0E\" Offset=\"1\" />",
-      "count": 2,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"InnerShell\" CornerRadius=\"10\" BorderBrush=\"#3AFFFFFF\" BorderThickness=\"0.8\">",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#303844\" Offset=\"0\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#181D24\" Offset=\"0.55\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#0A0D11\" Offset=\"1\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"8,4,8,0\" Background=\"#74FFFFFF\" CornerRadius=\"2\" Opacity=\"0.55\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border Height=\"1\" VerticalAlignment=\"Bottom\" Margin=\"8,0,8,4\" Background=\"#35000000\" CornerRadius=\"2\" Opacity=\"0.75\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter TargetName=\"OuterShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"13\" ShadowDepth=\"2\" Opacity=\"0.28\" /></Setter.Value>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter Property=\"BorderBrush\" Value=\"#B9B3FF\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"14\" ShadowDepth=\"2\" Opacity=\"0.34\" /></Border.Effect>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#3A3F6F\" Offset=\"0\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#252A4E\" Offset=\"0.48\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#111527\" Offset=\"1\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"InnerShell\" CornerRadius=\"10\" BorderBrush=\"#60FFFFFF\" BorderThickness=\"0.8\">",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#8A87F4\" Offset=\"0\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#5C5BAE\" Offset=\"0.44\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#2E345F\" Offset=\"0.76\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#171B30\" Offset=\"1\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"8,4,8,0\" Background=\"#98FFFFFF\" CornerRadius=\"2\" Opacity=\"0.72\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border Height=\"1\" VerticalAlignment=\"Bottom\" Margin=\"8,0,8,4\" Background=\"#3A000000\" CornerRadius=\"2\" Opacity=\"0.78\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"FocusRing\" Margin=\"-2\" CornerRadius=\"13\" BorderBrush=\"#D1CDFF\" BorderThickness=\"1.2\" Opacity=\"0\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter TargetName=\"OuterShell\" Property=\"BorderBrush\" Value=\"#D8D4FF\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter.Value><DropShadowEffect Color=\"#726DFF\" BlurRadius=\"16\" ShadowDepth=\"2\" Opacity=\"0.44\" /></Setter.Value>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"ModeShadow\" Margin=\"1\" CornerRadius=\"13\" Background=\"#01000000\">",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"11\" ShadowDepth=\"4\" Opacity=\"0.62\" /></Border.Effect>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border x:Name=\"ModeShell\" CornerRadius=\"13\" BorderBrush=\"#596573\" BorderThickness=\"1.15\" Padding=\"{TemplateBinding Padding}\">",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#293039\" Offset=\"0\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<GradientStop Color=\"#15191E\" Offset=\"0.48\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border Height=\"1\" VerticalAlignment=\"Top\" Margin=\"4,4,4,0\" Background=\"#5FFFFFFF\" CornerRadius=\"2\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter TargetName=\"ModeShell\" Property=\"BorderBrush\" Value=\"#A6B0BC\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter TargetName=\"ModeShadow\" Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#625BFF\" BlurRadius=\"14\" ShadowDepth=\"2\" Opacity=\"0.32\" /></Setter.Value></Setter>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style TransportModeButtonStyle"
     },
     {
       "rule": "hex-color",
@@ -1665,78 +1239,6 @@
       "identity": "<Setter Property=\"Effect\"><Setter.Value><DropShadowEffect Color=\"#000000\" BlurRadius=\"14\" ShadowDepth=\"4\" Opacity=\"0.38\" /></Setter.Value></Setter>",
       "count": 1,
       "category": "depth-effect"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border x:Name=\"Shadow\" Margin=\"1,2,1,0\" CornerRadius=\"10\" Background=\"#01000000\">",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"9\" ShadowDepth=\"2\" Opacity=\"0.32\" /></Border.Effect>",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border x:Name=\"InnerHighlight\" Margin=\"1\" CornerRadius=\"9\" BorderBrush=\"#20FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border Height=\"1\" Margin=\"11,3,11,0\" VerticalAlignment=\"Top\" Background=\"#70FFFFFF\" Opacity=\"0.38\" CornerRadius=\"1\" IsHitTestVisible=\"False\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Setter TargetName=\"InnerHighlight\" Property=\"BorderBrush\" Value=\"#34FFFFFF\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style PillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border x:Name=\"Shadow\" Margin=\"1,2,1,0\" CornerRadius=\"11\" Background=\"#01000000\">",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border x:Name=\"InnerHighlight\" Margin=\"1\" CornerRadius=\"10\" BorderBrush=\"#38FFFFFF\" BorderThickness=\"1\" IsHitTestVisible=\"False\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Border Height=\"1\" Margin=\"12,3,12,0\" VerticalAlignment=\"Top\" Background=\"#A0FFFFFF\" Opacity=\"0.48\" CornerRadius=\"1\" IsHitTestVisible=\"False\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/PremiumFoundation.xaml",
-      "identity": "<Setter TargetName=\"InnerHighlight\" Property=\"BorderBrush\" Value=\"#55FFFFFF\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
     },
     {
       "rule": "hex-color",
@@ -1998,14 +1500,6 @@
       "identity": "<Setter Property=\"Foreground\" Value=\"White\" />",
       "count": 2,
       "category": "styling-debt"
-    },
-    {
-      "rule": "named-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Setter Property=\"Foreground\" Value=\"White\" />",
-      "count": 1,
-      "category": "shadowed-style",
-      "note": "in shadowed style AccentPillButtonStyle"
     },
     {
       "rule": "named-color",
