@@ -105,6 +105,19 @@ from the implicit style. Non-string content keeps the default behaviour. A rende
 **Not yet verifiable offscreen:** hover, pressed and keyboard-focus rendering. Template triggers are verified
 statically; their colours are verified by contrast. A live desktop check needs separate approval.
 
+## Dead-definition cleanup
+
+V1.1 removes 77 shadowed definitions in eight focused families without changing any effective global value.
+The 244-key effective-style snapshots and all 2,460 existing gallery images remain identical across the cleanup.
+Three earlier definitions still supply live `BasedOn` chains and are deliberately retained, as are all Settings
+compatibility aliases. See [dead-style cleanup](design-system-cleanup.md) for the retained bases, lint counts,
+commit sequence and evidence boundaries.
+
+The primary/destructive styles above are new definitions, not workspace adoption. Their dedicated action sheets
+and rendered-label checks are separate from the unchanged existing-control gallery. A changelog update can move
+later text outside the gallery's fixed 1100×800 UpdatesView crop; that is a reviewed content difference, not a
+claim that the cropped footer remains visible or that every screenshot is identical.
+
 ## Not yet in the design system
 
 - Adoption by other workspaces is V1.2 and starts only after the foundation is qualified.

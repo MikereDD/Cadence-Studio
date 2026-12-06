@@ -1,4 +1,4 @@
-# Visual design gates (V1.4a)
+# Visual design gates (V1.1 qualification; V1.4a gate foundation)
 
 Cadence Studio's visual foundation work (V1) is guarded by two gates. Both must pass before any shared
 resource, style or theme change is committed.
@@ -45,8 +45,8 @@ definitions.
   `AccentTextBrush` on `AccentBrush` fails in Obsidian Gold (2.08:1) and Aurora Pulse (1.85:1) (audit V19).
   Those two exceptions are listed explicitly. A separate guard fails if any referenced style renders
   `AccentTextBrush`.
-- **Live switch:** every keyed style referenced from XAML or defined by Settings 2.0 (83 sample cells)
-  re-renders on a theme change. Every cell must also change on a text-size change unless it is listed in
+- **Live switch:** every sampled keyed style referenced from XAML or defined by Settings 2.0 (98 hosted
+  sample cells in the V1.1 gallery) re-renders on a theme change. Every cell must also change on a text-size change unless it is listed in
   `ScaleIndependentCells` with a reason. The two known non-scaling styles (V24) are listed as defects.
   If a listed style starts scaling, the check fails until its entry is removed.
 
@@ -119,6 +119,40 @@ It lives outside the repository under the V1 qualification evidence folder, with
 Shared resource changes that must preserve appearance (Settings 2.0 aliases, dead-duplicate removal) need
 an empty expectations list. Intended visual changes are listed path by path and reviewed in the diff
 images.
+
+## V1.1 action and cleanup qualification
+
+The action hierarchy adds tests for semantic theme tokens, enabled-state contrast, layout identity across
+three typography profiles and three text sizes, non-layout focus-ring structure, and actual rendered label
+foreground/pixels. See [design system](design-system.md). Rendered plain-string and access-key content need
+coverage: setting Button.Foreground alone does not override an application-level implicit TextBlock style.
+
+```
+dotnet run -c Release --project tests/CadenceStudio.VisualDesign.Tests -- --dump-effective-styles <file>
+```
+
+This 244-key snapshot expands the effective resource values and BasedOn chains. Repeated baseline dumps
+must be byte-identical before using it to justify removing a shadowed definition. Each cleanup-family dump
+must equal that baseline; a live-base removal mutant must differ. All eight accepted family snapshots are
+identical. The primary/destructive styles remain unadopted, so their dedicated six-theme action sheets and
+rendered-label tests supplement rather than replace the existing gallery.
+
+The V1.1 existing-image gallery contains **2,460 images** (the prior 2,100 plus 360 neutral-style cells).
+Each cleanup step and the complete `344cfc1` to `0f0270d` range have zero pixel differences. Contact sheets
+and newly generated diff images are not counted as acceptance images. Six Standard UpdatesView captures
+changed at the action commit because of its new changelog bullet. Those content changes, including the
+following footer moving below the fixed-height crop, are recorded separately; the raw failing comparison
+is preserved. Final candidate comparisons require explicit path-specific content expectations and reject
+stale expectations.
+
+The ratchet totals after cleanup are duplicate keys 13, font-size literals 93, hex colours 110, named colours
+4 and native message boxes 12. These totals use entry multiplicities; they are not JSON entry counts or the
+external audit's count of every global dictionary collision. See [cleanup notes](design-system-cleanup.md).
+
+Final qualification uses an exact committed export, the complete console/bridge/Python matrix, Release and
+Debug builds, the final gallery comparison and independent review including the action commit. Keep all
+source/artifact manifests, command exit records and negative controls outside the repository. Do not stage
+`scripts/__pycache__/`. Preserve earlier evidence and do not begin V1.2 adoption before owner review.
 
 The gallery is representative, not exhaustive. `RenderTargetBitmap` does not capture hover or press
 states, window chrome, WebView2 content or the MainWindow composition. Those surfaces need separately
