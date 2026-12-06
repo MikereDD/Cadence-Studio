@@ -81,4 +81,23 @@
         <GradientStop Color="#12161C" Offset="0.5" />
         <GradientStop Color="#080A0E" Offset="1" />
     </LinearGradientBrush>
+    <!-- Semantic action colours (V1.1). Startup defaults; ThemeManager writes the active theme. -->
+    <Color x:Key="PrimaryActionColor">#D7DCE4</Color>
+    <Color x:Key="PrimaryActionHoverColor">#ADB6C2</Color>
+    <Color x:Key="PrimaryActionPressedColor">#F2F4F7</Color>
+    <Color x:Key="OnPrimaryActionColor">#07090C</Color>
+    <Color x:Key="DestructiveActionColor">#D96F78</Color>
+    <Color x:Key="DestructiveActionHoverColor">#DE878F</Color>
+    <Color x:Key="DestructiveActionPressedColor">#E39DA4</Color>
+    <Color x:Key="OnDestructiveActionColor">#07090C</Color>
+    <Color x:Key="FocusRingColor">#F6F7F9</Color>
+    <SolidColorBrush x:Key="PrimaryActionBrush" Color="{StaticResource PrimaryActionColor}" />
+    <SolidColorBrush x:Key="PrimaryActionHoverBrush" Color="{StaticResource PrimaryActionHoverColor}" />
+    <SolidColorBrush x:Key="PrimaryActionPressedBrush" Color="{StaticResource PrimaryActionPressedColor}" />
+    <SolidColorBrush x:Key="OnPrimaryActionBrush" Color="{StaticResource OnPrimaryActionColor}" />
+    <SolidColorBrush x:Key="DestructiveActionBrush" Color="{StaticResource DestructiveActionColor}" />
+    <SolidColorBrush x:Key="DestructiveActionHoverBrush" Color="{StaticResource DestructiveActionHoverColor}" />
+    <SolidColorBrush x:Key="DestructiveActionPressedBrush" Color="{StaticResource DestructiveActionPressedColor}" />
+    <SolidColorBrush x:Key="OnDestructiveActionBrush" Color="{StaticResource OnDestructiveActionColor}" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="{StaticResource FocusRingColor}" />
 </ResourceDictionary>

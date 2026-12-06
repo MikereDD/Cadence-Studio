@@ -148,6 +148,18 @@ public static class ThemeManager
         SetColorAndBrush("ControlThumbColor", "ControlThumbBrush", palette.ControlThumb);
         SetColorAndBrush("ControlActiveColor", "ControlActiveBrush", palette.ControlActive);
         SetColorAndBrush("AccentSoftColor", "AccentSoftBrush", palette.AccentSoft);
+
+        // Semantic action colours (V1.1). Text on primary and destructive fills uses the window
+        // colour, which keeps 4.5:1 or better in every theme; light text fails on several accents.
+        SetColorAndBrush("PrimaryActionColor", "PrimaryActionBrush", palette.Accent);
+        SetColorAndBrush("PrimaryActionHoverColor", "PrimaryActionHoverBrush", palette.ControlActive);
+        SetColorAndBrush("PrimaryActionPressedColor", "PrimaryActionPressedBrush", palette.ControlThumb);
+        SetColorAndBrush("OnPrimaryActionColor", "OnPrimaryActionBrush", palette.Window);
+        SetColorAndBrush("DestructiveActionColor", "DestructiveActionBrush", palette.Danger);
+        SetColorAndBrush("DestructiveActionHoverColor", "DestructiveActionHoverBrush", Blend(palette.Danger, palette.TextPrimary, 0.18));
+        SetColorAndBrush("DestructiveActionPressedColor", "DestructiveActionPressedBrush", Blend(palette.Danger, palette.TextPrimary, 0.34));
+        SetColorAndBrush("OnDestructiveActionColor", "OnDestructiveActionBrush", palette.Window);
+        SetColorAndBrush("FocusRingColor", "FocusRingBrush", palette.TextPrimary);
         SetColorAndBrush("VisualizerBand0Color", "VisualizerBand0Brush", palette.VisualizerBand0);
         SetColorAndBrush("VisualizerBand1Color", "VisualizerBand1Brush", palette.VisualizerBand1);
         SetColorAndBrush("VisualizerBand2Color", "VisualizerBand2Brush", palette.VisualizerBand2);
@@ -210,6 +222,11 @@ public static class ThemeManager
             parsed[16], parsed[17], parsed[18], parsed[19], parsed[20], parsed[21], parsed[22], parsed[23],
             parsed[24], parsed[25], parsed[26], parsed[27], parsed[28], parsed[29], parsed[30], parsed[31], parsed[32]);
     }
+
+    private static Color Blend(Color from, Color to, double amount) => Color.FromRgb(
+        (byte)Math.Round(from.R + (to.R - from.R) * amount),
+        (byte)Math.Round(from.G + (to.G - from.G) * amount),
+        (byte)Math.Round(from.B + (to.B - from.B) * amount));
 
     private static Color ParseColor(string value) =>
         (Color)ColorConverter.ConvertFromString(value);

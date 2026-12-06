@@ -2,7 +2,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
-    xmlns:settings="clr-namespace:CadenceStudio.App.Views">
+    xmlns:settings="clr-namespace:CadenceStudio.App.Views"
+    xmlns:converters="clr-namespace:CadenceStudio.App.Converters">
 
     <!-- Cadence design system (V1.1): the Settings 2.0 visual language under neutral,
          application-wide names. ThemeManager and TypographyManager remain authoritative for
@@ -24,6 +25,10 @@
     <sys:Double x:Key="CadenceNavigationMinHeight">46</sys:Double>
     <sys:Double x:Key="CadenceChoiceMinHeight">72</sys:Double>
     <sys:Double x:Key="CadenceDisabledOpacity">0.45</sys:Double>
+    <!-- Keyboard focus ring for filled actions: drawn 3 px outside the 8 px control radius, so it never changes layout. -->
+    <Thickness x:Key="CadenceFocusRingMargin">-3</Thickness>
+    <CornerRadius x:Key="CadenceFocusRingCornerRadius">11</CornerRadius>
+    <Thickness x:Key="CadenceFocusRingThickness">2</Thickness>
 
     <Style x:Key="CadencePageTitleStyle"
            TargetType="TextBlock">
@@ -449,6 +454,171 @@
                             <Setter TargetName="Shell"
                                     Property="Background"
                                     Value="{DynamicResource AccentSoftBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Shell"
+                                    Property="Opacity"
+                                    Value="{StaticResource CadenceDisabledOpacity}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Labels of filled action buttons: same TextBlock/AccessText choice as WPF's ContentPresenter, with the
+         colour set locally so the application's implicit TextBlock style cannot replace the on-action token. -->
+    <converters:ActionLabelTemplateSelector x:Key="CadenceActionLabelSelector">
+        <converters:ActionLabelTemplateSelector.TextTemplate>
+            <DataTemplate>
+                <TextBlock Text="{Binding}"
+                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </DataTemplate>
+        </converters:ActionLabelTemplateSelector.TextTemplate>
+        <converters:ActionLabelTemplateSelector.AccessTextTemplate>
+            <DataTemplate>
+                <AccessText Text="{Binding}">
+                    <AccessText.Resources>
+                        <Style TargetType="TextBlock"
+                               BasedOn="{StaticResource {x:Type TextBlock}}">
+                            <Setter Property="Foreground"
+                                    Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Style>
+                    </AccessText.Resources>
+                </AccessText>
+            </DataTemplate>
+        </converters:ActionLabelTemplateSelector.AccessTextTemplate>
+    </converters:ActionLabelTemplateSelector>
+
+    <!-- Action hierarchy (V1.1). Secondary is the established Settings 2.0 button, unchanged. -->
+    <Style x:Key="CadenceSecondaryButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource CadenceButtonStyle}" />
+
+    <!-- Primary: the single most important action in a surface. Text uses OnPrimaryActionBrush. -->
+    <Style x:Key="CadencePrimaryButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource CadenceButtonStyle}">
+        <Setter Property="Foreground"
+                Value="{DynamicResource OnPrimaryActionBrush}" />
+        <Setter Property="Background"
+                Value="{DynamicResource PrimaryActionBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource PrimaryActionBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="FocusRing"
+                                Margin="{StaticResource CadenceFocusRingMargin}"
+                                CornerRadius="{StaticResource CadenceFocusRingCornerRadius}"
+                                BorderThickness="{StaticResource CadenceFocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}"
+                                Opacity="0"
+                                IsHitTestVisible="False" />
+                        <Border x:Name="Shell"
+                                CornerRadius="{StaticResource CadenceControlCornerRadius}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                RecognizesAccessKey="True"
+                                ContentTemplateSelector="{StaticResource CadenceActionLabelSelector}" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="Background"
+                                    Value="{DynamicResource PrimaryActionHoverBrush}" />
+                            <Setter TargetName="Shell"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource PrimaryActionHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing"
+                                    Property="Opacity"
+                                    Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="Background"
+                                    Value="{DynamicResource PrimaryActionPressedBrush}" />
+                            <Setter TargetName="Shell"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource PrimaryActionPressedBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Shell"
+                                    Property="Opacity"
+                                    Value="{StaticResource CadenceDisabledOpacity}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Destructive: irreversible or data-removing actions. Text uses OnDestructiveActionBrush. -->
+    <Style x:Key="CadenceDestructiveButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource CadenceButtonStyle}">
+        <Setter Property="Foreground"
+                Value="{DynamicResource OnDestructiveActionBrush}" />
+        <Setter Property="Background"
+                Value="{DynamicResource DestructiveActionBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource DestructiveActionBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="FocusRing"
+                                Margin="{StaticResource CadenceFocusRingMargin}"
+                                CornerRadius="{StaticResource CadenceFocusRingCornerRadius}"
+                                BorderThickness="{StaticResource CadenceFocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}"
+                                Opacity="0"
+                                IsHitTestVisible="False" />
+                        <Border x:Name="Shell"
+                                CornerRadius="{StaticResource CadenceControlCornerRadius}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                RecognizesAccessKey="True"
+                                ContentTemplateSelector="{StaticResource CadenceActionLabelSelector}" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="Background"
+                                    Value="{DynamicResource DestructiveActionHoverBrush}" />
+                            <Setter TargetName="Shell"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource DestructiveActionHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing"
+                                    Property="Opacity"
+                                    Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="Background"
+                                    Value="{DynamicResource DestructiveActionPressedBrush}" />
+                            <Setter TargetName="Shell"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource DestructiveActionPressedBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Shell"

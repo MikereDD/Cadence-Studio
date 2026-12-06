@@ -4,6 +4,7 @@
 //   ... -- --lint-only                         pure source lint, no WPF
 //   ... -- --update-lint-baseline              rewrite the baseline (review the diff; new sites are "unreviewed")
 //   ... -- --dump-effective-resources <file>   effective theme/typography resources for every combination
+//   ... -- --render-action-sheet <dir>         review PNGs of the button hierarchy in every theme
 
 using System.IO;
 
@@ -31,6 +32,12 @@ if (args.Length > 0 && args[0] == "--update-lint-baseline")
 {
     Console.WriteLine(DesignLint.UpdateBaseline(root, DesignLint.Run(root), (_, _) => "unreviewed"));
     return 0;
+}
+
+if (args.Length > 0 && args[0] == "--render-action-sheet")
+{
+    WpfDesignChecks.Run(Check, args);
+    return failures == 0 ? 0 : 1;
 }
 
 if (args.Length > 0 && args[0] == "--dump-effective-resources")

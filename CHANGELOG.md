@@ -16,6 +16,7 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 - Record isolated-instance and shutdown causes for diagnosis.
 - Add visual design regression gates: effective theme/typography resource checks, contrast checks, live-switch rendering checks, and a per-site design lint ratchet with a categorised baseline. No product change.
 - Promote the Settings 2.0 styles and metrics to an application-wide design system (`CadenceDesignSystem.xaml`) under neutral names. The Settings keys remain as compatibility aliases, and the appearance is unchanged (pixel-identical gallery).
+- Define primary, secondary and destructive button styles with theme-managed action colours, a non-layout keyboard focus ring and verified label contrast in all six themes. They are not yet used by any workspace.
 
 See `docs/development/v1.8.0-qualification.md` for qualification boundaries and the remaining application-wide objectives. This is not a release or version-metadata change.
 

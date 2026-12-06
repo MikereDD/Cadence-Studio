@@ -62,8 +62,50 @@ The gates check that:
 `CadenceSwitchStyle` reads `DataContext.ReduceMotion` from its templated parent, as Settings 2.0 did. Outside
 Settings that binding has no source and the switch uses the reduced-motion path, which is safe.
 
+## Action hierarchy
+
+| Role | Style | Fill / text tokens | States |
+|---|---|---|---|
+| Secondary | `CadenceSecondaryButtonStyle` (pure alias of `CadenceButtonStyle`, unchanged Settings 2.0 button) | `SurfaceBrush` / `TextPrimaryBrush` | hover SurfaceHover + Accent border, pressed AccentSoft, focus Accent border |
+| Primary | `CadencePrimaryButtonStyle` | `PrimaryActionBrush` / `OnPrimaryActionBrush` | hover `PrimaryActionHoverBrush`, pressed `PrimaryActionPressedBrush`, keyboard focus `FocusRingBrush` ring |
+| Destructive | `CadenceDestructiveButtonStyle` | `DestructiveActionBrush` / `OnDestructiveActionBrush` | hover `DestructiveActionHoverBrush`, pressed `DestructiveActionPressedBrush`, keyboard focus ring |
+
+**Semantic tokens.** `ThemeManager` writes the action tokens for every theme:
+
+- Primary = Accent, hover = ControlActive, pressed = ControlThumb.
+- Destructive = Danger, with hover and pressed blended 18% and 34% toward TextPrimary.
+- On-action text = the Window colour.
+- Focus ring = TextPrimary.
+
+Light text fails on several accents (1.18–2.60:1), so text on filled actions is the dark Window colour. The tests
+enforce these minimums in all six themes:
+
+- 4.5:1 for enabled text in the normal, hover and pressed states.
+- 3:1 for fills and the focus ring against window, surface and raised surface.
+
+Measured enabled text ranges are 7.25–21.00:1 (primary) and 5.76–9.89:1 (destructive). Disabled states are reported
+but exempt (WCAG 1.4.3).
+
+**Metrics.** Primary and destructive are `BasedOn` `CadenceButtonStyle` (font, padding, minimum height, radius). The
+tests require identical layout to secondary, for plain and access-key labels, across 3 profiles × 3 text sizes.
+
+**Focus ring.** The ring is drawn 3 px outside the control (`CadenceFocusRing*` tokens), so it never changes layout.
+`FocusVisualStyle` is null on these two styles, because the ring replaces the dotted rectangle.
+
+**Label colour.** The application's implicit `TextBlock` style (`Controls.xaml`) sets `TextPrimaryBrush`. For string
+content, the `TextBlock` that `ContentPresenter` generates lives inside the presenter's own template. Implicit-style
+lookup for it goes straight to the Application, so a button `Foreground`, `Style.Resources` or template resources
+cannot change its colour.
+
+`ActionLabelTemplateSelector` therefore supplies the label using the same rule as WPF: a `TextBlock` for plain
+strings, and `AccessText` when the string contains `_`. The colour is set locally, while the typography still comes
+from the implicit style. Non-string content keeps the default behaviour. A rendered test checks the label's effective
+`Foreground` and counts exact text-colour pixels in every theme.
+
+**Not yet verifiable offscreen:** hover, pressed and keyboard-focus rendering. Template triggers are verified
+statically; their colours are verified by contrast. A live desktop check needs separate approval.
+
 ## Not yet in the design system
 
-- The primary/destructive action variants and the single on-accent text token (V19) are separate V1.1 stages.
 - Adoption by other workspaces is V1.2 and starts only after the foundation is qualified.
 - The AV2 visualizer, its colours and its geometry are not part of the design system.

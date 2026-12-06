@@ -93,6 +93,11 @@ internal static class WpfDesignChecks
             try
             {
                 var application = CreateApplication();
+                if (args.Length >= 2 && args[0] == "--render-action-sheet")
+                {
+                    RenderActionSheet(args[1]);
+                    return;
+                }
                 if (args.Length >= 2 && args[0] == "--dump-effective-resources")
                 {
                     File.WriteAllText(args[1], JsonSerializer.Serialize(DumpEffective(), new JsonSerializerOptions { WriteIndented = true }));
@@ -327,6 +332,7 @@ internal static class WpfDesignChecks
         });
 
         DesignSystemChecks(check);
+        ActionHierarchyChecks(check);
         ContrastChecks(check);
         LiveSwitchChecks(check);
     }
@@ -359,6 +365,7 @@ internal static class WpfDesignChecks
         ("CadenceButtonPadding", new Thickness(16, 10, 16, 10)), ("CadenceChoicePadding", new Thickness(14)),
         ("CadenceDividerThickness", 1.0), ("CadenceControlMinHeight", 40.0), ("CadenceNavigationMinHeight", 46.0),
         ("CadenceChoiceMinHeight", 72.0), ("CadenceDisabledOpacity", 0.45),
+        ("CadenceFocusRingMargin", new Thickness(-3)), ("CadenceFocusRingCornerRadius", new CornerRadius(11)), ("CadenceFocusRingThickness", new Thickness(2)),
     };
 
     static void DesignSystemChecks(Action<string, Action> check)
@@ -460,6 +467,281 @@ internal static class WpfDesignChecks
         });
     }
 
+    // Review sheet: secondary / primary / destructive, enabled and disabled, in every theme (Standard size).
+    static void RenderActionSheet(string path)
+    {
+        var app = Application.Current;
+        var rows = new StackPanel();
+        var window = new Window { Content = rows, ShowActivated = false };
+        try
+        {
+            foreach (var theme in Themes)
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                var label = new TextBlock { Text = theme.ToString(), Width = 150, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+                label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                row.Children.Add(label);
+                foreach (var enabled in new[] { true, false })
+                    foreach (var (key, text) in new[] { ("CadenceSecondaryButtonStyle", "Cancel"), ("CadencePrimaryButtonStyle", "Save changes"), ("CadenceDestructiveButtonStyle", "Delete playlist") })
+                        row.Children.Add(new Button { Content = text, IsEnabled = enabled, Style = (Style)app.FindResource(key), Margin = new Thickness(8, 0, 8, 0) });
+                var host = Host(row);
+                rows.Children.Add(host);
+            }
+            for (var i = 0; i < Themes.Length; i++)
+            {
+                ThemeManager.Apply(Themes[i]);
+                Layout(rows);
+                var host = (FrameworkElement)rows.Children[i];
+                var w = (int)Math.Ceiling(host.ActualWidth); var h = (int)Math.Ceiling(host.ActualHeight);
+                var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                var dv = new DrawingVisual();
+                using (var dc = dv.RenderOpen()) dc.DrawRectangle(new VisualBrush(host) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w, h));
+                bmp.Render(dv);
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bmp));
+                using var file = File.Create(Path.Combine(path, $"actions_{Themes[i]}.png"));
+                encoder.Save(file);
+            }
+            Console.WriteLine($"action sheets written to {path}");
+        }
+        finally { window.Content = null; window.Close(); Restore(); }
+    }
+
+    // ---------- V1.1 action hierarchy ----------
+
+    internal static Color Blend(Color from, Color to, double amount) => Color.FromRgb(
+        (byte)Math.Round(from.R + (to.R - from.R) * amount),
+        (byte)Math.Round(from.G + (to.G - from.G) * amount),
+        (byte)Math.Round(from.B + (to.B - from.B) * amount));
+
+    // Semantic action colours written by ThemeManager, and how each derives from the palette.
+    internal static readonly (string Key, Func<AppTheme, Color> Value)[] ActionTokens =
+    {
+        ("PrimaryAction", t => Expected(t, "Accent")),
+        ("PrimaryActionHover", t => Expected(t, "ControlActive")),
+        ("PrimaryActionPressed", t => Expected(t, "ControlThumb")),
+        ("OnPrimaryAction", t => Expected(t, "Window")),
+        ("DestructiveAction", t => Expected(t, "Danger")),
+        ("DestructiveActionHover", t => Blend(Expected(t, "Danger"), Expected(t, "TextPrimary"), 0.18)),
+        ("DestructiveActionPressed", t => Blend(Expected(t, "Danger"), Expected(t, "TextPrimary"), 0.34)),
+        ("OnDestructiveAction", t => Expected(t, "Window")),
+        ("FocusRing", t => Expected(t, "TextPrimary")),
+    };
+
+    internal static readonly (string Style, string Fill, string Hover, string Pressed, string Text)[] FilledActions =
+    {
+        ("CadencePrimaryButtonStyle", "PrimaryActionBrush", "PrimaryActionHoverBrush", "PrimaryActionPressedBrush", "OnPrimaryActionBrush"),
+        ("CadenceDestructiveButtonStyle", "DestructiveActionBrush", "DestructiveActionHoverBrush", "DestructiveActionPressedBrush", "OnDestructiveActionBrush"),
+    };
+
+    static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
+        }
+    }
+
+    static string? DynamicKey(object? value) => value is DynamicResourceExtension d ? d.ResourceKey as string : null;
+
+    // State -> (target element, property) -> resource key or value, read from the effective control template.
+    static Dictionary<string, List<(string? Target, string Property, object? Value)>> TriggerMap(Style style)
+    {
+        var template = (ControlTemplate)style.Setters.OfType<Setter>().Last(s => s.Property == Control.TemplateProperty).Value;
+        var map = new Dictionary<string, List<(string?, string, object?)>>();
+        foreach (var trigger in template.Triggers.OfType<Trigger>())
+        {
+            var state = $"{trigger.Property.Name}={trigger.Value}";
+            if (!map.TryGetValue(state, out var list)) map[state] = list = new();
+            foreach (var s in trigger.Setters.OfType<Setter>()) list.Add((s.TargetName, s.Property.Name, s.Value));
+        }
+        return map;
+    }
+
+    static void ActionHierarchyChecks(Action<string, Action> check)
+    {
+        var app = Application.Current;
+
+        check("Action hierarchy: semantic action colours are theme-managed and follow every theme", () =>
+        {
+            var errors = new List<string>();
+            foreach (var theme in Themes)
+            {
+                ThemeManager.Apply(theme);
+                foreach (var (key, value) in ActionTokens)
+                {
+                    if (app.FindResource(key + "Color") is not Color c || c != value(theme)) errors.Add($"{theme} {key}Color");
+                    if (BrushColor(app.FindResource(key + "Brush"), key + "Brush") != value(theme)) errors.Add($"{theme} {key}Brush");
+                }
+            }
+            Restore();
+            Require(errors.Count == 0, string.Join(", ", errors.Take(12)));
+        });
+
+        check("Action hierarchy: secondary is the preserved CadenceButtonStyle; primary and destructive share its metrics", () =>
+        {
+            var secondary = app.TryFindResource("CadenceSecondaryButtonStyle") as Style;
+            var button = (Style)app.FindResource("CadenceButtonStyle");
+            Require(secondary is not null && ReferenceEquals(secondary.BasedOn, button) && secondary.Setters.Count == 0 && secondary.Triggers.Count == 0,
+                "CadenceSecondaryButtonStyle must be a pure alias of CadenceButtonStyle");
+            foreach (var (name, _, _, _, _) in FilledActions)
+                Require(app.TryFindResource(name) is Style { TargetType: var t } s && t == typeof(Button) && ReferenceEquals(s.BasedOn, button),
+                    $"{name} must be BasedOn CadenceButtonStyle");
+        });
+
+        check("Action hierarchy: primary and destructive bind fill, text and every state to their semantic tokens", () =>
+        {
+            var errors = new List<string>();
+            foreach (var (name, fill, hover, pressed, text) in FilledActions)
+            {
+                var style = (Style)app.FindResource(name);
+                string? Setter(DependencyProperty p) => DynamicKey(style.Setters.OfType<Setter>().FirstOrDefault(s => s.Property == p)?.Value);
+                if (Setter(Control.ForegroundProperty) != text) errors.Add($"{name} Foreground {Setter(Control.ForegroundProperty)}");
+                if (Setter(Control.BackgroundProperty) != fill) errors.Add($"{name} Background {Setter(Control.BackgroundProperty)}");
+                var map = TriggerMap(style);
+                string? State(string state, string property) =>
+                    map.TryGetValue(state, out var l) ? l.Where(x => x.Property == property).Select(x => DynamicKey(x.Value) ?? x.Value?.ToString()).FirstOrDefault() : null;
+                if (State("IsMouseOver=True", "Background") != hover) errors.Add($"{name} hover {State("IsMouseOver=True", "Background")}");
+                if (State("IsPressed=True", "Background") != pressed) errors.Add($"{name} pressed {State("IsPressed=True", "Background")}");
+                if (State("IsKeyboardFocused=True", "Opacity") != "1") errors.Add($"{name} keyboard focus does not reveal the ring");
+                if (!map.TryGetValue("IsEnabled=False", out var disabled) || !disabled.Any(x => x.Property == "Opacity")) errors.Add($"{name} has no disabled state");
+                if (map.Values.SelectMany(l => l).Any(x => x.Property == "Foreground")) errors.Add($"{name} changes Foreground in a state (text must stay on its token)");
+            }
+            Require(errors.Count == 0, string.Join("; ", errors));
+        });
+
+        check("Action hierarchy: primary and destructive lay out exactly like secondary and render distinctly (3 profiles x 3 sizes)", () =>
+        {
+            var styles = new[] { "CadenceSecondaryButtonStyle", "CadencePrimaryButtonStyle", "CadenceDestructiveButtonStyle" };
+            var root = new StackPanel();
+            var window = new Window { Content = root, ShowActivated = false };
+            var errors = new List<string>();
+            try
+            {
+                var buttons = styles.Select(k => new Button { Content = "Save changes", Style = (Style)app.FindResource(k) })
+                    .Concat(styles.Select(k => new Button { Content = "_Save changes", Style = (Style)app.FindResource(k) })).ToList();
+                var hosts = buttons.Select(Host).ToList();
+                hosts.ForEach(h => root.Children.Add(h));
+                foreach (var theme in new[] { AppTheme.DarkMonochrome, AppTheme.ObsidianGold, AppTheme.AuroraPulse })
+                    foreach (var profile in Profiles)
+                        foreach (var scale in Scales)
+                        {
+                            ThemeManager.Apply(theme);
+                            TypographyManager.Apply(profile, scale);
+                            root.InvalidateMeasure();
+                            Layout(root);
+                            for (var group = 0; group < 2; group++)
+                            {
+                                var size = (buttons[group * 3].ActualWidth, buttons[group * 3].ActualHeight);
+                                for (var i = 1; i < 3; i++)
+                                {
+                                    var b = buttons[group * 3 + i];
+                                    if ((b.ActualWidth, b.ActualHeight) != size) errors.Add($"{theme}/{profile}/{scale} {styles[i]} {b.Content} {b.ActualWidth}x{b.ActualHeight} vs {size}");
+                                }
+                            }
+                            if (buttons[0].FontSize != ExpectedSize(scale, "Control")) errors.Add($"{profile}/{scale} control font {buttons[0].FontSize}");
+                            var renders = hosts.Select(Render).ToList();
+                            if (renders[0].SequenceEqual(renders[1]) || renders[0].SequenceEqual(renders[2]) || renders[1].SequenceEqual(renders[2]))
+                                errors.Add($"{theme}/{profile}/{scale} hierarchy variants render identically");
+                        }
+            }
+            finally { window.Content = null; window.Close(); Restore(); }
+            Require(errors.Count == 0, string.Join("; ", errors.Take(8)));
+        });
+
+        check("Action hierarchy: rendered label text uses the style's text token in every theme (not the implicit TextBlock style)", () =>
+        {
+            var cases = new[] { ("CadenceSecondaryButtonStyle", "TextPrimaryBrush") }
+                .Concat(FilledActions.Select(f => (f.Style, f.Text))).ToArray();
+            var root = new StackPanel();
+            var window = new Window { Content = root, ShowActivated = false };
+            var errors = new List<string>();
+            try
+            {
+                var buttons = cases.Select(c => new Button { Content = "Save changes", Style = (Style)app.FindResource(c.Item1) }).ToList();
+                var hosts = buttons.Select(Host).ToList();
+                hosts.ForEach(h => root.Children.Add(h));
+                foreach (var theme in Themes)
+                {
+                    ThemeManager.Apply(theme);
+                    root.InvalidateMeasure();
+                    Layout(root);
+                    for (var i = 0; i < cases.Length; i++)
+                    {
+                        var expected = BrushColor(app.FindResource(cases[i].Item2), cases[i].Item2);
+                        var label = Descendants(buttons[i]).OfType<TextBlock>().LastOrDefault();
+                        if (label is null) { errors.Add($"{theme} {cases[i].Item1}: no text element"); continue; }
+                        var actual = BrushColor(label.Foreground, "label Foreground");
+                        if (actual != expected) errors.Add($"{theme} {cases[i].Item1}: label renders {actual}, token {cases[i].Item2} is {expected}");
+                        var pixels = Render(buttons[i]);
+                        var exact = 0;
+                        for (var p = 0; p < pixels.Length; p += 4)
+                            if (pixels[p] == expected.B && pixels[p + 1] == expected.G && pixels[p + 2] == expected.R && pixels[p + 3] == 255) exact++;
+                        if (exact < 10) errors.Add($"{theme} {cases[i].Item1}: only {exact} pixels in the text colour");
+                    }
+                }
+            }
+            finally { window.Content = null; window.Close(); Restore(); }
+            Require(errors.Count == 0, string.Join("; ", errors.Take(8)));
+        });
+
+        check("Action hierarchy: access-key labels keep their key and the on-action text colour", () =>
+        {
+            var errors = new List<string>();
+            foreach (var (name, _, _, _, text) in FilledActions.Select(f => (f.Style, f.Fill, f.Hover, f.Pressed, f.Text)).Append(("CadenceSecondaryButtonStyle", "", "", "", "TextPrimaryBrush")))
+            {
+                var button = new Button { Content = "_Delete playlist", Style = (Style)app.FindResource(name) };
+                var window = new Window { Content = Host(button), ShowActivated = false };
+                try
+                {
+                    ThemeManager.Apply(AppTheme.ObsidianGold);
+                    Layout((FrameworkElement)window.Content);
+                    var access = Descendants(button).OfType<AccessText>().FirstOrDefault();
+                    if (access is null || access.AccessKey != 'D') errors.Add($"{name}: access key {(access is null ? "missing" : access.AccessKey.ToString())}");
+                    var label = Descendants(button).OfType<TextBlock>().LastOrDefault();
+                    var expected = BrushColor(app.FindResource(text), text);
+                    if (label is null || BrushColor(label.Foreground, "label") != expected) errors.Add($"{name}: access-key label colour {(label is null ? "missing" : BrushColor(label.Foreground, "label").ToString())} vs {expected}");
+                    if (label is not null && label.Text.Contains('_')) errors.Add($"{name}: underscore rendered literally");
+                }
+                finally { window.Content = null; window.Close(); Restore(); }
+            }
+            Require(errors.Count == 0, string.Join("; ", errors));
+        });
+
+        foreach (var theme in Themes)
+            check($"Action contrast {theme}: enabled text >= 4.5:1 in normal, hover and pressed; focus ring and fills >= 3:1", () =>
+            {
+                ThemeManager.Apply(theme);
+                var failures = new List<string>();
+                var report = new List<string>();
+                Color C(string brushKey) => BrushColor(app.FindResource(brushKey), brushKey);
+                foreach (var (name, fill, hover, pressed, text) in FilledActions)
+                {
+                    foreach (var (state, background) in new[] { ("normal", fill), ("hover", hover), ("pressed", pressed) })
+                    {
+                        var ratio = Contrast(C(text), C(background));
+                        report.Add($"{name.Replace("Cadence", "").Replace("ButtonStyle", "")} {state} {ratio:0.00}");
+                        if (ratio < 4.5) failures.Add($"{name} {state} text {ratio:0.00}:1");
+                    }
+                    foreach (var surround in new[] { "WindowBrush", "SurfaceBrush", "SurfaceRaisedBrush" })
+                        if (Contrast(C(fill), C(surround)) < 3.0) failures.Add($"{name} fill vs {surround} {Contrast(C(fill), C(surround)):0.00}:1");
+                    // Disabled text is exempt from WCAG 1.4.3; recorded for review only.
+                    // The disabled shell is drawn at CadenceDisabledOpacity over the window background.
+                    var disabledFill = Blend(C("WindowBrush"), C(fill), 0.45);
+                    var disabledText = Blend(C("WindowBrush"), C(text), 0.45);
+                    report.Add($"disabled {Contrast(disabledText, disabledFill):0.00} (exempt)");
+                }
+                foreach (var surround in new[] { "WindowBrush", "SurfaceBrush", "SurfaceRaisedBrush" })
+                    if (Contrast(C("FocusRingBrush"), C(surround)) < 3.0) failures.Add($"focus ring vs {surround}");
+                Console.WriteLine($"  {theme}: " + string.Join(", ", report));
+                Restore();
+                Require(failures.Count == 0, string.Join("; ", failures));
+            });
+    }
+
+
     // ---------- contrast ----------
 
     internal static double Luminance(Color c)
@@ -546,6 +828,10 @@ internal static class WpfDesignChecks
             foreach (Match m in Regex.Matches(File.ReadAllText(path), @"\{(?:Static|Dynamic)Resource\s+(?:ResourceKey=)?([\w.]+)\s*\}"))
                 referenced.Add(m.Groups[1].Value);
         foreach (var key in settings.Keys.OfType<string>()) referenced.Add(key);
+        // Design-system styles are sampled before any workspace adopts them.
+        var designSystem = Path.Combine(app, "Themes", "CadenceDesignSystem.xaml");
+        if (File.Exists(designSystem))
+            foreach (Match m in Regex.Matches(File.ReadAllText(designSystem), @"<Style x:Key=""(\w+)""")) referenced.Add(m.Groups[1].Value);
         var list = new List<StyleSample>();
         foreach (var key in referenced)
         {
