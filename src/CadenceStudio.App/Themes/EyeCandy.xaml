@@ -157,88 +157,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="TransportButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="50" />
-        <Setter Property="Height" Value="50" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="#697482" />
-        <Setter Property="BorderThickness" Value="1.25" />
-        <Setter Property="FontFamily" Value="Segoe UI Symbol" />
-        <Setter Property="FontSize" Value="17" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid x:Name="MotionShell" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                        <Border x:Name="OuterShadow" Margin="2" CornerRadius="999" Background="#01000000">
-                            <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="4" Opacity="0.72" /></Border.Effect>
-                        </Border>
-                        <Border x:Name="OuterRing" CornerRadius="999" BorderBrush="#6A7684" BorderThickness="1.25">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#2B3138" Offset="0" />
-                                    <GradientStop Color="#161A1F" Offset="0.5" />
-                                    <GradientStop Color="#090B0E" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Grid Margin="4">
-                                <Border x:Name="InnerFace" CornerRadius="999" BorderBrush="#45101010" BorderThickness="1">
-                                    <Border.Background>
-                                        <RadialGradientBrush Center="0.38,0.28" GradientOrigin="0.32,0.22" RadiusX="0.82" RadiusY="0.82">
-                                            <GradientStop Color="#303740" Offset="0" />
-                                            <GradientStop Color="#15191E" Offset="0.54" />
-                                            <GradientStop Color="#07090C" Offset="1" />
-                                        </RadialGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                                <Border Height="1.2" VerticalAlignment="Top" Margin="10,5,10,0" Background="#78FFFFFF" CornerRadius="2" Opacity="0.52" />
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                        <Border x:Name="FocusRing" Margin="-3" CornerRadius="999" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" Opacity="0" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="OuterRing" Property="BorderBrush" Value="#A8B3C0" />
-                            <Setter TargetName="FocusRing" Property="Opacity" Value="0.5" />
-                            <Setter TargetName="OuterShadow" Property="Effect">
-                                <Setter.Value><DropShadowEffect Color="#736DFF" BlurRadius="15" ShadowDepth="1" Opacity="0.38" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                <Condition Binding="{Binding DataContext.ReduceMotion, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="False" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter TargetName="MotionShell" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                        </MultiDataTrigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="MotionShell" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.93" ScaleY="0.93" /></Setter.Value></Setter>
-                            <Setter TargetName="InnerFace" Property="Opacity" Value="0.74" />
-                            <Setter TargetName="OuterShadow" Property="Opacity" Value="0.35" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Opacity" Value="0.85" /></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="MotionShell" Property="Opacity" Value="0.34" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="PlayButtonStyle" TargetType="Button" BasedOn="{StaticResource TransportButtonStyle}">
-        <Setter Property="Width" Value="72" />
-        <Setter Property="Height" Value="72" />
-        <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderBrush" Value="#B7B3FF" />
-        <Setter Property="BorderThickness" Value="1.6" />
-        <Setter Property="FontSize" Value="22" />
-        <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#625BFF" BlurRadius="18" ShadowDepth="2" Opacity="0.54" /></Setter.Value></Setter>
-    </Style>
-
     <Style x:Key="TransportModeButtonStyle" TargetType="Button">
         <Setter Property="Height" Value="48" />
         <Setter Property="MinWidth" Value="112" />
@@ -333,20 +251,6 @@
     </Style>
 
     <!-- v1.0-dev.10.5: larger mockup-inspired Now Playing controls. -->
-    <Style x:Key="HeroTransportButtonStyle" TargetType="Button" BasedOn="{StaticResource TransportButtonStyle}">
-        <Setter Property="Width" Value="52" />
-        <Setter Property="Height" Value="52" />
-        <Setter Property="FontSize" Value="18" />
-    </Style>
-
-    <Style x:Key="HeroPlayButtonStyle" TargetType="Button" BasedOn="{StaticResource PlayButtonStyle}">
-        <Setter Property="Width" Value="72" />
-        <Setter Property="Height" Value="72" />
-        <Setter Property="FontSize" Value="25" />
-        <Setter Property="Effect">
-            <Setter.Value><DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="6" Opacity="0.62" /></Setter.Value>
-        </Setter>
-    </Style>
 
     <Style x:Key="FocusModeButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
         <Setter Property="Padding" Value="11,6" />
