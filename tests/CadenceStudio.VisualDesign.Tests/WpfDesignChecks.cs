@@ -93,6 +93,12 @@ internal static class WpfDesignChecks
             try
             {
                 var application = CreateApplication();
+                if (args.Length >= 2 && args[0] == "--dump-effective-styles")
+                {
+                    File.WriteAllText(args[1], JsonSerializer.Serialize(DumpEffectiveStyles(), new JsonSerializerOptions { WriteIndented = true }));
+                    Console.WriteLine($"effective styles written to {args[1]}");
+                    return;
+                }
                 if (args.Length >= 2 && args[0] == "--render-action-sheet")
                 {
                     RenderActionSheet(args[1]);
@@ -1018,6 +1024,24 @@ internal static class WpfDesignChecks
     {
         internal static readonly DependencyProperty FillProperty = System.Windows.Shapes.Shape.FillProperty;
         internal static readonly DependencyProperty StrokeProperty = System.Windows.Shapes.Shape.StrokeProperty;
+    }
+
+    // Effective value of every string key in the global dictionaries, serialised with XamlWriter (a style includes
+    // its BasedOn chain inline). Used to prove that removing shadowed or unused definitions changes nothing.
+    static SortedDictionary<string, string> DumpEffectiveStyles()
+    {
+        var app = Application.Current;
+        var keys = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var d in app.Resources.MergedDictionaries)
+            foreach (var k in d.Keys.OfType<string>()) keys.Add(k);
+        var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var key in keys)
+        {
+            var value = app.TryFindResource(key);
+            try { result[key] = value is null ? "missing" : System.Windows.Markup.XamlWriter.Save(value); }
+            catch (Exception e) { result[key] = $"{value?.GetType().FullName} (not serialisable: {e.GetType().Name})"; }
+        }
+        return result;
     }
 
     // ---------- effective-resource dump (before/after evidence for resolution changes) ----------
