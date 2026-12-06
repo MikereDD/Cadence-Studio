@@ -487,46 +487,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="ThemeCardToggleStyle" TargetType="ToggleButton">
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Width" Value="220" />
-        <Setter Property="Height" Value="112" />
-        <Setter Property="Margin" Value="0,0,10,10" />
-        <Setter Property="Padding" Value="14" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="ThemeShell" Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="14" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ThemeShell" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
-                            <Setter TargetName="ThemeShell" Property="BorderBrush" Value="{DynamicResource ControlActiveBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="ThemeShell" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
-                            <Setter TargetName="ThemeShell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            <Setter TargetName="ThemeShell" Property="BorderThickness" Value="2" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-
     <!-- v1.0-dev.10.5: larger mockup-inspired Now Playing controls. -->
     <Style x:Key="HeroTransportButtonStyle" TargetType="Button" BasedOn="{StaticResource TransportButtonStyle}">
         <Setter Property="Width" Value="52" />
