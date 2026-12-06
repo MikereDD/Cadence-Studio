@@ -46,15 +46,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="CardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="18" />
-        <Setter Property="Padding" Value="20" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
-    </Style>
-
     <Style x:Key="PanelTitleStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource AppPanelTitleFontSize}" />

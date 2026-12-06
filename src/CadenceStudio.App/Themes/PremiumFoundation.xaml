@@ -49,33 +49,6 @@
         <GradientStop Color="{DynamicResource SurfaceHoverColor}" Offset="1" />
     </LinearGradientBrush>
 
-    <Style x:Key="PremiumHeroPanelStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource PremiumCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="18" />
-        <Setter Property="Padding" Value="18" />
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="6" Opacity="0.46" />
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="CardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource PremiumCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="18" />
-        <Setter Property="Padding" Value="20" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="6" Opacity="0.42" />
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Style x:Key="PillButtonStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -523,43 +496,7 @@
     <Style x:Key="HeroMetadataChipStyle" TargetType="Border"><Setter Property="Background" Value="{DynamicResource PremiumButtonBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="11"/><Setter Property="Padding" Value="10,6"/><Setter Property="Margin" Value="0,0,8,8"/></Style>
 
 
-    <!-- Full-app premium surfaces used by secondary workspaces and dialogs. -->
-    <Style x:Key="PremiumDialogChromeStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource PremiumCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="18" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="Effect">
-            <Setter.Value><DropShadowEffect Color="#000000" BlurRadius="30" ShadowDepth="10" Opacity="0.62" /></Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="PremiumSectionHeaderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource PremiumSelectionBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="16,12" />
-        <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="4" Opacity="0.32" /></Setter.Value></Setter>
-    </Style>
-
     <!-- v1.0-dev.10.14.1: secondary-screen audit styles -->
-    <Style x:Key="SecondaryWorkspaceCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
-        <Setter Property="BorderThickness" Value="1.25"/>
-        <Setter Property="CornerRadius" Value="16"/>
-        <Setter Property="Background" Value="{DynamicResource PremiumCardBrush}"/>
-        <Setter Property="Effect">
-            <Setter.Value><DropShadowEffect Color="#B0000000" BlurRadius="18" ShadowDepth="5" Opacity="0.34"/></Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="SecondaryHeroCardStyle" TargetType="Border" BasedOn="{StaticResource SecondaryWorkspaceCardStyle}">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-        <Setter Property="BorderThickness" Value="1.4"/>
-        <Setter Property="Effect">
-            <Setter.Value><DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="22" ShadowDepth="2" Opacity="0.22"/></Setter.Value>
-        </Setter>
-    </Style>
     <Style x:Key="PremiumAuditDataGridStyle" TargetType="DataGrid">
         <Setter Property="Background" Value="{DynamicResource WindowBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
