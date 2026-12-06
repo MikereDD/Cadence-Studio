@@ -62,13 +62,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
 
-    <Style x:Key="CaptionStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource AppCaptionFontSize}" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    </Style>
-
     <Style x:Key="PillButtonStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{DynamicResource AppBodyFontFamily}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -771,13 +764,6 @@
         <Setter Property="Width" Value="176" />
         <Setter Property="Height" Value="108" />
         <Setter Property="Padding" Value="14" />
-    </Style>
-
-    <Style x:Key="TechnicalTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource AppTechnicalFontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource AppSmallFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
 
 </ResourceDictionary>
