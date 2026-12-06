@@ -93,6 +93,12 @@ internal static class WpfDesignChecks
             try
             {
                 var application = CreateApplication();
+                if (args.Length > 0 && args[0] == "--playlist-pilot")
+                {
+                    PlaylistCollectionAdoptionChecks.Run(check, SourceRoot());
+                    application.Shutdown();
+                    return;
+                }
                 if (args.Length >= 2 && args[0] == "--dump-effective-styles")
                 {
                     File.WriteAllText(args[1], JsonSerializer.Serialize(DumpEffectiveStyles(), new JsonSerializerOptions { WriteIndented = true }));

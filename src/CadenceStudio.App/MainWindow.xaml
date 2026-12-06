@@ -1731,29 +1731,51 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Style="{StaticResource SecondaryWorkspaceCardStyle}" Padding="20">
+                        <Border Grid.Column="0" Style="{StaticResource CadenceCardStyle}" Margin="0">
                             <Grid>
                                 <Grid.RowDefinitions>
+                                    <RowDefinition Height="1000*" MaxHeight="{Binding ActualHeight, ElementName=PlaylistManagementPanel}" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*">
+                                        <RowDefinition.Style>
+                                            <Style TargetType="RowDefinition">
+                                                <Setter Property="MinHeight" Value="72" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Playlists.Count}" Value="0">
+                                                        <Setter Property="MinHeight" Value="{Binding ActualHeight, ElementName=PlaylistEmptyState}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </RowDefinition.Style>
+                                    </RowDefinition>
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ScrollViewer.Style>
+                                        <Style TargetType="ScrollViewer">
+                                            <Setter Property="Margin" Value="-4" />
+                                            <Style.Triggers>
+                                                <Trigger Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                                                    <Setter Property="Margin" Value="-4,-4,-18,-4" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ScrollViewer.Style>
+                                <StackPanel x:Name="PlaylistManagementPanel" Margin="4" VerticalAlignment="Top" xmlns:cadenceSupport="clr-namespace:CadenceStudio.App.Support" cadenceSupport:BringIntoViewPadding.Padding="4">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Text="Saved playlists" Style="{StaticResource PanelTitleStyle}" />
-                                        <TextBlock Text="{Binding PlaylistVisibleCountText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" />
+                                        <TextBlock Text="Saved playlists" Style="{StaticResource CadenceSectionTitleStyle}" />
+                                        <TextBlock Text="{Binding PlaylistVisibleCountText}" Style="{StaticResource CadenceDescriptionStyle}" Margin="0,4,0,0" />
                                     </StackPanel>
-                                    <Button Grid.Column="1" Style="{StaticResource UtilityPillButtonStyle}" Content="Import" Command="{Binding ImportPlaylistCommand}" ToolTip="Import an M3U or M3U8 playlist" />
+                                    <Button Grid.Column="1" Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Import" Command="{Binding ImportPlaylistCommand}" ToolTip="Import an M3U or M3U8 playlist" />
                                 </Grid>
 
-                                <Grid Grid.Row="1" Margin="0,14,0,0">
+                                <Grid Margin="0,14,0,0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
@@ -1769,12 +1791,14 @@
                                             <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Button Style="{StaticResource PrimaryPillButtonStyle}" Content="New playlist" Command="{Binding CreatePlaylistCommand}" />
-                                        <Button Grid.Column="2" Style="{StaticResource UtilityPillButtonStyle}" Content="Save queue" Command="{Binding SaveQueueAsPlaylistCommand}" />
+                                        <Button Style="{StaticResource CadencePrimaryButtonStyle}" Content="New playlist" Command="{Binding CreatePlaylistCommand}" />
+                                        <Button Grid.Column="2" Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Save queue" Command="{Binding SaveQueueAsPlaylistCommand}" />
                                     </Grid>
                                 </Grid>
+                                </StackPanel>
+                                </ScrollViewer>
 
-                                <Border Grid.Row="2" Style="{StaticResource SearchBoxStyle}" Margin="0,12,0,10">
+                                <Border Grid.Row="1" Style="{StaticResource SearchBoxStyle}" Margin="0,12,0,10">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="22" />
@@ -1798,7 +1822,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Grid Grid.Row="3">
+                                <Grid Grid.Row="2">
                                     <ListBox ItemsSource="{Binding PlaylistsView}" SelectedItem="{Binding SelectedPlaylist}"
                                              Style="{StaticResource DarkListBoxStyle}" ItemContainerStyle="{StaticResource DarkListBoxItemStyle}">
                                         <ListBox.ItemTemplate>
@@ -1820,7 +1844,7 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
 
-                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel x:Name="PlaylistEmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                                         <StackPanel.Style>
                                             <Style TargetType="StackPanel">
                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -1837,14 +1861,14 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <Grid Grid.Row="4" Margin="0,12,0,0">
+                                <Grid Grid.Row="3" Margin="0,12,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Button Style="{StaticResource UtilityPillButtonStyle}" Content="Duplicate" Command="{Binding DuplicatePlaylistCommand}" />
-                                    <Button Grid.Column="2" Style="{StaticResource StudioUtilityDangerButtonStyle}" Content="Delete" Command="{Binding DeletePlaylistCommand}" ToolTip="Delete the selected playlist" />
+                                    <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Duplicate" Command="{Binding DuplicatePlaylistCommand}" />
+                                    <Button Grid.Column="2" Style="{StaticResource CadenceDestructiveButtonStyle}" Content="Delete" Command="{Binding DeletePlaylistCommand}" ToolTip="Delete the selected playlist" />
                                 </Grid>
                             </Grid>
                         </Border>
