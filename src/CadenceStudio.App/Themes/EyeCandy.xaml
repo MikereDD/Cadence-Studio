@@ -450,11 +450,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="CompactListBoxItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource DarkListBoxItemStyle}">
-        <Setter Property="Padding" Value="8,6" />
-        <Setter Property="Margin" Value="0,1" />
-    </Style>
-
     <Style x:Key="TreeActionButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
         <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="26" />
