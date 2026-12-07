@@ -6,6 +6,7 @@
     <AssemblyName>CadenceStudio</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/UpdateIsolationHarness.cs" Link="UpdateIsolationHarness.cs" />
     <ProjectReference Include="../../src/CadenceStudio.Core/CadenceStudio.Core.csproj" />
     <ProjectReference Include="../../updater/CadenceStudio.Updater/CadenceStudio.Updater.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>

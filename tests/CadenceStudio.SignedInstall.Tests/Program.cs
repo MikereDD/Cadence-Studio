@@ -19,6 +19,9 @@ var targetVersion = string.Equals(ProductInfo.UpdateChannel, "stable", StringCom
 
 if (args.Length > 0 && args[0] == "--update-health" && File.Exists(Path.Combine(root, "fixture-mode")))
 {
+    // The health receipt may only land in the inherited isolated staging root.
+    if (!UpdateIsolationHarness.TryRequireInherited() || (args.Length == 7 && !WithinUpdatesRoot(args[6])))
+        return UpdateIsolationHarness.RefusedExitCode;
     if (File.Exists(Path.Combine(root, "health-fail"))) return 12;
     if (args.Length != 7 || args[1] != "--transaction-id" || args[3] != "--target-version" || args[5] != "--health-marker") return 13;
     var transactionId = args[2];
@@ -55,6 +58,7 @@ if (args.Length == 0 && File.Exists(Path.Combine(root, "fixture-mode")))
 }
 if (args is ["--prepare", var preparedScenario])
 {
+    if (!UpdateIsolationHarness.TryRequireInherited()) return UpdateIsolationHarness.RefusedExitCode;
     using var key = ECDsa.Create();
     key.ImportFromPem(File.ReadAllText(Path.Combine(root, "test-only-private.pem")));
     var name = $"Cadence-Studio-v{targetVersion}-{UpdateMaterials.Architecture}.zip";
@@ -150,6 +154,7 @@ if (args is ["--prepare", var preparedScenario])
     return 0;
 }
 
+UpdateIsolationHarness.BindOrInherit("signed-install");
 var passed = 0;
 void Check(bool condition, string name)
 {
@@ -243,6 +248,14 @@ foreach (var scenario in new[] { "bad-hash", "bad-sig-hash", "invalid-signature"
     var expectedExeHash = scenario is "valid" or "previous-protocol"
         ? SHA256.HashData(File.ReadAllBytes(Path.Combine(root, "CadenceStudio.exe")).Concat(new byte[] { 0 }).ToArray()) : exeHash;
     Check(SHA256.HashData(File.ReadAllBytes(Path.Combine(install, "CadenceStudio.exe"))).SequenceEqual(expectedExeHash), scenario + " critical executable hash proven");
+    // Remove only the fixture junction itself, so retained fixtures never link back into build output.
+    if (scenario is "junction" or "replacement-junction")
+    {
+        var link = scenario == "junction" ? Path.Combine(staging, "extracted") : backup;
+        if (Directory.Exists(link) && (File.GetAttributes(link) & FileAttributes.ReparsePoint) != 0)
+            Directory.Delete(link, recursive: false);
+        Check(!Directory.Exists(link) || (File.GetAttributes(link) & FileAttributes.ReparsePoint) == 0, scenario + " fixture junction removed");
+    }
 }
 Console.WriteLine($"{passed} signed security/integration checks passed. Fixtures retained: {suiteRoot}");
 return 0;
@@ -259,4 +272,11 @@ static string Proof(string token, string transactionId, string targetVersion, in
     var key = Convert.FromHexString(token);
     var message = Encoding.UTF8.GetBytes($"{transactionId}\n{targetVersion}\n{processId}\n{startUtcTicks}");
     return Convert.ToHexString(HMACSHA256.HashData(key, message)).ToLowerInvariant();
+}
+
+// Canonical containment (rejects reparse points, traversal and noncanonical forms), not a string prefix.
+static bool WithinUpdatesRoot(string path)
+{
+    try { return UpdateTransactionPaths.Within(path, UpdateTransactionPaths.UpdatesRoot); }
+    catch (Exception e) when (e is InvalidDataException or IOException or ArgumentException) { return false; }
 }

@@ -73,9 +73,10 @@ public static class UpdateHealthHandshake
         if (!IsLowerHex(token, 64))
             return Fail("Missing or invalid update-health token.", out error);
 
-        var expectedMarker = Path.Combine(UpdateTransactionPaths.UpdatesRoot, transactionId, "health.json");
+        string expectedMarker;
         try
         {
+            expectedMarker = Path.Combine(UpdateTransactionPaths.UpdatesRoot, transactionId, "health.json");
             if (!UpdateTransactionPaths.Same(markerPath, expectedMarker))
                 return Fail("Update-health marker path is not transaction scoped.", out error);
         }

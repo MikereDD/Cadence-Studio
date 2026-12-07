@@ -19,10 +19,7 @@ public sealed class ManifestReplayStateStore
 
     public ManifestReplayStateStore(string? root = null)
     {
-        _root = UpdateTransactionPaths.Canonical(root ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "CadenceStudio",
-            "update-trust"));
+        _root = UpdateTransactionPaths.Canonical(root ?? UpdateStorageLocation.Current.UpdateTrustRoot);
         StatePath = UpdateTransactionPaths.Canonical(Path.Combine(
             _root,
             $"manifest-{ProductInfo.UpdateChannel}.json"));

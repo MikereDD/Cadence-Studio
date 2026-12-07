@@ -15,6 +15,7 @@ using CadenceStudio.App.Services;
 using CadenceStudio.App.ViewModels;
 using CadenceStudio.Core;
 using CadenceStudio.Core.Contracts;
+using CadenceStudio.Core.Updates;
 using CadenceStudio.Infrastructure;
 using CadenceStudio.Infrastructure.Services;
 using Forms = System.Windows.Forms;
@@ -39,15 +40,16 @@ public partial class App : Application
     private CancellationTokenSource? _activationListenerCancellation;
     private bool _isExiting;
     private string _activationPipeName = ActivationPipeName;
+    private string? _updateIsolationFailure;
 
     public bool IsExiting => _isExiting;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         var startupTimer = Stopwatch.StartNew();
-        base.OnStartup(e);
 
-        // Opt-in isolated developer profile. Production startup is unchanged.
+        // Opt-in isolated developer profile. Production startup is unchanged. Resolved before
+        // base.OnStartup raises Startup, so the update-health handler sees the bound update storage.
         var testProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
         string? isolatedProfile = null;
         var mutexName = SingleInstanceMutexName;
@@ -67,7 +69,17 @@ public partial class App : Application
                 System.Text.Encoding.UTF8.GetBytes(isolatedProfile.ToUpperInvariant())))[..16];
             mutexName = SingleInstanceMutexName + ".V2." + profileKey;
             _activationPipeName = ActivationPipeName + ".V2." + profileKey;
+
+            // Updater state follows the isolated profile and is inherited by the updater child.
+            // If binding fails, every update operation fails closed instead of using production.
+            try { UpdateStorageLocation.EstablishIsolation(Path.TrimEndingDirectorySeparator(isolatedProfile)); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _updateIsolationFailure = exception.Message;
+            }
         }
+
+        base.OnStartup(e);
 
         _singleInstanceMutex = new Mutex(true, mutexName, out var createdNew);
         _ownsSingleInstanceMutex = createdNew;
@@ -114,6 +126,10 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         _logger.Info($"Starting {ProductInfo.Name} {ProductInfo.DisplayVersion}. PID={Environment.ProcessId}.");
+        if (_updateIsolationFailure is not null)
+        {
+            _logger.Error($"Update storage isolation failed; update operations are disabled: {_updateIsolationFailure}");
+        }
 
         var sessionTimer = Stopwatch.StartNew();
         var settings = sessionService.LoadAsync().GetAwaiter().GetResult();

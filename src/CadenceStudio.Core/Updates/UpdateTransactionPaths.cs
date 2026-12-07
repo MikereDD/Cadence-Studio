@@ -2,8 +2,8 @@ namespace CadenceStudio.Core.Updates;
 
 public static class UpdateTransactionPaths
 {
-    public static string UpdatesRoot => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CadenceStudio", "updates");
+    // Resolved by the single storage authority; production is unchanged, isolation is explicit.
+    public static string UpdatesRoot => UpdateStorageLocation.Current.UpdatesRoot;
 
     public static string Canonical(string path)
     {

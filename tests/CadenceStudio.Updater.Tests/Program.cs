@@ -6,11 +6,15 @@ using CadenceStudio.Core.Updates;
 
 var install = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
 var json = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
+// Isolation precedes every updater call: the child fixture must inherit a disposable root; the suite
+// binds a fresh one (or inherits a valid one) so direct invocation never reaches production storage.
 if (args is ["--prepare-and-exit"])
 {
+    if (!UpdateIsolationHarness.TryRequireInherited()) return UpdateIsolationHarness.RefusedExitCode;
     Console.WriteLine(UpdateTransactionStore.Prepare(install, ProductInfo.InformationalVersion, true).StagingRoot);
     return 0;
 }
+UpdateIsolationHarness.BindOrInherit("updater-tests");
 var passed = 0;
 void Check(bool condition, string name)
 {
