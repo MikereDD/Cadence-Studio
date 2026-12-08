@@ -1,3 +1,15 @@
+# Full regression matrix (qualification runner)
+
+Run the complete matrix only through the repository qualification runner. It runs the updater isolation gate first,
+stops at the first blocking failure, and watches production read-only until every test process has exited:
+
+```powershell
+pwsh -NoProfile -NonInteractive -File scripts/Test-Matrix.ps1
+```
+
+See `tools/qualification/README.md` for exit codes, evidence, the suite registry and how to update expected counts.
+`scripts/Test-Dev5.ps1` and `scripts/Test-Dev6.ps1` remain quick developer subsets, not qualification runs.
+
 # v1.8.0 development — visualizer qualification
 
 Run the executable console suites (not `dotnet test`). Include both

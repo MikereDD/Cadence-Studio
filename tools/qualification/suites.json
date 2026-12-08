@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "description": "Cadence Studio qualification suite registry. Reviewed, checked-in source of truth for the regression matrix. The runner never writes this file. See tools/qualification/README.md#changing-the-registry.",
+  "gate": "CadenceStudio.UpdaterIsolation.Tests",
+  "discovery": {
+    "dotnet-console": "tests/CadenceStudio.*.Tests/*.csproj",
+    "node": "tests/*/*.test.cjs",
+    "python-unittest": "tests/*/test_*.py"
+  },
+  "solutionBuilds": {
+    "solution": "CadenceStudio.sln",
+    "configurations": [
+      "Release",
+      "Debug"
+    ]
+  },
+  "suiteConfiguration": "Release",
+  "timeoutSeconds": 900,
+  "productionChecksAfter": [
+    "CadenceStudio.UpdaterIsolation.Tests",
+    "CadenceStudio.Updater.Tests",
+    "CadenceStudio.SignedInstall.Tests"
+  ],
+  "suites": [
+    {
+      "id": "CadenceStudio.UpdaterIsolation.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.UpdaterIsolation.Tests/CadenceStudio.UpdaterIsolation.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 79
+    },
+    {
+      "id": "CadenceStudio.AmazonCoordination.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.AmazonCoordination.Tests/CadenceStudio.AmazonCoordination.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 84
+    },
+    {
+      "id": "CadenceStudio.AmazonNowPlaying.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.AmazonNowPlaying.Tests/CadenceStudio.AmazonNowPlaying.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 91
+    },
+    {
+      "id": "CadenceStudio.Audio.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.Audio.Tests/CadenceStudio.Audio.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 33
+    },
+    {
+      "id": "CadenceStudio.Library.M3.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.Library.M3.Tests/CadenceStudio.Library.M3.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 33
+    },
+    {
+      "id": "CadenceStudio.Library.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.Library.Tests/CadenceStudio.Library.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 12
+    },
+    {
+      "id": "CadenceStudio.Library.UI.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.Library.UI.Tests/CadenceStudio.Library.UI.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 18
+    },
+    {
+      "id": "CadenceStudio.Library.V2.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.Library.V2.Tests/CadenceStudio.Library.V2.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 19
+    },
+    {
+      "id": "CadenceStudio.ManifestSecurity.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.ManifestSecurity.Tests/CadenceStudio.ManifestSecurity.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 18
+    },
+    {
+      "id": "CadenceStudio.NotificationPreferences.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.NotificationPreferences.Tests/CadenceStudio.NotificationPreferences.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 327
+    },
+    {
+      "id": "CadenceStudio.SignedInstall.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.SignedInstall.Tests/CadenceStudio.SignedInstall.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 103
+    },
+    {
+      "id": "CadenceStudio.StartupIsolation.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.StartupIsolation.Tests/CadenceStudio.StartupIsolation.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 14
+    },
+    {
+      "id": "CadenceStudio.Updater.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.Updater.Tests/CadenceStudio.Updater.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 160
+    },
+    {
+      "id": "CadenceStudio.VisualDesign.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.VisualDesign.Tests/CadenceStudio.VisualDesign.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 40
+    },
+    {
+      "id": "CadenceStudio.VisualizerAutoOpen.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.VisualizerAutoOpen.Tests/CadenceStudio.VisualizerAutoOpen.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 17
+    },
+    {
+      "id": "CadenceStudio.VisualizerMotion.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.VisualizerMotion.Tests/CadenceStudio.VisualizerMotion.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 43
+    },
+    {
+      "id": "pause-bridge.test.cjs",
+      "kind": "node",
+      "path": "tests/CadenceStudio.AmazonCoordination.Tests/pause-bridge.test.cjs",
+      "result": "pass-markers",
+      "reference": 21
+    },
+    {
+      "id": "transport-bridge.test.cjs",
+      "kind": "node",
+      "path": "tests/CadenceStudio.AmazonNowPlaying.Tests/transport-bridge.test.cjs",
+      "result": "pass-markers",
+      "reference": 35
+    },
+    {
+      "id": "VisualizerFocus",
+      "kind": "python-unittest",
+      "path": "tests/VisualizerFocus",
+      "result": "unittest",
+      "reference": 19
+    }
+  ],
+  "referenceHistory": [
+    {
+      "date": "2026-12-07",
+      "change": "initial",
+      "reason": "Initial reference: TD-01 r3 qualified full-regression matrix (16 console suites, 1,091 C# and 56 JavaScript PASS markers, 19 Python unittest tests).",
+      "approvedBy": "owner (TD-01 final acceptance)",
+      "values": {
+        "CadenceStudio.UpdaterIsolation.Tests": 79,
+        "CadenceStudio.AmazonCoordination.Tests": 84,
+        "CadenceStudio.AmazonNowPlaying.Tests": 91,
+        "CadenceStudio.Audio.Tests": 33,
+        "CadenceStudio.Library.M3.Tests": 33,
+        "CadenceStudio.Library.Tests": 12,
+        "CadenceStudio.Library.UI.Tests": 18,
+        "CadenceStudio.Library.V2.Tests": 19,
+        "CadenceStudio.ManifestSecurity.Tests": 18,
+        "CadenceStudio.NotificationPreferences.Tests": 327,
+        "CadenceStudio.SignedInstall.Tests": 103,
+        "CadenceStudio.StartupIsolation.Tests": 14,
+        "CadenceStudio.Updater.Tests": 160,
+        "CadenceStudio.VisualDesign.Tests": 40,
+        "CadenceStudio.VisualizerAutoOpen.Tests": 17,
+        "CadenceStudio.VisualizerMotion.Tests": 43,
+        "pause-bridge.test.cjs": 21,
+        "transport-bridge.test.cjs": 35,
+        "VisualizerFocus": 19
+      }
+    }
+  ]
+}
