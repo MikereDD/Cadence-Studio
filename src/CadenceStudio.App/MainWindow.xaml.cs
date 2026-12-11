@@ -10,6 +10,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Track = CadenceStudio.Core.Models.Track;
+using CadenceStudio.App.Support;
 using CadenceStudio.App.ViewModels;
 using CadenceStudio.Core.Enums;
 
@@ -18,8 +19,8 @@ namespace CadenceStudio.App;
 public partial class MainWindow : Window
 {
     private const int WmGetMinMaxInfo = 0x0024;
+    private const int WmWindowPosChanging = 0x0046;
     private const int WmHotKey = 0x0312;
-    private const uint MonitorDefaultToNearest = 0x00000002;
     private const uint ModNoRepeat = 0x4000;
     private const uint VkMediaNextTrack = 0xB0;
     private const uint VkMediaPreviousTrack = 0xB1;
@@ -56,6 +57,7 @@ public partial class MainWindow : Window
     private NowPlayingPopupWindow? _nowPlayingPopup;
     private string _lastPopupTrackTitle = string.Empty;
     private readonly ObservableCollection<GlobalSearchResult> _globalSearchResults = [];
+    private readonly GlobalSearchKeyboard _globalSearchKeyboard;
 
     public MainWindow(MainWindowViewModel viewModel)
     {
@@ -65,6 +67,12 @@ public partial class MainWindow : Window
         ProductStatusLabel.Text = CadenceStudio.App.Services.TestProfileMarker.Decorate(ProductStatusLabel.Text);
         DataContext = viewModel;
         GlobalSearchResultsList.ItemsSource = _globalSearchResults;
+        _globalSearchKeyboard = new GlobalSearchKeyboard(
+            GlobalSearchTextBox,
+            GlobalSearchResultsList,
+            () => GlobalSearchPopup.IsOpen,
+            () => GlobalSearchPopup.IsOpen = false,
+            ActivateGlobalSearchResult);
         _lastArtworkBytes = _viewModel.NowPlayingArtwork;
         _lastArtworkFingerprint = CreateArtworkFingerprint(_lastArtworkBytes);
         _lastPopupTrackTitle = _viewModel.NowPlayingTitle;
@@ -1400,6 +1408,13 @@ public partial class MainWindow : Window
             }
         }
 
+        // Search keys first: this handler tunnels before the results list, and a focused ListBoxItem is not an
+        // interactive control below, so Up/Down would otherwise change the volume (TD-13).
+        if (_globalSearchKeyboard.OwnsKey(e, modifiers))
+        {
+            return;
+        }
+
         if (e.Key == Key.Escape && IsTextEntryFocused())
         {
             Keyboard.ClearFocus();
@@ -1522,8 +1537,15 @@ public partial class MainWindow : Window
 
         if (message == WmGetMinMaxInfo)
         {
-            ApplyMonitorWorkArea(windowHandle, lParam);
+            // Handled here, so WPF's own minimum-size handling does not run: WindowWorkArea applies it (TD-14).
+            WindowWorkArea.ApplyMinMaxInfo(windowHandle, lParam, MinWidth, MinHeight);
             handled = true;
+        }
+
+        if (message == WmWindowPosChanging)
+        {
+            // Not handled: WPF and DefWindowProc still process the corrected position (TD-15).
+            WindowWorkArea.ApplyWindowPosChanging(windowHandle, lParam);
         }
 
         return IntPtr.Zero;
@@ -1603,36 +1625,6 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private static void ApplyMonitorWorkArea(IntPtr windowHandle, IntPtr minMaxInfoPointer)
-    {
-        var monitor = MonitorFromWindow(windowHandle, MonitorDefaultToNearest);
-        if (monitor == IntPtr.Zero)
-        {
-            return;
-        }
-
-        var monitorInfo = new MonitorInfo
-        {
-            Size = Marshal.SizeOf<MonitorInfo>()
-        };
-
-        if (!GetMonitorInfo(monitor, ref monitorInfo))
-        {
-            return;
-        }
-
-        var minMaxInfo = Marshal.PtrToStructure<MinMaxInfo>(minMaxInfoPointer);
-        var workArea = monitorInfo.WorkArea;
-        var monitorArea = monitorInfo.MonitorArea;
-
-        minMaxInfo.MaxPosition.X = workArea.Left - monitorArea.Left;
-        minMaxInfo.MaxPosition.Y = workArea.Top - monitorArea.Top;
-        minMaxInfo.MaxSize.X = workArea.Right - workArea.Left;
-        minMaxInfo.MaxSize.Y = workArea.Bottom - workArea.Top;
-
-        Marshal.StructureToPtr(minMaxInfo, minMaxInfoPointer, false);
-    }
-
     private void ClearGlobalSearch_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.LibrarySearchText = string.Empty;
@@ -1664,39 +1656,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        _viewModel.PlayLibraryTrackCommand.Execute(result.Track);
-        GlobalSearchPopup.IsOpen = false;
-        Keyboard.ClearFocus();
+        ActivateGlobalSearchResult(result);
         e.Handled = true;
     }
 
-    private void GlobalSearchTextBox_KeyDown(object sender, KeyEventArgs e)
+    private void ActivateGlobalSearchResult(GlobalSearchResult result)
     {
-        if (e.Key == Key.Down && GlobalSearchPopup.IsOpen && GlobalSearchResultsList.Items.Count > 0)
-        {
-            GlobalSearchResultsList.SelectedIndex = Math.Max(0, GlobalSearchResultsList.SelectedIndex);
-            GlobalSearchResultsList.Focus();
-            e.Handled = true;
-            return;
-        }
-
-        if (e.Key != Key.Escape)
-        {
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(_viewModel.LibrarySearchText))
-        {
-            _viewModel.LibrarySearchText = string.Empty;
-            _globalSearchResults.Clear();
-            GlobalSearchPopup.IsOpen = false;
-        }
-        else
-        {
-            Keyboard.ClearFocus();
-        }
-
-        e.Handled = true;
+        _viewModel.PlayLibraryTrackCommand.Execute(result.Track);
+        GlobalSearchPopup.IsOpen = false;
+        Keyboard.ClearFocus();
     }
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -1706,46 +1674,4 @@ public partial class MainWindow : Window
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool UnregisterHotKey(IntPtr windowHandle, int id);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetMonitorInfo(IntPtr monitorHandle, ref MonitorInfo monitorInfo);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr windowHandle, uint flags);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Point
-    {
-        public int X;
-        public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MinMaxInfo
-    {
-        public Point Reserved;
-        public Point MaxSize;
-        public Point MaxPosition;
-        public Point MinTrackSize;
-        public Point MaxTrackSize;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rectangle
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public Rectangle MonitorArea;
-        public Rectangle WorkArea;
-        public uint Flags;
-    }
 }

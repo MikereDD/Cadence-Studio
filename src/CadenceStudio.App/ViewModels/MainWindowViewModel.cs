@@ -572,6 +572,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _ => "Ready"
     };
 
+    public PlaybackState CurrentPlaybackState => _playbackService.Snapshot.State;
     public bool IsPlaybackPlaying => _playbackService.Snapshot.State == PlaybackState.Playing;
     public string PlayPauseGlyph => IsPlaybackPlaying ? "Pause" : "Play";
     public string PositionText => FormatTime(_playbackService.Snapshot.Position);
@@ -1685,6 +1686,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(NowPlayingArtwork));
         OnPropertyChanged(nameof(NowPlayingArtworkSource));
         OnPropertyChanged(nameof(PlaybackStatusText));
+        OnPropertyChanged(nameof(CurrentPlaybackState));
         OnPropertyChanged(nameof(IsPlaybackPlaying));
         OnPropertyChanged(nameof(PlayPauseGlyph));
         OnPropertyChanged(nameof(PositionText));

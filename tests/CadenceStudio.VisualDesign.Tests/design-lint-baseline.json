@@ -150,13 +150,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "FontSize=\"17\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<TextBlock Text=\"×\" FontSize=\"18\" FontWeight=\"SemiBold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" />",
       "count": 1,
       "category": "styling-debt"
@@ -178,21 +171,7 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource AccentBrush}\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "FontSize=\"16\" Foreground=\"{DynamicResource AccentBrush}\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<StackPanel Orientation=\"Horizontal\"><Ellipse Width=\"7\" Height=\"7\" Fill=\"{DynamicResource SuccessBrush}\" Margin=\"0,0,8,0\"/><TextBlock Text=\"{Binding PlaybackStatusText}\" FontSize=\"11\" Foreground=\"{DynamicResource TextSecondaryBrush}\"/></StackPanel>",
       "count": 1,
       "category": "styling-debt"
     },

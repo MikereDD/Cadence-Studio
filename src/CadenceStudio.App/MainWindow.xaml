@@ -190,21 +190,18 @@
 
                     <Border Margin="2,0,2,18" Padding="18,13" CornerRadius="16" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                         <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="8" Opacity="0.30" /></Border.Effect>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="34" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
+                        <!-- V1.2b (TD-05): the search fills its column up to 560 DIP and contracts toward 320 DIP before the subtitle trims;
+                             the actions always keep their width. A Grid cannot do this: its Auto title column never yields. -->
+                        <cadenceSupport:HeaderBarPanel xmlns:cadenceSupport="clr-namespace:CadenceStudio.App.Support"
+                                                       xmlns:coreEnums="clr-namespace:CadenceStudio.Core.Enums;assembly=CadenceStudio.Core"
+                                                       CenterMinWidth="320" LeadingGap="34" TrailingGap="18">
+                            <StackPanel cadenceSupport:HeaderBarPanel.Slot="Leading" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding ActiveSection}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppPageTitleFontSize}" FontWeight="Bold" />
-                                <TextBlock Text="{Binding SectionSubtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding SectionSubtitle}" ToolTip="{Binding SectionSubtitle}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="2"
-                                    Width="460"
+                            <Border x:Name="GlobalSearchBox"
+                                    cadenceSupport:HeaderBarPanel.Slot="Center"
                                     MaxWidth="560"
-                                    HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
                                 <Border.Style>
                                     <Style TargetType="Border" BasedOn="{StaticResource SearchBoxStyle}">
@@ -219,6 +216,10 @@
                                             <DataTrigger Binding="{Binding LibrarySearchText}" Value="{x:Null}">
                                                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                             </DataTrigger>
+                                            <!-- Last, so the empty-text border never hides keyboard focus. -->
+                                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+                                            </Trigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
@@ -228,11 +229,14 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="30" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="⌕"
-                                               FontFamily="Segoe UI Symbol"
-                                               Foreground="{DynamicResource AccentBrush}"
-                                               FontSize="17"
-                                               VerticalAlignment="Center" />
+                                    <!-- Icon art follows the text-size profile (18/20/22 DIP). -->
+                                    <ContentControl Style="{StaticResource CadenceIconStyle}"
+                                                    Tag="{StaticResource CadenceSearchIconGeometry}"
+                                                    Foreground="{DynamicResource AccentBrush}"
+                                                    Width="{DynamicResource AppPanelTitleFontSize}"
+                                                    Height="{DynamicResource AppPanelTitleFontSize}"
+                                                    FontSize="{DynamicResource AppPanelTitleFontSize}"
+                                                    HorizontalAlignment="Left" />
                                     <TextBox x:Name="GlobalSearchTextBox"
                                              IsVisibleChanged="GlobalSearchTextBox_IsVisibleChanged"
                                              Grid.Column="1"
@@ -240,12 +244,12 @@
                                              Text="{Binding LibrarySearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                              ToolTip="Search albums, artists, tracks, and genres"
                                              TextChanged="GlobalSearchTextBox_TextChanged"
-                                             GotKeyboardFocus="GlobalSearchTextBox_GotKeyboardFocus"
-                                             KeyDown="GlobalSearchTextBox_KeyDown" />
+                                             GotKeyboardFocus="GlobalSearchTextBox_GotKeyboardFocus" />
                                     <TextBlock Grid.Column="1"
                                                Text="Search albums, artists, tracks, genres…"
                                                Foreground="{DynamicResource TextMutedBrush}"
                                                IsHitTestVisible="False"
+                                               TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -280,16 +284,14 @@
                                     </Button>
                                 </Grid>
                             </Border>
+                            <!-- Anchored to the field border: same left edge and width, directly below it as before. -->
                             <Popup x:Name="GlobalSearchPopup"
-                                   Grid.Column="2"
-                                   PlacementTarget="{Binding ElementName=GlobalSearchTextBox}"
+                                   PlacementTarget="{Binding ElementName=GlobalSearchBox}"
                                    Placement="Bottom"
                                    StaysOpen="False"
                                    AllowsTransparency="True"
-                                   PopupAnimation="Fade"
-                                   HorizontalOffset="-28"
-                                   VerticalOffset="10">
-                                <Border Width="560"
+                                   PopupAnimation="Fade">
+                                <Border Width="{Binding ActualWidth, ElementName=GlobalSearchBox}"
                                         MaxHeight="430"
                                         Padding="10"
                                         CornerRadius="14"
@@ -304,7 +306,8 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="*" />
                                         </Grid.RowDefinitions>
-                                        <DockPanel Margin="6,2,6,8">
+                                        <!-- Hint docks right, as declared; without LastChildFill="False" it filled the row and touched the heading. -->
+                                        <DockPanel LastChildFill="False" Margin="6,2,6,8">
                                             <TextBlock Text="SEARCH RESULTS"
                                                        FontSize="11"
                                                        FontWeight="Bold"
@@ -312,6 +315,8 @@
                                             <TextBlock DockPanel.Dock="Right"
                                                        Text="↑↓ navigate  •  click to play"
                                                        FontSize="10"
+                                                       Margin="12,0,0,0"
+                                                       TextTrimming="CharacterEllipsis"
                                                        Foreground="{DynamicResource TextMutedBrush}" />
                                         </DockPanel>
                                         <ListBox x:Name="GlobalSearchResultsList"
@@ -319,6 +324,8 @@
                                                  MaxHeight="370"
                                                  Background="Transparent"
                                                  BorderThickness="0"
+                                                 Grid.IsSharedSizeScope="True"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
                                             <ListBox.ItemContainerStyle>
                                                 <Style TargetType="ListBoxItem">
@@ -339,15 +346,16 @@
                                                             MouseLeftButtonUp="GlobalSearchResult_MouseLeftButtonUp">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="58" />
+                                                                <!-- Kind column: the widest badge at the current text size, shared by every row so titles align. -->
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="SearchResultKind" />
                                                                 <ColumnDefinition Width="*" />
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
-                                                            <Border Width="46" Height="24" CornerRadius="8"
+                                                            <Border MinWidth="46" Height="24" Padding="4,0" Margin="0,0,12,0" HorizontalAlignment="Left" CornerRadius="8"
                                                                     Background="{DynamicResource AccentSoftBrush}"
                                                                     BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
                                                                 <TextBlock Text="{Binding Kind}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                           FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                                                           FontSize="{DynamicResource AppSmallFontSize}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                                                             </Border>
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -361,9 +369,12 @@
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-                                        <Border Grid.Row="1" Padding="18" Background="Transparent">
+                                        <!-- Empty-results message only: it shares the list's cell and sits on top, so it must not take
+                                             mouse input (a hit-testable Transparent background swallowed every row, wheel and scroll bar). -->
+                                        <Border Grid.Row="1" Padding="18" Background="Transparent" IsHitTestVisible="False">
                                             <TextBlock Text="No matching artists, albums, tracks, or genres"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       TextWrapping="Wrap" TextAlignment="Center"
                                                        Foreground="{DynamicResource TextMutedBrush}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -380,7 +391,7 @@
                                     </Grid>
                                 </Border>
                             </Popup>
-                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel cadenceSupport:HeaderBarPanel.Slot="Trailing" Orientation="Horizontal" VerticalAlignment="Center">
                                 <!-- Universal v1.5: unobtrusive, fully functional quick theme switcher. -->
                                 <Button x:Name="QuickThemeButton" Style="{StaticResource TreeActionButtonStyle}"
                                         Click="QuickThemeButton_Click" AutomationProperties.Name="Quick theme switcher"
@@ -432,10 +443,28 @@
                                     </Viewbox>
                                 </Button>
                                 <Border Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,7">
-                                    <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0"/><TextBlock Text="{Binding PlaybackStatusText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <!-- The dot follows the playback state, not the display text: Playing success, Faulted danger, otherwise neutral. -->
+                                        <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CurrentPlaybackState}" Value="{x:Static coreEnums:PlaybackState.Playing}">
+                                                            <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding CurrentPlaybackState}" Value="{x:Static coreEnums:PlaybackState.Faulted}">
+                                                            <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="{Binding PlaybackStatusText}" FontSize="{DynamicResource AppSmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
-                        </Grid>
+                        </cadenceSupport:HeaderBarPanel>
                     </Border>
 
                     <Grid x:Name="LibraryWorkspaceGrid"

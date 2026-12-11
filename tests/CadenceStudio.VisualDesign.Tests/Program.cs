@@ -6,6 +6,7 @@
 //   ... -- --dump-effective-resources <file>   effective theme/typography resources for every combination
 //   ... -- --dump-effective-styles <file>      XamlWriter snapshot of every global key's effective value
 //   ... -- --render-action-sheet <dir>         review PNGs of the button hierarchy in every theme
+//   ... -- --header-adoption                   V1.2b responsive header and search geometry (see HeaderAdoptionChecks)
 
 using System.IO;
 
@@ -44,6 +45,13 @@ if (args.Length > 0 && args[0] == "--dump-effective-styles")
 if (args.Length > 0 && args[0] == "--render-action-sheet")
 {
     WpfDesignChecks.Run(Check, args);
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Length > 0 && args[0] == "--header-adoption")
+{
+    WpfDesignChecks.Run(Check, args);
+    Console.WriteLine($"Checks: {checks}  Failures: {failures}");
     return failures == 0 ? 0 : 1;
 }
 
