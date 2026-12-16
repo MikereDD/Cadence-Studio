@@ -597,18 +597,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            var libraryWidth = Math.Clamp(workspaceWidth * 0.255d, 265d, 435d);
-            var queueWidth = Math.Clamp(workspaceWidth * 0.220d, 235d, 300d);
+            var (libraryWidth, queueWidth) = LibraryWorkspaceColumns.Calculate(workspaceWidth);
             const double gap = 12d;
-            // Preserve a viable center stage at the supported minimum window width.
-            var centerWidth = workspaceWidth - libraryWidth - queueWidth - (gap * 2d);
-            if (centerWidth < 360d)
-            {
-                var shortfall = 360d - centerWidth;
-                libraryWidth = Math.Max(245d, libraryWidth - shortfall * 0.6d);
-                queueWidth = Math.Max(215d, queueWidth - shortfall * 0.4d);
-            }
-
             LibraryPanelColumn.Width = new GridLength(libraryWidth);
             LibraryNowPlayingSpacerColumn.Width = new GridLength(gap);
             NowPlayingQueueSpacerColumn.Width = new GridLength(gap);
@@ -1342,6 +1332,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Library input belongs to the tree or its row control, not the transport.
+        // Yield without marking handled so native navigation and explicit row actions still run.
+        if (LibraryTreeOwnsKey(e.OriginalSource as DependencyObject, e.Key, modifiers))
+        {
+            return;
+        }
+
         if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.S)
         {
             ExecuteCommand(_viewModel.ExportSelectedPlaylistCommand);
@@ -1469,6 +1466,32 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
         }
+    }
+
+    private bool LibraryTreeOwnsKey(DependencyObject? source, Key key, ModifierKeys modifiers)
+    {
+        var navigation = key is Key.Left or Key.Right or Key.Up or Key.Down or
+            Key.Home or Key.End or Key.PageUp or Key.PageDown;
+        if (!(modifiers is ModifierKeys.None or ModifierKeys.Shift ||
+              navigation && (modifiers == ModifierKeys.Control ||
+                             modifiers == (ModifierKeys.Control | ModifierKeys.Shift))))
+        {
+            return false;
+        }
+
+        while (source is not null)
+        {
+            if (ReferenceEquals(source, LibraryFolderTree))
+            {
+                return true;
+            }
+
+            source = source is Visual
+                ? VisualTreeHelper.GetParent(source) ?? LogicalTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+
+        return false;
     }
 
     private void NavigateTo(string section)

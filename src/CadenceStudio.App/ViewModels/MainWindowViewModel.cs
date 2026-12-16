@@ -83,6 +83,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _settings.VisualizerExperience.NowPlayingVisualizerMode;
 
         LibraryRoots = new ObservableCollection<string>(settings.LibraryRoots);
+        LibraryRoots.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsLibrarySourcesOpen));
+            NotifyLibraryPresentationChanged();
+        };
         _pendingRootRemovals.UnionWith((settings.PendingLibraryRootRemovals ?? [])
             .Where(root => !string.IsNullOrWhiteSpace(root))
             .Except(LibraryRoots, StringComparer.OrdinalIgnoreCase));
@@ -329,8 +334,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             if (SetProperty(ref _isLibraryScanning, value))
             {
                 OnPropertyChanged(nameof(IsLibraryIdle));
+                OnPropertyChanged(nameof(IsLibrarySourcesOpen));
                 OnPropertyChanged(nameof(LibraryScanProgressIsIndeterminate));
                 OnPropertyChanged(nameof(IsLibraryProgressVisible));
+                OnPropertyChanged(nameof(IsLibraryStatusVisible));
+                NotifyLibraryPresentationChanged();
             }
         }
     }
@@ -340,7 +348,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public string LibraryScanStatus
     {
         get => _libraryScanStatus;
-        private set => SetProperty(ref _libraryScanStatus, value);
+        private set
+        {
+            if (SetProperty(ref _libraryScanStatus, value))
+                OnPropertyChanged(nameof(LibraryEmptyHint));
+        }
     }
 
     public int LibraryScanFilesDiscovered
@@ -736,6 +748,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ChangeLibraryLoading(+1);
         try
         {
+            SetLibraryPresentationError(false);
             LibraryScanStatus = "Loading saved library index…";
             var startupTimer = Stopwatch.StartNew();
             var contentRevision = _libraryContentRevision;
@@ -818,6 +831,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             await RunOnUiThreadAsync(() =>
             {
                 if (generation != Volatile.Read(ref _libraryInitializationGeneration)) return;
+                SetLibraryPresentationError(true);
                 LibraryScanStatus = "Library index could not be loaded";
                 StatusText = "Library index could not be loaded • Check diagnostics and library access";
             });
@@ -860,6 +874,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _libraryScanCancellation = new CancellationTokenSource();
         var cancellationToken = _libraryScanCancellation.Token;
 
+        SetLibraryPresentationError(false);
         IsLibraryScanning = true;
         LibraryScanFilesDiscovered = 0;
         LibraryScanFilesProcessed = 0;
@@ -887,6 +902,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // Reconcile committed changes; do not collapse expanded folders by
             // replacing the entire TreeView after the scan completes.
             ApplyCompletedLibrarySnapshot(result.Snapshot);
+            SetLibraryPresentationError(result.Failed > 0);
             LibraryScanStatus = result.Failed == 0
                 ? $"Scan complete • {result.FilesDiscovered} files"
                 : $"Scan complete • {result.Failed} items need attention";
@@ -907,6 +923,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             if (!_disposed && rootRevision == _libraryRootRevision && _libraryRootsSaved)
             {
+                SetLibraryPresentationError(true);
                 LibraryScanStatus = "Scan failed • Existing index preserved";
                 StatusText = $"Library scan failed: {exception.Message}";
             }

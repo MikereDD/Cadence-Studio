@@ -178,20 +178,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"♪\" FontFamily=\"Segoe UI Symbol\" FontSize=\"9\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"▦\" FontFamily=\"Segoe UI Symbol\" FontSize=\"30\" Foreground=\"{DynamicResource TextMutedBrush}\" HorizontalAlignment=\"Center\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "FontSize=\"10\" HorizontalAlignment=\"Center\" TextTrimming=\"CharacterEllipsis\" />",
       "count": 1,
       "category": "styling-debt"

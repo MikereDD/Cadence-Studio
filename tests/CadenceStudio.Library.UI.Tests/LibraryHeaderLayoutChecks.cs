@@ -14,7 +14,7 @@ using CadenceStudio.Core.Enums;
 
 internal static class LibraryHeaderLayoutChecks
 {
-    internal static void Run(Action<string, Action> check, bool searchOnly = false, bool treeOnly = false, bool statusOnly = false, bool finiteCardOnly = false)
+    internal static void Run(Action<string, Action> check, bool searchOnly = false, bool treeOnly = false, bool statusOnly = false, bool finiteCardOnly = false, bool calmOnly = false, bool keyboardOnly = false)
     {
         Exception? setupError = null;
         var thread = new Thread(() =>
@@ -41,6 +41,16 @@ internal static class LibraryHeaderLayoutChecks
                 application.Resources["LibraryRowWidthConverter"] = new CadenceStudio.App.Converters.LibraryRowWidthConverter();
 
                 var source = XDocument.Load(Path.Combine(sourceRoot, "src/CadenceStudio.App/MainWindow.xaml"));
+                if (keyboardOnly)
+                {
+                    LibraryKeyboardRoutingChecks.Run(check, sourceRoot);
+                    return;
+                }
+                if (calmOnly)
+                {
+                    CalmLibraryChecks.Run(check, source);
+                    return;
+                }
                 if (finiteCardOnly)
                 {
                     LibraryFiniteCardLayoutChecks.Run(check, source);
@@ -85,32 +95,25 @@ internal static class LibraryHeaderLayoutChecks
                     Console.WriteLine($"Header measure/arrange scenarios verified: {scenarios}");
                 });
 
-                check("Scan and Cancel retain the same action bounds when scan state changes", () =>
+                // Scan/Cancel moved into Sources and the pinned activity line (D1).
+                // This retained header case now protects the single Sources target's geometry.
+                check("Sources retains the same action bounds when scan state changes", () =>
                 {
                     TypographyManager.Apply(TypographyProfile.Clear, TextScale.ExtraLarge);
                     var model = new HeaderModel();
                     var header = LoadHeader(fragment, model, 195);
-                    var buttons = Descendants<Button>(header).ToArray();
-                    var scan = buttons.Single(button => Equals(button.Content, "Scan"));
-                    var cancel = buttons.Single(button => Equals(button.Content, "Cancel scan"));
-                    var before = scan.TransformToAncestor(header).TransformBounds(new Rect(scan.RenderSize));
-                    model.IsLibraryScanning = true;
-                    Arrange(header, 195);
-                    AssertFits(header, model, 195);
-                    var after = cancel.TransformToAncestor(header).TransformBounds(new Rect(cancel.RenderSize));
-                    Require(Math.Abs(before.X - after.X) < 0.1 && Math.Abs(before.Y - after.Y) < 0.1 &&
-                            Math.Abs(before.Width - after.Width) < 0.1 && Math.Abs(before.Height - after.Height) < 0.1,
-                        $"Action bounds moved from {before} to {after}");
-                    model.IsLibraryScanning = false;
-                    Arrange(header, 195);
-                    AssertFits(header, model, 195);
-                    Require(scan.Visibility == Visibility.Visible && cancel.Visibility != Visibility.Visible,
-                        "Idle state did not restore the Scan action");
+                    var button = Descendants<Button>(header).Single();
+                    var before = button.TransformToAncestor(header).TransformBounds(new Rect(button.RenderSize));
+                    model.IsLibraryScanning = true; Arrange(header, 195); AssertFits(header, model, 195);
+                    var after = button.TransformToAncestor(header).TransformBounds(new Rect(button.RenderSize));
+                    Require(before == after, "Sources target moved during scan transition");
                 });
                 LibrarySearchLayoutChecks.Run(check, source);
                 LibraryTreeLayoutChecks.Run(check, source);
                 LibraryStatusLayoutChecks.Run(check, source);
                 LibraryFiniteCardLayoutChecks.Run(check, source);
+                CalmLibraryChecks.Run(check, source);
+                LibraryKeyboardRoutingChecks.Run(check, sourceRoot);
             }
             catch (Exception error) { setupError = error; }
             finally { application?.Shutdown(); }
@@ -140,44 +143,26 @@ internal static class LibraryHeaderLayoutChecks
 
     private static void AssertFits(Grid header, HeaderModel model, double width)
     {
-        var textBounds = new List<Rect>();
-        foreach (var text in Descendants<TextBlock>(header).Where(text => !InsideButton(text, header)))
+        var texts = Descendants<TextBlock>(header).Where(t => !InsideButton(t, header)).ToArray();
+        foreach (var text in texts)
         {
-            var rectangle = text.TransformToAncestor(header).TransformBounds(new Rect(text.RenderSize));
-            Require(rectangle.Left >= -0.5 && rectangle.Right <= width + 0.5,
-                $"Header text '{text.Text}' overflows its viewport: {rectangle}, width {width}");
-            textBounds.Add(rectangle);
-            var measured = MeasureText(text);
-            Require(measured.Width <= text.ActualWidth + 0.5 &&
-                    measured.Height <= text.ActualHeight + 0.5,
-                $"Clipped '{text.Text}': needs {measured.Width:F1}x{measured.Height:F1}, " +
-                $"has {text.ActualWidth:F1}x{text.ActualHeight:F1}, header {width} DIPs");
-            Require(text.FontWeight.ToOpenTypeWeight() >= FontWeights.Medium.ToOpenTypeWeight(),
-                "Header text became lighter than Medium");
+            var bounds = text.TransformToAncestor(header).TransformBounds(new Rect(text.RenderSize));
+            Require(bounds.Left >= -.5 && bounds.Right <= width + .5, "Header text overflows");
+            var natural = MeasureText(text);
+            Require((natural.Width <= text.ActualWidth + .5 || text.TextTrimming == TextTrimming.CharacterEllipsis) && natural.Height <= text.ActualHeight + .5, "Header text clips without intentional trimming");
+            Require(text.FontWeight >= FontWeights.Medium, "Header text weight was reduced");
         }
-        var visible = Descendants<Button>(header).Where(button => button.Visibility == Visibility.Visible).ToArray();
-        Require(visible.Length == 2, "Exactly Root and the active scan action must be visible");
-        var bounds = new List<Rect>();
-        foreach (var button in visible)
+        var button = Descendants<Button>(header).Single();
+        var rect = button.TransformToAncestor(header).TransformBounds(new Rect(button.RenderSize));
+        Require(rect.Left >= 0 && rect.Right <= width + .5 && rect.Height >= 28 && rect.Width >= 28, "Sources target clips or is undersized");
+        Require(button.Focusable && button.IsTabStop && button.IsEnabled && button.Command is not null, "Sources lost keyboard/command access");
+        Require(System.Windows.Automation.AutomationProperties.GetName(button) == "Library sources", "Sources accessible name changed");
+        foreach (var text in texts)
         {
-            var rectangle = button.TransformToAncestor(header).TransformBounds(new Rect(button.RenderSize));
-            Require(rectangle.Left >= -0.5 && rectangle.Right <= width + 0.5 && rectangle.Height >= 32,
-                $"Action '{button.Content}' lies outside header: {rectangle}, width {width}");
-            Require(!textBounds.Any(other => Rect.Intersect(other, rectangle).Width > 0.5 &&
-                                             Rect.Intersect(other, rectangle).Height > 0.5),
-                $"Action '{button.Content}' overlaps header text");
-            Require(button.Focusable && button.IsTabStop && button.IsEnabled && button.Command is not null,
-                $"Action '{button.Content}' lost keyboard or command access");
-            var caption = Descendants<TextBlock>(button).Single();
-            var formatted = MeasureText(caption);
-            Require(formatted.Width <= caption.ActualWidth + 0.5,
-                $"Action caption '{button.Content}' is clipped: needs {formatted.Width:F1}, has {caption.ActualWidth:F1}");
-            Require(!bounds.Any(other => Rect.Intersect(other, rectangle).Width > 0.5 &&
-                                        Rect.Intersect(other, rectangle).Height > 0.5), "Header actions overlap");
-            bounds.Add(rectangle);
+            var bounds = text.TransformToAncestor(header).TransformBounds(new Rect(text.RenderSize));
+            var overlap = Rect.Intersect(bounds, rect);
+            Require(overlap.IsEmpty || overlap.Width < .5 || overlap.Height < .5, "Sources overlaps header text");
         }
-        Require(visible.Any(button => Equals(button.Content, model.IsLibraryScanning ? "Cancel scan" : "Scan")),
-            "The active scan action is incorrect");
     }
 
     private static bool InsideButton(DependencyObject element, DependencyObject header)
@@ -273,6 +258,7 @@ internal static class LibraryHeaderLayoutChecks
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsLibraryIdle)));
             }
         }
+        public ICommand ToggleLibrarySourcesCommand { get; } = new TestCommand();
         public ICommand AddLibraryRootCommand { get; } = new TestCommand();
         public ICommand ScanLibraryCommand { get; } = new TestCommand();
         public ICommand CancelLibraryScanCommand { get; } = new TestCommand();

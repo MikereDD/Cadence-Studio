@@ -69,7 +69,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.Library.UI.Tests/CadenceStudio.Library.UI.Tests.csproj",
       "result": "pass-markers",
-      "reference": 18
+      "reference": 42
     },
     {
       "id": "CadenceStudio.Library.V2.Tests",
@@ -183,6 +183,33 @@
         "transport-bridge.test.cjs": 35,
         "VisualizerFocus": 19
       }
+    },
+    {
+      "date": "2026-12-11",
+      "change": "update",
+      "suite": "CadenceStudio.Library.UI.Tests",
+      "from": 18,
+      "to": 30,
+      "reason": "V1.3 adds 12 named Calm Library checks to default coverage: pinned search, Sources state, shared styles, playback identity, row/context contracts, metadata wrapping, adaptive allocation, compact-title width, empty/error copy, active-scan browsing floor, rendered/live state gallery and the 162-render matrix. Existing 18 cases retained; structure assertions migrated for approved D1/D3. Full regression remains separately authorized.",
+      "approvedBy": "owner (V1.3 implementation handoff authorizes justified new test coverage)"
+    },
+    {
+      "date": "2026-12-11",
+      "change": "update",
+      "suite": "CadenceStudio.Library.UI.Tests",
+      "from": 30,
+      "to": 40,
+      "reason": "V1.3 c3 adds 10 default keyboard-ownership checks; preserves all preceding 30 checks. Added cases: Library Right navigation reaches tree without seeking playback; Library Left navigation does not seek playback; Library Up and Down navigation cannot change volume; Library Space does not unexpectedly activate playback; Library bare letters do not change mute shuffle or repeat; Library remaining navigation and context keys stay unconsumed; Tree item and descendant row action retain input ownership; Focus departure restores legitimate global seek volume and playback shortcuts; Library ownership modifier matrix respects actual tree identity and ancestry; Library ownership runs after Help before modified transport without replacing global search. Offline event routing and side effects are tested; real focus, default navigation, button key-up and menu activation remain native gates.",
+      "approvedBy": "owner (c3 bounded remediation authorizes justified additional test coverage; final qualification remains pending)"
+    },
+    {
+      "date": "2026-12-15",
+      "change": "update",
+      "suite": "CadenceStudio.Library.UI.Tests",
+      "from": 40,
+      "to": 42,
+      "reason": "c4 adds transport dock directional/Tab navigation and active versus inactive Library selection checks; retains all 40 existing checks.",
+      "approvedBy": "owner (c4 C1 and C2 focused coverage)"
     }
   ]
 }

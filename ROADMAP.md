@@ -4,6 +4,43 @@ Cadence Studio is a local-first Windows music player built with C#, WPF, XAML, a
 
 The v1.3 stable milestone is complete; subsequent work focuses on usability, reliability, performance, and presentation.
 
+## Current approved visual-cohesion roadmap
+
+The **V1.x visual-cohesion milestones below are not product release versions**. In particular,
+V1.3 Calm Library is implementation work, not a version bump or a public release. The older
+implementation roadmap is retained below as historical requirements, not as permission to
+reintroduce decoration into the everyday interface.
+
+The current direction is a premium, simple, elegant and comfortable Windows music player:
+simple by appearance, sophisticated underneath. Settings 2.0 and the integrated semantic
+resources are authoritative; the ordinary interface remains restrained.
+
+- **V1.3 — Library and Browsing Visual Cohesion (Calm Library), in progress:** retain the folder-tree
+  browser; compact Sources management, pinned Library search, clear row hierarchy and interaction
+  states, real playback indication, accessible commands, and adaptive Library/Now Playing proportions.
+  No album/artist browser, new database or artwork-indexing subsystem in this milestone.
+- **Application-wide visual cohesion:** Queue and playlist presentation, navigation, accessibility,
+  remaining inconsistencies, **themed dialogs and tray interaction/menus**. Dialog/tray requirements
+  previously associated with V1.3 are preserved here, outside Calm Library.
+- **Optional Immersive Now Playing:** prominent artwork, tasteful artwork-derived backgrounds,
+  synchronized lyrics with playback-position highlighting, comfortable scrolling and typography,
+  fullscreen/windowed presentation, and persistent intuitive controls. Preserve ordinary Now Playing.
+- **Prismatic Halo — mandatory additional visualizer preset for BOTH local music and Amazon Music:**
+  reuse the existing genuine analysis/rendering foundation; circular audio-reactive spectrum bars,
+  rainbow gradients, concentric luminous rings, flowing horizontal waveforms, deep OLED black and
+  smooth genuinely audio-driven animation. No simulated activity. Do not replace or rename existing
+  presets, including Celestial Resonance. Preserve floating/fullscreen and multiple-monitor behavior.
+  Genuine Amazon Music visualization is already implemented and qualified within AV1/AV2; this is
+  not a new feasibility investigation.
+- **Amazon Music 2.0:** refine the embedded workspace while retaining authentication and playback;
+  directly accessible genuine visualization and rich-sharing improvements. EQ feasibility and
+  permission considerations remain unresolved; no protection bypasses or unsupported modifications.
+- **Windows flagship completion before Android:** complete and polish Windows first; the eventual
+  native Android app should retain Cadence's visual identity and listening experience. No Android
+  implementation in V1.3.
+
+## Retained historical implementation roadmap
+
 ## Completed foundation
 
 - **v1.0-dev.1** — architecture, MVVM shell, settings, logging, Studio UI

@@ -163,4 +163,10 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <Geometry x:Key="CadenceFolderIconGeometry">M1,4 V18 H23 V6 H11 L8,3 H1 Z</Geometry>
+    <Geometry x:Key="CadenceTrackIconGeometry">M9,17 V3 L21,1 V15 M9,17 C9,23 1,23 1,18 C1,14 9,13 9,17 M21,15 C21,21 13,21 13,16 C13,12 21,11 21,15</Geometry>
+    <Geometry x:Key="CadencePlayingIconGeometry">M3,9 V21 M11,2 V21 M19,6 V21</Geometry>
+    <Geometry x:Key="CadenceAddQueueIconGeometry">M12,3 V21 M3,12 H21</Geometry>
+    <Geometry x:Key="CadenceAddPlaylistIconGeometry">M2,4 H14 M2,10 H14 M2,16 H10 M18,12 V22 M13,17 H23</Geometry>
+    <Geometry x:Key="CadenceClearIconGeometry">M3,3 L21,21 M21,3 L3,21</Geometry>
 </ResourceDictionary>

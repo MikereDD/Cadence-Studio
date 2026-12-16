@@ -879,4 +879,84 @@
         </Setter>
     </Style>
 
+    <!-- V1.3: neutral families, adopted only by the Library in this milestone. -->
+    <Style x:Key="CadenceSearchFieldStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="{StaticResource CadenceControlCornerRadius}" />
+        <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource CadenceFocusRingThickness}" />
+        <Setter Property="MinHeight" Value="{StaticResource CadenceControlMinHeight}" />
+        <Setter Property="Padding" Value="8,4" />
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="CadenceQuietIconButtonStyle" TargetType="Button">
+        <Setter Property="MinWidth" Value="28" /><Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="5" /><Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" /><Setter Property="BorderThickness" Value="2" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{StaticResource CadenceControlCornerRadius}" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+        </ControlTemplate></Setter.Value></Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" /><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" /></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="{StaticResource CadenceDisabledOpacity}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="CadenceTreeItemStyle" TargetType="TreeViewItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TreeViewItem">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <Border x:Name="RowShell" BorderThickness="2" BorderBrush="Transparent" CornerRadius="{StaticResource CadenceControlCornerRadius}" Background="Transparent">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Border x:Name="SelectionRail" Width="3" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Visibility="Collapsed" Margin="-2,5,0,5" />
+                        <ToggleButton x:Name="Expander" Width="16" Height="24" Focusable="False" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                                <Border Background="Transparent"><Path x:Name="Chevron" Data="M1,1 L5,5 L1,9" Width="5" Height="9" Stretch="Uniform" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" /></Border>
+                                <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90" /></Setter.Value></Setter></Trigger></ControlTemplate.Triggers>
+                            </ControlTemplate></ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="PART_Header" Grid.Column="1" ContentSource="Header" HorizontalAlignment="Stretch" />
+                    </Grid>
+                </Border>
+                <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="18,0,0,0" />
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsExpanded" Value="False"><Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" /></Trigger>
+                <Trigger Property="HasItems" Value="False"><Setter TargetName="Expander" Property="Visibility" Value="Hidden" /></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowShell" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" /></Trigger>
+                <!-- Selection follows hover so it remains visible under the pointer. -->
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsSelected" Value="True" />
+                        <Condition Property="Selector.IsSelectionActive" Value="False" />
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="RowShell" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                    <Setter TargetName="SelectionRail" Property="Background" Value="{DynamicResource TextMutedBrush}" />
+                    <Setter TargetName="SelectionRail" Property="Visibility" Value="Visible" />
+                </MultiTrigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsSelected" Value="True" />
+                        <Condition Property="Selector.IsSelectionActive" Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="RowShell" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                    <Setter TargetName="SelectionRail" Property="Visibility" Value="Visible" />
+                </MultiTrigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="RowShell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="RowShell" Property="Opacity" Value="{StaticResource CadenceDisabledOpacity}" /></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
 </ResourceDictionary>

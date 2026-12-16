@@ -14,9 +14,9 @@ internal static class LibraryStatusLayoutChecks
         check("Actual library progress is indeterminate while loading and hidden after load failure", () =>
         {
             XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-            var statusText = source.Descendants(wpf + "TextBlock")
-                .Single(element => (string?)element.Attribute("Text") == "{Binding LibraryScanStatus}");
-            var fragment = new XElement(statusText.Parent!);
+            var progress = source.Descendants(wpf + "ProgressBar").Single(element =>
+                ((string?)element.Attribute("Maximum"))?.Contains("LibraryScanProgressMaximum", StringComparison.Ordinal) == true);
+            var fragment = new XElement(progress.Ancestors(wpf + "Grid").First());
             foreach (var attribute in source.Root!.Attributes().Where(attribute => attribute.IsNamespaceDeclaration))
                 fragment.SetAttributeValue(attribute.Name, attribute.Value);
             using var reader = fragment.CreateReader();
@@ -30,7 +30,7 @@ internal static class LibraryStatusLayoutChecks
             try
             {
                 Arrange(control);
-                var bar = control.Children.OfType<ProgressBar>().Single();
+                var bar = Descendants<ProgressBar>(control).Single();
                 Require(bar.Visibility == Visibility.Visible && bar.IsIndeterminate && !vm.IsLibraryScanning,
                     "Cache hydration is not shown as distinct indeterminate activity");
                 release.SetResult(LibrarySnapshot.Empty);
@@ -50,6 +50,15 @@ internal static class LibraryStatusLayoutChecks
         });
     }
 
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T value) yield return value;
+            foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
+    }
     private static void Arrange(FrameworkElement element)
     {
         PumpFor(TimeSpan.FromMilliseconds(20));

@@ -14,6 +14,20 @@ static void Require(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
+if (args.Contains("--library-keyboard", StringComparer.Ordinal))
+{
+    LibraryHeaderLayoutChecks.Run(Check, keyboardOnly: true);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
+if (args.Contains("--calm-library", StringComparer.Ordinal))
+{
+    LibraryHeaderLayoutChecks.Run(Check, calmOnly: true);
+    Console.WriteLine($"Library UI test failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
 if (args.Contains("--finite-card-only", StringComparer.Ordinal))
 {
     LibraryHeaderLayoutChecks.Run(Check, finiteCardOnly: true);

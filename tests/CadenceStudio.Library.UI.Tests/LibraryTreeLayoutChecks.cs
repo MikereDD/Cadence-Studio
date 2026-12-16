@@ -26,6 +26,9 @@ internal static class LibraryTreeLayoutChecks
                 fragment.SetAttributeValue(attribute.Name, attribute.Value);
             fragment.SetAttributeValue(XNamespace.Xmlns + "vm",
                 "clr-namespace:CadenceStudio.App.ViewModels;assembly=CadenceStudio");
+            fragment.SetAttributeValue(XNamespace.Xmlns + "converters", "clr-namespace:CadenceStudio.App.Converters;assembly=CadenceStudio");
+            foreach (var element in fragment.Descendants().Where(e => e.Name.NamespaceName == "clr-namespace:CadenceStudio.App.Converters"))
+                element.Name = XNamespace.Get("clr-namespace:CadenceStudio.App.Converters;assembly=CadenceStudio") + element.Name.LocalName;
             var scenarios = 0;
             foreach (var width in new[] { 195d, 265d, 395d })
             foreach (var depth in new[] { 0, 2, 5, 20 })
@@ -77,6 +80,10 @@ internal static class LibraryTreeLayoutChecks
                     $"Expected three retained actions per folder/track, got {buttons.Length} for {containers.Count} containers");
                 foreach (var button in buttons)
                 {
+                    // D3: select the row before entering its narrow inline actions.
+                    var owningRow = containers.Single(row => ReferenceEquals(row.Header, button.CommandParameter));
+                    owningRow.IsSelected = true;
+                    Arrange(tree, width);
                     var bounds = button.TransformToAncestor(viewport).TransformBounds(new Rect(button.RenderSize));
                     Require(button.Visibility == Visibility.Visible && button.ActualWidth >= 24 && button.ActualHeight >= 24 &&
                             bounds.Left >= -0.5 && bounds.Right <= viewport.ActualWidth + 0.5,

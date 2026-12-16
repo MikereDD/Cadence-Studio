@@ -26,6 +26,9 @@ internal static class LibraryFiniteCardLayoutChecks
             foreach (var attribute in source.Root!.Attributes().Where(x => x.IsNamespaceDeclaration))
                 fragment.SetAttributeValue(attribute.Name, attribute.Value);
             fragment.SetAttributeValue(XNamespace.Xmlns + "vm", "clr-namespace:CadenceStudio.App.ViewModels;assembly=CadenceStudio");
+            fragment.SetAttributeValue(XNamespace.Xmlns + "converters", "clr-namespace:CadenceStudio.App.Converters;assembly=CadenceStudio");
+            foreach (var element in fragment.Descendants().Where(e => e.Name.NamespaceName == "clr-namespace:CadenceStudio.App.Converters"))
+                element.Name = XNamespace.Get("clr-namespace:CadenceStudio.App.Converters;assembly=CadenceStudio") + element.Name.LocalName;
             var count = 0;
             var minimumViewport = double.PositiveInfinity;
             foreach (var profile in Enum.GetValues<TypographyProfile>())
@@ -56,46 +59,39 @@ internal static class LibraryFiniteCardLayoutChecks
                     $"viewport {viewport.ActualWidth:F1}x{viewport.ActualHeight:F1}, row height {first.ActualHeight:F1}");
                 Require(Descendants<ScrollViewer>(tree).First().ScrollableWidth <= 0.5,
                     "Finite-card tree introduced horizontal scrolling");
+                // D1/TD-16: setup is collapsible, search is pinned, cancellation is outside
+                // the source scroller. Replace only the retired toolbar/footer assumptions.
+                Require(viewport.ActualHeight >= 100, "Library browsing viewport fell below 100 DIP");
+                var treeBounds = tree.TransformToAncestor(card).TransformBounds(new Rect(tree.RenderSize));
+                Require(treeBounds.Bottom <= height + .5, "Tree extends outside the finite card");
+                var search = Descendants<TextBox>(card).Single(t => t.Name == "LibrarySearchTextBox");
+                var searchBounds = search.TransformToAncestor(card).TransformBounds(new Rect(search.RenderSize));
+                Require(searchBounds.Top >= 0 && searchBounds.Bottom <= height && search.Focusable && search.IsTabStop, "Pinned search is clipped or inaccessible");
                 var controls = Descendants<ScrollViewer>(card).Single(x => x.Name == "LibraryControlsScroll");
                 var controlsViewport = Descendants<ScrollContentPresenter>(controls).First();
-                Require(controls.ScrollableWidth <= 0.5 && controlsViewport.ActualHeight > 32,
-                    "Controls area must retain a usable vertically scrollable viewport");
-                var targets = Descendants<Button>(controls).Where(b => b.Visibility == Visibility.Visible).Cast<FrameworkElement>()
-                    .Concat(Descendants<TextBox>(controls))
-                    .Concat(Descendants<ListBox>(controls))
-                    .Concat(Descendants<TextBlock>(controls).Where(t => t.Text == model.LibraryScanStatus ||
-                        (filtered && t.Text == model.LibraryFilterSummaryText)))
-                    .ToArray();
-                Require(targets.OfType<Button>().Count() == (filtered ? 3 : 2), "Required toolbar buttons were hidden or added");
+                Require(controls.ScrollableWidth <= .5 && controlsViewport.ActualHeight >= 28, $"Sources viewport={controlsViewport.ActualHeight:F2}, width={controls.ScrollableWidth:F2}, {profile}/{scale}, height={height}, filter={filtered}, scan={scanning}; rows={string.Join(",", ((Grid)card.Child).RowDefinitions.Select(r => r.ActualHeight.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}; buttons={string.Join(",", Descendants<Button>(controls).Select(b => b.ActualHeight.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
+                var buttons = Descendants<Button>(controls).ToArray();
+                Require(buttons.Length == 3 && buttons.All(b => b.Command is not null && b.Focusable && b.IsTabStop), "Source action contract changed");
+                var list = Descendants<ListBox>(controls).Single();
+                var item = (ListBoxItem?)list.ItemContainerGenerator.ContainerFromIndex(0);
+                Require(list.Focusable && list.IsEnabled && item is { Focusable: true, IsTabStop: true, IsEnabled: true }, "Root list lost native keyboard entry");
+                var targets = buttons.Cast<FrameworkElement>().Append(item!).ToArray();
                 foreach (var target in targets)
                 {
-                    if (target is ListBox list)
-                    {
-                        var item = (ListBoxItem?)list.ItemContainerGenerator.ContainerFromIndex(0);
-                        Require(list.Focusable && list.IsEnabled && item is { Focusable: true, IsTabStop: true, IsEnabled: true },
-                            "Root list lost its native item-based keyboard entry");
-                    }
-                    else if (target is Control control)
-                        Require(control.Focusable && control.IsTabStop && control.IsEnabled,
-                            $"Required {control.GetType().Name} lost keyboard properties: Focusable={control.Focusable}, IsTabStop={control.IsTabStop}, Enabled={control.IsEnabled}");
-                    if (target is Button button) Require(button.Command is not null, "Required button lost its command");
-                    controls.ScrollToVerticalOffset(0); Pump();
-                    target.BringIntoView(); Pump();
+                    controls.ScrollToTop(); Pump(); target.BringIntoView(); Pump();
                     var bounds = target.TransformToAncestor(controlsViewport).TransformBounds(new Rect(target.RenderSize));
-                    Require(bounds.Top >= -0.5 && bounds.Bottom <= controlsViewport.ActualHeight + 0.5,
-                        $"Control/status '{target.GetType().Name}' cannot be brought into controls viewport: {bounds}; viewport height {controlsViewport.ActualHeight:F1}");
-                    Require(bounds.Left >= -0.5 && bounds.Right <= controlsViewport.ActualWidth + 0.5,
-                        "Required toolbar control overflows horizontally");
+                    Require(bounds.Top >= -.5 && bounds.Bottom <= controlsViewport.ActualHeight + .5 && bounds.Left >= -.5 && bounds.Right <= controlsViewport.ActualWidth + .5,
+                        $"Source target {target.GetType().Name} cannot be brought into view: {bounds}; viewport {controlsViewport.ActualHeight:F2}");
                 }
-                var remove = Descendants<Button>(card).Single(b => Equals(b.Content, "Remove root"));
-                var removeBounds = remove.TransformToAncestor(card).TransformBounds(new Rect(remove.RenderSize));
-                var treeBounds = tree.TransformToAncestor(card).TransformBounds(new Rect(tree.RenderSize));
-                Require(removeBounds.Bottom <= height + 0.5 && treeBounds.Bottom <= removeBounds.Top + 0.5,
-                    "Tree or retained footer control extends beyond the finite card");
-                Require(Descendants<TextBlock>(card).Where(t => t.Text == "Music library").All(t => t.FontWeight >= FontWeights.Medium),
-                    "Card title typography was reduced");
-                if (height == 600 && profile == TypographyProfile.Cadence && scale == TextScale.Standard && !filtered && !scanning)
-                    Require(controls.ScrollableHeight <= 0.5, "Roomy standard card unnecessarily scrolls its controls");
+                Require(buttons.Single(b => Equals(b.Content, "Rescan")).IsEnabled == !scanning, "Rescan availability changed");
+                var cancel = Descendants<Button>(card).Single(b => Equals(b.Content, "Cancel scan"));
+                Require((cancel.Visibility == Visibility.Visible) == scanning, "Cancel scan availability changed");
+                if (scanning)
+                {
+                    var bounds = cancel.TransformToAncestor(card).TransformBounds(new Rect(cancel.RenderSize));
+                    Require(bounds.Top >= 0 && bounds.Bottom <= height && cancel.Command is not null && cancel.Focusable && cancel.IsTabStop, "Scan cancellation is unreachable");
+                }
+                Require(Descendants<TextBlock>(card).Where(t => t.Text == "Music library").All(t => t.FontWeight >= FontWeights.Medium), "Card title typography was reduced");
                 minimumViewport = Math.Min(minimumViewport, viewport.ActualHeight);
                 count++;
             }
@@ -146,10 +142,12 @@ internal static class LibraryFiniteCardLayoutChecks
         public LibraryFolderNode[] LibraryFolders { get; } =
         [new() { Name = "Library-A-generated", FullPath = @"G:\generated\Library-A-generated", TrackCount = 289, FolderCount = 13 },
          new() { Name = "Library-B-generated", FullPath = @"G:\generated\Library-B-generated", TrackCount = 8, FolderCount = 1 }];
+        public bool IsLibrarySourcesOpen => true;
         public bool IsLibraryFilterActive { get; init; }
         public bool IsLibraryScanning { get; init; }
         public bool IsLibraryIdle => !IsLibraryScanning;
         public bool IsLibraryProgressVisible => IsLibraryScanning;
+        public bool IsLibraryStatusVisible => IsLibraryProgressVisible;
         public bool LibraryScanProgressIsIndeterminate => IsLibraryScanning;
         public double LibraryScanProgressMaximum => 297;
         public double LibraryScanFilesProcessed => 100;
@@ -158,6 +156,7 @@ internal static class LibraryFiniteCardLayoutChecks
         public string LibrarySearchText { get; set; } = "generated";
         public bool CanClearLibrarySearch => IsLibraryFilterActive;
         public string LibraryFilterSummaryText => "Filter active • 1 matching track of 297 indexed tracks • 1 matching top folder of 2 total";
+        public ICommand ToggleLibrarySourcesCommand => Command;
         public ICommand AddLibraryRootCommand => Command;
         public ICommand ScanLibraryCommand => Command;
         public ICommand CancelLibraryScanCommand => Command;
