@@ -47,8 +47,10 @@
                                     <Condition Property="Tag" Value="Close"/>
                                     <Condition Property="IsMouseOver" Value="True"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Shell" Property="Background" Value="#664A2430"/>
-                                <Setter TargetName="Shell" Property="BorderBrush" Value="#AD5960"/>
+                                <Setter TargetName="Shell" Property="Background">
+                                    <Setter.Value><SolidColorBrush Color="{DynamicResource DangerColor}" Opacity="0.28"/></Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumButtonPressedBrush}"/>
@@ -213,7 +215,7 @@
         <Ellipse x:Name="OrbitOuter" Width="570" Height="570" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{DynamicResource VisualizerBand1Brush}" StrokeThickness="2" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><RotateTransform/></Ellipse.RenderTransform></Ellipse>
         <Ellipse x:Name="OrbitMiddle" Width="480" Height="480" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" StrokeDashArray="2,7" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><RotateTransform/></Ellipse.RenderTransform></Ellipse>
         <Ellipse x:Name="OrbitInner" Width="385" Height="385" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{DynamicResource VisualizerBand5Brush}" StrokeThickness="1.5" StrokeDashArray="5,3" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><RotateTransform/></Ellipse.RenderTransform></Ellipse>
-        <Ellipse x:Name="CelestialDottedRing" Width="300" Height="300" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#55E6B65D" StrokeThickness="2" StrokeDashArray="1,4"/>
+        <Ellipse x:Name="CelestialDottedRing" Width="300" Height="300" HorizontalAlignment="Center" VerticalAlignment="Center" StrokeThickness="2" StrokeDashArray="1,4"><Ellipse.Stroke><SolidColorBrush Color="{DynamicResource VisualizerCoreColor}" Opacity="0.34"/></Ellipse.Stroke></Ellipse>
 
         <!-- orbital nodes -->
         <Ellipse Width="12" Height="12" Fill="{DynamicResource VisualizerCoreBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,58,0,0"><Ellipse.Effect><DropShadowEffect Color="{DynamicResource VisualizerCoreColor}" BlurRadius="18" ShadowDepth="0"/></Ellipse.Effect></Ellipse>
@@ -295,21 +297,56 @@
 
         <!-- central energy core -->
         <Grid x:Name="CoreShell" Width="230" Height="230" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><TransformGroup><ScaleTransform/><RotateTransform/></TransformGroup></Grid.RenderTransform>
-            <Ellipse Stroke="#90F5D58C" StrokeThickness="2" Margin="4"/>
-            <Ellipse Stroke="#60B7B9FF" StrokeThickness="1" Margin="30" StrokeDashArray="3,4"/>
-            <Polygon x:Name="CoreHex" Points="115,38 180,76 180,152 115,190 50,152 50,76" Stroke="{DynamicResource VisualizerCoreBrush}" StrokeThickness="2.2" Fill="#142A2637"/>
-            <Polygon x:Name="CoreDiamond" Points="115,54 163,114 115,174 67,114" Stroke="{DynamicResource VisualizerBand6Brush}" StrokeThickness="1.4" Fill="#102E3760"/>
+            <Ellipse StrokeThickness="2" Margin="4"><Ellipse.Stroke><SolidColorBrush Color="{DynamicResource VisualizerCoreColor}" Opacity="0.56"/></Ellipse.Stroke></Ellipse>
+            <Ellipse StrokeThickness="1" Margin="30" StrokeDashArray="3,4"><Ellipse.Stroke><SolidColorBrush Color="{DynamicResource VisualizerBand6Color}" Opacity="0.38"/></Ellipse.Stroke></Ellipse>
+            <Polygon x:Name="CoreHex" Points="115,38 180,76 180,152 115,190 50,152 50,76" Stroke="{DynamicResource VisualizerCoreBrush}" StrokeThickness="2.2"><Polygon.Fill><SolidColorBrush Color="{DynamicResource VisualizerCoreColor}" Opacity="0.08"/></Polygon.Fill></Polygon>
+            <Polygon x:Name="CoreDiamond" Points="115,54 163,114 115,174 67,114" Stroke="{DynamicResource VisualizerBand6Brush}" StrokeThickness="1.4"><Polygon.Fill><SolidColorBrush Color="{DynamicResource VisualizerBand6Color}" Opacity="0.06"/></Polygon.Fill></Polygon>
             <Line X1="50" Y1="76" X2="180" Y2="152" Stroke="#70FFFFFF"/>
             <Line X1="180" Y1="76" X2="50" Y2="152" Stroke="#70FFFFFF"/>
             <Ellipse x:Name="CoreGlow" Width="24" Height="24" Fill="{DynamicResource VisualizerBand6Brush}" HorizontalAlignment="Center" VerticalAlignment="Center"><Ellipse.Effect><DropShadowEffect Color="{DynamicResource VisualizerCoreColor}" BlurRadius="34" ShadowDepth="0" Opacity="1"/></Ellipse.Effect></Ellipse>
         </Grid>
 
         <!-- reflective platform -->
-        <Ellipse x:Name="ReflectionPlatform" Width="520" Height="90" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,45" Stroke="#70F5C96C" StrokeThickness="2" Fill="#0EFFFFFF"/>
+        <Ellipse x:Name="ReflectionPlatform" Width="520" Height="90" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,45" StrokeThickness="2"><Ellipse.Stroke><SolidColorBrush Color="{DynamicResource VisualizerCoreColor}" Opacity="0.44"/></Ellipse.Stroke><Ellipse.Fill><SolidColorBrush Color="{DynamicResource TextPrimaryColor}" Opacity="0.055"/></Ellipse.Fill></Ellipse>
         <Ellipse x:Name="ReflectionInner" Width="390" Height="58" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,57" Stroke="#50FFFFFF" StrokeThickness="1"/>
 
             </Grid>
         </Viewbox>
+
+        <!-- V1.6 immersive listening: when the window has room, uncropped artwork and the track hierarchy occupy a left
+             column and the scene is inset beside it and above the dock, fading in from the left (UpdateImmersiveLayout). Compact windows and display mirrors keep the
+             visualizer-only presentation. Theme brushes and typography presets only; not hit-testable (no new focus stops). -->
+        <StackPanel x:Name="ImmersiveListeningPanel" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="5"
+                    AutomationProperties.Name="Now playing">
+            <Border x:Name="ImmersiveArtworkFrame" Width="320" Height="320" HorizontalAlignment="Left"
+                    Background="{DynamicResource AlbumArtPlaceholderBrush}" BorderBrush="{DynamicResource BorderSoftBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}"
+                    RenderOptions.BitmapScalingMode="HighQuality">
+                <Grid>
+                    <Image Source="Assets/cadence-studio-icon-256.png" Width="112" Height="112" Opacity="0.28" Stretch="Uniform"/>
+                    <Border CornerRadius="11" ClipToBounds="True">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}" Stretch="Uniform"/>
+                        </Border.Background>
+                    </Border>
+                </Grid>
+            </Border>
+            <TextBlock x:Name="ImmersiveTitleText" Text="{Binding NowPlayingTitle}" Margin="0,22,0,0"
+                       FontSize="{DynamicResource AppExpandedTrackTitleFontSize}" FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ImmersiveArtistText" Text="{Binding NowPlayingArtist}" Margin="0,8,0,0"
+                       FontSize="{DynamicResource AppPanelTitleFontSize}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ImmersiveAlbumText" Text="{Binding NowPlayingAlbum}" Margin="0,4,0,0"
+                       FontSize="{DynamicResource AppBodyFontSize}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ImmersivePositionText" Margin="0,12,0,0"
+                       FontSize="{DynamicResource AppCaptionFontSize}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextMutedBrush}">
+                <Run Text="{Binding PositionText, Mode=OneWay}"/><Run Text="  /  "/><Run Text="{Binding DurationText, Mode=OneWay}"/>
+            </TextBlock>
+        </StackPanel>
 
         <!-- Left and right are separate floating chips; uncovered caption space remains draggable. -->
         <Grid x:Name="VisualizerTopBar" VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="46" Margin="14,12,14,0"
@@ -377,7 +414,7 @@
                               Data="M 9,3 L 3,3 L 3,9 M 15,3 L 21,3 L 21,9 M 21,15 L 21,21 L 15,21 M 9,21 L 3,21 L 3,15"/>
                     </Button>
                     <Button Style="{StaticResource VisualizerChromeButtonStyle}" Tag="Close" Click="Close_Click"
-                            ToolTip="Close visualizer" AutomationProperties.Name="Close visualizer"
+                            ToolTip="Close visualizer (Esc)" AutomationProperties.Name="Close visualizer"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <Path Width="14" Height="14" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource TextPrimaryBrush}"
                               StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -420,16 +457,16 @@
                             <Border>
                                 <Border.Background>
                                     <ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}"
-                                                Stretch="UniformToFill"/>
+                                                Stretch="Uniform"/>
                                 </Border.Background>
                             </Border>
                         </Grid>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" ClipToBounds="True">
-                        <TextBlock Text="{Binding NowPlayingTitle}" FontSize="13" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding NowPlayingTitle}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"
                                    TextWrapping="NoWrap" ToolTip="{Binding NowPlayingTitle}"/>
-                        <TextBlock Text="{Binding NowPlayingArtist}" FontSize="11" Margin="0,4,0,0"
+                        <TextBlock Text="{Binding NowPlayingArtist}" FontSize="{DynamicResource AppCaptionFontSize}" FontWeight="SemiBold" Margin="0,3,0,0"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                 </Grid>
@@ -493,9 +530,9 @@
                 <StackPanel x:Name="DockTechnicalStatus" Grid.Column="2" Visibility="Collapsed"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,3,0"
                             IsHitTestVisible="False">
-                    <TextBlock Text="20 Hz — 20 kHz" FontSize="10" HorizontalAlignment="Right"
+                    <TextBlock Text="20 Hz — 20 kHz" FontSize="{DynamicResource AppSmallFontSize}" FontWeight="SemiBold" HorizontalAlignment="Right"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <TextBlock Text="{Binding WindowVisualizerQualityLabel}" FontSize="11"
+                    <TextBlock Text="{Binding WindowVisualizerQualityLabel}" FontSize="{DynamicResource AppCaptionFontSize}" FontWeight="SemiBold"
                                Margin="0,3,0,0" HorizontalAlignment="Right"
                                Foreground="{DynamicResource AccentBrush}"/>
                 </StackPanel>

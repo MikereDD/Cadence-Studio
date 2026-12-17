@@ -557,20 +557,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding NowPlayingTitle}\" FontSize=\"13\" FontWeight=\"SemiBold\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding NowPlayingArtist}\" FontSize=\"11\" Margin=\"0,4,0,0\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<TextBlock Text=\"&#xE892;\" FontFamily=\"Segoe Fluent Icons\" FontSize=\"15\"",
       "count": 1,
       "category": "styling-debt"
@@ -579,20 +565,6 @@
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<TextBlock Text=\"&#xE893;\" FontFamily=\"Segoe Fluent Icons\" FontSize=\"15\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<TextBlock Text=\"20 Hz — 20 kHz\" FontSize=\"10\" HorizontalAlignment=\"Right\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding WindowVisualizerQualityLabel}\" FontSize=\"11\"",
       "count": 1,
       "category": "styling-debt"
     },
@@ -1089,22 +1061,6 @@
     {
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Setter TargetName=\"Shell\" Property=\"Background\" Value=\"#664A2430\"/>",
-      "count": 1,
-      "category": "styling-debt",
-      "note": "window visualizer chrome button hover"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Setter TargetName=\"Shell\" Property=\"BorderBrush\" Value=\"#AD5960\"/>",
-      "count": 1,
-      "category": "styling-debt",
-      "note": "window visualizer chrome button hover"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<Ellipse.Fill><RadialGradientBrush><GradientStop Color=\"{DynamicResource VisualizerAtmosphereColor}\" Offset=\"0\"/><GradientStop Color=\"{DynamicResource AccentSoftColor}\" Offset=\"0.48\"/><GradientStop Color=\"#00000000\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill>",
       "count": 1,
       "category": "visualizer-art"
@@ -1120,13 +1076,6 @@
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<Ellipse.Fill><RadialGradientBrush><GradientStop Color=\"{DynamicResource VisualizerBand6Color}\" Offset=\"0\"/><GradientStop Color=\"#00000000\" Offset=\"1\"/></RadialGradientBrush></Ellipse.Fill>",
-      "count": 1,
-      "category": "visualizer-art"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Ellipse x:Name=\"CelestialDottedRing\" Width=\"300\" Height=\"300\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\" Stroke=\"#55E6B65D\" StrokeThickness=\"2\" StrokeDashArray=\"1,4\"/>",
       "count": 1,
       "category": "visualizer-art"
     },
@@ -1189,34 +1138,6 @@
     {
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Ellipse Stroke=\"#90F5D58C\" StrokeThickness=\"2\" Margin=\"4\"/>",
-      "count": 1,
-      "category": "visualizer-art"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Ellipse Stroke=\"#60B7B9FF\" StrokeThickness=\"1\" Margin=\"30\" StrokeDashArray=\"3,4\"/>",
-      "count": 1,
-      "category": "visualizer-art"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Polygon x:Name=\"CoreHex\" Points=\"115,38 180,76 180,152 115,190 50,152 50,76\" Stroke=\"{DynamicResource VisualizerCoreBrush}\" StrokeThickness=\"2.2\" Fill=\"#142A2637\"/>",
-      "count": 1,
-      "category": "visualizer-art"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Polygon x:Name=\"CoreDiamond\" Points=\"115,54 163,114 115,174 67,114\" Stroke=\"{DynamicResource VisualizerBand6Brush}\" StrokeThickness=\"1.4\" Fill=\"#102E3760\"/>",
-      "count": 1,
-      "category": "visualizer-art"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<Line X1=\"50\" Y1=\"76\" X2=\"180\" Y2=\"152\" Stroke=\"#70FFFFFF\"/>",
       "count": 1,
       "category": "visualizer-art"
@@ -1226,13 +1147,6 @@
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<Line X1=\"180\" Y1=\"76\" X2=\"50\" Y2=\"152\" Stroke=\"#70FFFFFF\"/>",
       "count": 1,
-      "category": "visualizer-art"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Ellipse x:Name=\"ReflectionPlatform\" Width=\"520\" Height=\"90\" VerticalAlignment=\"Bottom\" HorizontalAlignment=\"Center\" Margin=\"0,0,0,45\" Stroke=\"#70F5C96C\" StrokeThickness=\"2\" Fill=\"#0EFFFFFF\"/>",
-      "count": 2,
       "category": "visualizer-art"
     },
     {

@@ -89,7 +89,15 @@ public partial class WindowVisualizerWindow : Window
         }
 
         _controlsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Clamp(viewModel.WindowVisualizerControlsAutoHideSeconds, 0.5, 10.0)) };
-        _controlsTimer.Tick += (_, _) => HideControls();
+        _controlsTimer.Tick += (_, _) =>
+        {
+            // V1.6: the dock stays while it is being used by keyboard or pointer.
+            if (ControlsPanel.IsKeyboardFocusWithin || ControlsPanel.IsMouseOver || VisualizerTopBar.IsKeyboardFocusWithin)
+                return;
+            HideControls();
+        };
+        // Keyboard users reveal the auto-hidden dock as soon as focus moves inside the window.
+        PreviewGotKeyboardFocus += (_, _) => ShowControls();
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaySettingsChanged;
 
@@ -107,6 +115,8 @@ public partial class WindowVisualizerWindow : Window
             StartAmbientAnimations();
             ApplyPlaybackPresentation();
             UpdateDockLayout();
+            UpdateImmersiveLayout();
+            UpdateVisualizerSceneLayout();
             ShowControls();
         };
     }
@@ -133,17 +143,87 @@ public partial class WindowVisualizerWindow : Window
     private void VisualizerWindow_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         UpdateDockLayout();
+        UpdateImmersiveLayout();
         UpdateVisualizerSceneLayout();
     }
 
-    // In fullscreen the 1180x620 scene grows to the monitor's aspect ratio.
-    // Uniform scaling then fills 16:9, 16:10 and ultrawide displays without
-    // clipping the center or stretching circular geometry into ellipses.
-    // The chrome and transport dock stay outside the scaled scene.
+    // V1.6 immersive listening. Reserved bands keep the artwork clear of the floating top bar and the transport dock.
+    const double ImmersiveTopReserve = 76, ImmersiveBottomReserve = 108, ImmersiveGutter = 48;
+    const double ImmersiveMinArtwork = 180, ImmersiveMaxArtwork = 640;
+    const double ImmersiveSceneDockClearance = 96;
+    double _sceneInset;
+    double _sceneBottomInset;
+
+    double ResourceSize(string key, double fallback) => TryFindResource(key) is double value ? value : fallback;
+
+    /// <summary>
+    /// Sizes the uncropped artwork from the space actually available (height after the metadata and the reserved bands,
+    /// at most ~36% of the width) and insets the visualizer scene beside it. Windows too small for a meaningful artwork
+    /// (below 180 DIP), and display mirrors, keep the visualizer-only presentation with no inset.
+    /// </summary>
+    private void UpdateImmersiveLayout()
+    {
+        if (ImmersiveListeningPanel is null || VisualizerSceneViewbox is null) return;
+        var width = ActualWidth;
+        var height = ActualHeight;
+        var useLargeTitle = height >= 640 && width >= 1100;
+        var titleKey = useLargeTitle ? "AppExpandedTrackTitleFontSize" : "AppCompactTrackTitleFontSize";
+        var title = ResourceSize(titleKey, useLargeTitle ? 34 : 22);
+        ImmersiveTitleText.SetResourceReference(TextBlock.FontSizeProperty, titleKey);
+        ImmersiveTitleText.MaxHeight = Math.Ceiling(title * 1.34 * 2);
+
+        // The metadata height is measured at the candidate artwork width (two passes, because the title wraps at that
+        // width), so large text presets shrink the artwork instead of clipping the album or position line.
+        var available = height - ImmersiveTopReserve - ImmersiveBottomReserve;
+        var artwork = Math.Min(width * 0.36, ImmersiveMaxArtwork);
+        for (var pass = 0; pass < 2; pass++)
+            artwork = Math.Floor(Math.Min(Math.Min(available - MeasureImmersiveMetadata(artwork), width * 0.36), ImmersiveMaxArtwork));
+        var show = !_isDisplayMirror && width >= 860 && artwork >= ImmersiveMinArtwork;
+
+        ImmersiveListeningPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show)
+        {
+            _sceneInset = 0;
+            _sceneBottomInset = 0;
+            VisualizerSceneViewbox.Margin = new Thickness(0);
+            VisualizerSceneViewbox.OpacityMask = null;
+            return;
+        }
+
+        ImmersiveArtworkFrame.Width = artwork;
+        ImmersiveArtworkFrame.Height = artwork;
+        foreach (var text in new[] { ImmersiveTitleText, ImmersiveArtistText, ImmersiveAlbumText, ImmersivePositionText })
+            text.MaxWidth = artwork;
+        ImmersiveListeningPanel.Width = artwork;
+        ImmersiveListeningPanel.Margin = new Thickness(ImmersiveGutter, ImmersiveTopReserve, 0, ImmersiveBottomReserve);
+
+        // The scene sits beside the artwork and above the transport dock, so its floor never runs under the dock.
+        _sceneInset = ImmersiveGutter + artwork + ImmersiveGutter / 2;
+        _sceneBottomInset = ImmersiveSceneDockClearance;
+        VisualizerSceneViewbox.Margin = new Thickness(_sceneInset, 0, 0, _sceneBottomInset);
+        // Alpha-only mask: the scene fades into the window surface over its first ~22% instead of meeting it at a seam.
+        VisualizerSceneViewbox.OpacityMask = new LinearGradientBrush(
+            new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0), new(Color.FromArgb(255, 0, 0, 0), 0.22) },
+            new Point(0, 0), new Point(1, 0));
+    }
+
+    double MeasureImmersiveMetadata(double width)
+    {
+        var total = 0.0;
+        foreach (var text in new[] { ImmersiveTitleText, ImmersiveArtistText, ImmersiveAlbumText, ImmersivePositionText })
+        {
+            text.Measure(new Size(Math.Max(1, width), double.PositiveInfinity));
+            total += text.DesiredSize.Height + text.Margin.Top + text.Margin.Bottom;
+        }
+        return total + 8;
+    }
+
     private void UpdateVisualizerSceneLayout()
     {
         if (VisualizerRoot is null || VisualizerSceneViewbox is null) return;
-        if (!_fullscreen)
+        // V1.6: beside the immersive artwork the scene uses the same aspect-fit as fullscreen, so its focal geometry is
+        // centred in the remaining area instead of being cropped by the top-left-anchored UniformToFill.
+        if (!_fullscreen && _sceneInset <= 0)
         {
             VisualizerRoot.Width = 1180;
             VisualizerRoot.Height = 620;
@@ -151,8 +231,8 @@ public partial class WindowVisualizerWindow : Window
             return;
         }
 
-        var viewportWidth = Math.Max(1.0, ActualWidth);
-        var viewportHeight = Math.Max(1.0, ActualHeight);
+        var viewportWidth = Math.Max(1.0, ActualWidth - _sceneInset);
+        var viewportHeight = Math.Max(1.0, ActualHeight - _sceneBottomInset);
         var aspect = viewportWidth / viewportHeight;
         VisualizerRoot.Width = Math.Max(1180.0, 620.0 * aspect);
         VisualizerRoot.Height = Math.Max(620.0, 1180.0 / aspect);
@@ -507,6 +587,12 @@ public partial class WindowVisualizerWindow : Window
         {
             ToggleFullscreen();
             e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            // V1.6: Esc leaves the windowed immersive view (fullscreen first restores, as before). Playback is untouched.
+            e.Handled = true;
+            Close();
         }
         else if (e.Key == Key.F11)
         {

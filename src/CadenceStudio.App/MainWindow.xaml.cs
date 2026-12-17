@@ -240,12 +240,21 @@ public partial class MainWindow : Window
     private void ShowWindowVisualizer(bool activate)
     {
         var window = new WindowVisualizerWindow(_viewModel) { ShowActivated = activate };
+        var closedWhileActive = false;
+        window.Closing += (_, _) => closedWhileActive = window.IsActive;
         window.Closed += (_, _) =>
         {
             if (ReferenceEquals(_windowVisualizer, window))
                 _windowVisualizer = null;
             UpdateWindowVisualizerLaunchState(false);
             _viewModel.NotifyWindowVisualizerClosed(closedByUser: !_replacingWindowVisualizer);
+            // V1.6: the visualizer is an unowned window, so Windows otherwise activates whatever window is next in z-order
+            // (often another application), and Ctrl+Shift+V / Space then go there instead of Cadence. Leaving immersive
+            // listening returns keyboard ownership to the main window; WPF restores its previously focused element.
+            // Playback is untouched. Not when replacing modes, minimized, hidden to tray or shutting down.
+            if (closedWhileActive && !_replacingWindowVisualizer && IsVisible && WindowState != WindowState.Minimized &&
+                !Dispatcher.HasShutdownStarted)
+                Activate();
         };
         _windowVisualizer = window;
         window.Show();
@@ -289,7 +298,7 @@ public partial class MainWindow : Window
         // v1.6: keep the audio-bars icon intact, updating only its tooltip.
         WindowVisualizerMenuButton.ToolTip = isOpen
             ? "Window Visualizer (open) - choose a mode or bring to front"
-            : "Window Visualizer";
+            : "Window Visualizer — immersive listening (Ctrl+Shift+V)";
     }
 
 

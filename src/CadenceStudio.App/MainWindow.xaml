@@ -768,13 +768,13 @@
                                             Style="{StaticResource TreeActionButtonStyle}"
                                             Width="32" Height="32" Padding="0"
                                             Click="WindowVisualizerMenu_Click"
-                                            ToolTip="Window Visualizer" AutomationProperties.Name="Window Visualizer"
+                                            ToolTip="Window Visualizer — immersive listening (Ctrl+Shift+V)" AutomationProperties.Name="Window Visualizer"
                                             AutomationProperties.HelpText="Choose window visualizer mode">
                                         <Button.ContextMenu>
                                             <ContextMenu Placement="Bottom"
                                                          Style="{StaticResource CompactVisualizerContextMenuStyle}"
                                                          DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                                <MenuItem Header="Open (last-used mode)"
+                                                <MenuItem Header="Open (last-used mode)" InputGestureText="Ctrl+Shift+V"
                                                           Style="{StaticResource CompactVisualizerMenuItemStyle}"
                                                           Click="OpenWindowVisualizer_Click" />
                                                 <Separator />
