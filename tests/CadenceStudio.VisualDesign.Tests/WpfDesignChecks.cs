@@ -354,6 +354,7 @@ internal static class WpfDesignChecks
         ContrastChecks(check);
         LiveSwitchChecks(check);
         V14CohesionChecks.Run(check, SourceRoot());
+        V15NowPlayingChecks.Run(check, SourceRoot());
     }
 
     // ---------- V1.1 shared design system ----------

@@ -1863,6 +1863,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ? string.Empty
         : $" • Skipped {_sessionMissingQueueFiles} missing {(_sessionMissingQueueFiles == 1 ? "file" : "files")}";
 
+    private const string EmptyQueueArtworkStatus = "Queue is empty";
+
     private void OnQueueChanged()
     {
         OnPropertyChanged(nameof(QueueCountText));
@@ -1872,8 +1874,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (Queue.Count == 0)
         {
             _queueArtworkCancellation?.Cancel();
-            QueueArtworkStatus = "Queue is empty";
+            QueueArtworkStatus = EmptyQueueArtworkStatus;
             return;
+        }
+
+        // The empty-queue status must not outlive the empty queue: when the queue is repopulated and no artwork pass is
+        // scheduled (every track already has artwork, or automatic lookup is paused), replace it with the current state.
+        if (QueueArtworkStatus == EmptyQueueArtworkStatus)
+        {
+            QueueArtworkStatus = Queue.All(track => track.HasArtwork)
+                ? "Every queued track already has artwork"
+                : _queueArtworkAutoSuppressed
+                    ? "Automatic queue artwork lookup paused"
+                    : "Missing queue artwork is fetched automatically";
         }
 
         if (IsQueueArtworkLoading)

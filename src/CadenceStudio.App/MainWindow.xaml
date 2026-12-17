@@ -839,14 +839,14 @@
 
                                         <Grid VerticalAlignment="Stretch" ClipToBounds="True">
                                             <!-- Compact album ambience fills the upper stage without competing with the track details. -->
-                                            <Border Opacity="0.15" IsHitTestVisible="False" Margin="2" CornerRadius="16">
+                                            <Border Opacity="0.15" IsHitTestVisible="False" Margin="2" CornerRadius="{StaticResource CadenceCardCornerRadius}">
                                                 <Border.Background>
                                                     <ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}"
                                                                 Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
                                                 </Border.Background>
                                                 <Border.Effect><BlurEffect Radius="42" /></Border.Effect>
                                             </Border>
-                                            <Border IsHitTestVisible="False" Margin="2" CornerRadius="16">
+                                            <Border IsHitTestVisible="False" Margin="2" CornerRadius="{StaticResource CadenceCardCornerRadius}">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                                         <GradientStop Color="#16000000" Offset="0" />
@@ -870,49 +870,54 @@
                                                 <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
 
-                                            <Border x:Name="NowPlayingArtworkBorder" Width="224" Height="224" MaxWidth="270" MaxHeight="270"
+                                            <!-- V1.5: artwork is sized by code from the available stage (no fixed cap), keeps its aspect
+                                                 ratio (Uniform, no cropping) on the placeholder surface, and carries no overlays. -->
+                                            <Border x:Name="NowPlayingArtworkBorder" Width="224" Height="224"
                                                     HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0"
                                                     Background="{DynamicResource AlbumArtPlaceholderBrush}"
-                                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="20"
-                                                    ClipToBounds="False">
+                                                    BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}"
+                                                    ClipToBounds="False" RenderOptions.BitmapScalingMode="HighQuality">
                                                 <Border.Effect>
                                                     <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="7" Opacity="0.58" />
                                                 </Border.Effect>
                                                 <Grid>
                                                     <Image Source="Assets/cadence-studio-icon-256.png" MaxWidth="112" MaxHeight="112"
                                                            Opacity="0.42" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                                                    <Border x:Name="CompactArtworkSurface" CornerRadius="19" ClipToBounds="True">
+                                                    <Border x:Name="CompactArtworkSurface" CornerRadius="11" ClipToBounds="True">
                                                         <Border.Background>
                                                             <ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}"
-                                                                        Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
+                                                                        Stretch="Uniform" AlignmentX="Center" AlignmentY="Center" />
                                                         </Border.Background>
-                                                    </Border>
-                                                    <Border CornerRadius="19" BorderBrush="#32FFFFFF" BorderThickness="1" Margin="1" IsHitTestVisible="False" />
-                                                    <Border VerticalAlignment="Bottom" Background="#D10A0D12" CornerRadius="0,0,19,19" Padding="14,8">
-                                                        <TextBlock Text="{Binding NowPlayingArtworkSource}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                   FontSize="10" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     </Border>
                                                 </Grid>
                                             </Border>
 
                                             <StackPanel x:Name="CompactHeroMetadata" Grid.Row="1" Margin="18,10,18,4" HorizontalAlignment="Stretch" SizeChanged="CompactStage_SizeChanged">
-                                                <TextBlock Text="{Binding NowPlayingTitle}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="25" FontWeight="Bold"
-                                                           TextAlignment="Center" TextWrapping="Wrap" MaxHeight="76" LineHeight="31" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
-                                                <TextBlock Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="15" FontWeight="SemiBold"
-                                                           Margin="0,5,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingArtist}" />
-                                                <TextBlock Text="{Binding NowPlayingAlbum}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
-                                                           Margin="0,3,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingAlbum}" />
-                                                <TextBlock Text="{Binding NowPlayingMetadata}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppCaptionFontSize}"
-                                                           Margin="0,5,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding NowPlayingFormat}" Foreground="{DynamicResource TextMutedBrush}" FontSize="{DynamicResource AppCaptionFontSize}"
-                                                           Margin="0,4,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <!-- V1.5 hierarchy: title (track-title role, size chosen by code from the stage), artist
+                                                     (panel-title role), album (body), then supporting metadata and artwork source (caption). -->
+                                                <TextBlock x:Name="CompactHeroTitleText" Text="{Binding NowPlayingTitle}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppCompactTrackTitleFontSize}" FontWeight="Bold"
+                                                           TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
+                                                <TextBlock Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource AppPanelTitleFontSize}" FontWeight="SemiBold"
+                                                           Margin="0,6,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingArtist}" />
+                                                <TextBlock Text="{Binding NowPlayingAlbum}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="SemiBold"
+                                                           Margin="0,4,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingAlbum}" />
+                                                <!-- Supporting metadata; hidden by code only when the stage is too short to show it beside or
+                                                     under the artwork. It always remains available in Insights > Details. -->
+                                                <StackPanel x:Name="CompactHeroSupportingText">
+                                                    <TextBlock Text="{Binding NowPlayingMetadata}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppCaptionFontSize}"
+                                                               Margin="0,8,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding NowPlayingFormat}" Foreground="{DynamicResource TextMutedBrush}" FontSize="{DynamicResource AppCaptionFontSize}"
+                                                               Margin="0,4,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding NowPlayingArtworkSource}" Foreground="{DynamicResource TextMutedBrush}" FontSize="{DynamicResource AppCaptionFontSize}"
+                                                               Margin="0,4,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingArtworkSource}" />
+                                                </StackPanel>
                                             </StackPanel>
                                             </Grid>
                                             </ScrollViewer>
                                         </Grid>
 
-                                        <Border Grid.Row="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1" CornerRadius="14" Padding="12,9">
+                                        <Border Grid.Row="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderSoftBrush}"
+                                                BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}" Padding="12,9">
                                             <Grid>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="*" />
@@ -984,8 +989,8 @@
                                         </Border>
                                     </Grid>
 
-                                    <Border x:Name="CompactInsightsBorder" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1" CornerRadius="16" Padding="16,14">
+                                    <Border x:Name="CompactInsightsBorder" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSoftBrush}"
+                                            BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}" Padding="16,14">
                                         <Grid>
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto" />
@@ -993,14 +998,14 @@
                                                 <RowDefinition Height="*" />
                                                 <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
-                                            <TextBlock Text="NOW PLAYING INSIGHTS" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Text="Insights" Style="{StaticResource CadenceSectionTitleStyle}" />
                                             <Grid Grid.Row="1" Margin="0,9,0,8">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <ToggleButton Style="{StaticResource InfoTabToggleStyle}" Content="DETAILS" IsChecked="{Binding IsDetailsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Details" />
-                                                <ToggleButton Grid.Column="1" Style="{StaticResource InfoTabToggleStyle}" Content="LYRICS" IsChecked="{Binding IsLyricsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Lyrics" />
-                                                <ToggleButton Grid.Column="2" Style="{StaticResource InfoTabToggleStyle}" Content="BIO" IsChecked="{Binding IsBioTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Bio" />
+                                                <ToggleButton Style="{StaticResource InfoTabToggleStyle}" Content="Details" IsChecked="{Binding IsDetailsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Details" />
+                                                <ToggleButton Grid.Column="1" Style="{StaticResource InfoTabToggleStyle}" Content="Lyrics" IsChecked="{Binding IsLyricsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Lyrics" />
+                                                <ToggleButton Grid.Column="2" Style="{StaticResource InfoTabToggleStyle}" Content="Bio" IsChecked="{Binding IsBioTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Bio" />
                                             </Grid>
                                             <Grid x:Name="CompactInsightContent" Grid.Row="2" Margin="0,6,0,8">
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -1013,13 +1018,13 @@
                                                     <Border Style="{StaticResource LyricsPanelStyle}">
                                                         <StackPanel>
                                                             <Grid Margin="0,0,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="LYRICS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" /><Border Grid.Column="1" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="7,2"><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding LyricsSourceText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding LyricsSourceText}" Style="{StaticResource CaptionStyle}" /></Border></Grid>
-                                                            <TextBlock Text="{Binding LyricsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="24" />
+                                                            <TextBlock Text="{Binding LyricsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="{DynamicResource AppLyricsFontSize}" FontWeight="Medium" LineHeight="{DynamicResource AppLyricsLineHeight}" TextAlignment="Center" Padding="4,4" />
                                                         </StackPanel>
                                                     </Border>
                                                 </ScrollViewer>
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                     <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
-                                                    <TextBlock Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" LineHeight="19" />
+                                                    <TextBlock Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="22" Padding="4,2" />
                                                 </ScrollViewer>
                                                 <Border Style="{StaticResource InsightLoadingOverlayStyle}" Panel.ZIndex="20">
                                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="180">
@@ -1060,7 +1065,7 @@
                                             <Style.Triggers><DataTrigger Binding="{Binding IsNowPlayingExpanded}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
                                         </Style>
                                     </Grid.Style>
-                                     <ScrollViewer x:Name="ExpandedStageScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                     <ScrollViewer x:Name="ExpandedStageScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" SizeChanged="ExpandedStageScrollViewer_SizeChanged"
                                                    PanningMode="VerticalOnly" Focusable="False">
                                          <!-- Do not leave a dead strip below Up Next when content is shorter than the viewport. -->
                                          <Grid x:Name="ExpandedResponsiveGrid" MinHeight="{Binding ViewportHeight, ElementName=ExpandedStageScrollViewer}">
@@ -1070,7 +1075,7 @@
                                         <ColumnDefinition x:Name="ExpandedEnrichmentPanelColumn" Width="390" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Border x:Name="ExpandedNowPlayingMainStage" Grid.Column="0" VerticalAlignment="Stretch" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1" CornerRadius="20" Padding="18" ClipToBounds="True" SizeChanged="ExpandedNowPlayingMainStage_SizeChanged">
+                                    <Border x:Name="ExpandedNowPlayingMainStage" Grid.Column="0" VerticalAlignment="Stretch" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}" Padding="18" ClipToBounds="True" SizeChanged="ExpandedNowPlayingMainStage_SizeChanged">
                                         <Grid>
                                             <!-- Album-art ambience turns the expanded workspace into a true Now Playing stage. -->
                                             <Border Margin="0,0,0,360" CornerRadius="18,18,0,0" Opacity="0.30" IsHitTestVisible="False">
@@ -1093,18 +1098,15 @@
                                                             </RadialGradientBrush>
                                                         </Border.Background>
                                                     </Border>
+                                                    <!-- V1.5: sized by code from the stage viewport; Uniform (no cropping); soft border, card
+                                                         radius; no tint, stroke or caption overlays on the artwork. -->
                                                     <Border x:Name="ExpandedNowPlayingArtworkBorder" Width="306" Height="306" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                            Background="{DynamicResource AlbumArtPlaceholderBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="28">
+                                                            Background="{DynamicResource AlbumArtPlaceholderBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}"
+                                                            RenderOptions.BitmapScalingMode="HighQuality">
                                                         <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="44" ShadowDepth="12" Opacity="0.78" /></Border.Effect>
                                                         <Grid>
-                                                            <Border CornerRadius="28" Background="{DynamicResource AccentBrush}" Opacity="0.10" Margin="-10" />
                                                             <Image Source="Assets/cadence-studio-icon-256.png" Width="132" Height="132" Opacity="0.28" Stretch="Uniform" />
-                                                            <Border x:Name="ExpandedArtworkSurface" CornerRadius="27" ClipToBounds="True"><Border.Background><ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}" Stretch="UniformToFill" /></Border.Background></Border>
-                                                            <Border CornerRadius="27" BorderBrush="#66FFFFFF" BorderThickness="1" Margin="1" />
-                                                            <Border CornerRadius="27" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" Opacity="0.34" />
-                                                            <Border VerticalAlignment="Bottom" Background="#E1080B10" CornerRadius="0,0,27,27" Padding="14,10">
-                                                                <TextBlock Text="{Binding NowPlayingArtworkSource}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppCaptionFontSize}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                            </Border>
+                                                            <Border x:Name="ExpandedArtworkSurface" CornerRadius="11" ClipToBounds="True"><Border.Background><ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}" Stretch="Uniform" /></Border.Background></Border>
                                                         </Grid>
                                                     </Border>
 
@@ -1112,22 +1114,19 @@
                                                         <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="12" Padding="11,5" HorizontalAlignment="Left">
                                                             <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" /><TextBlock Text="NOW PLAYING" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" /></StackPanel>
                                                         </Border>
-                                                        <TextBlock x:Name="ExpandedHeroTitleText" Text="{Binding NowPlayingTitle}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="38" FontWeight="Bold" Margin="0,20,0,0" TextWrapping="Wrap" ToolTip="{Binding NowPlayingTitle}">
-                                                            <TextBlock.Effect><DropShadowEffect Color="#AA000000" BlurRadius="18" ShadowDepth="3" Opacity="0.75" /></TextBlock.Effect>
-                                                        </TextBlock>
-                                                        <TextBlock x:Name="ExpandedHeroArtistText" Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="21" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock x:Name="ExpandedHeroAlbumText" Text="{Binding NowPlayingAlbum}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="16" FontStyle="Italic" Margin="0,7,0,0" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock x:Name="ExpandedHeroTitleText" Text="{Binding NowPlayingTitle}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppExpandedTrackTitleFontSize}" FontWeight="Bold" Margin="0,20,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="190" ToolTip="{Binding NowPlayingTitle}" />
+                                                        <TextBlock x:Name="ExpandedHeroArtistText" Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource AppPanelTitleFontSize}" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingArtist}" />
+                                                        <TextBlock x:Name="ExpandedHeroAlbumText" Text="{Binding NowPlayingAlbum}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppNavigationFontSize}" FontWeight="SemiBold" Margin="0,7,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingAlbum}" />
                                                         <WrapPanel x:Name="ExpandedHeroMetadataWrap" Margin="0,20,0,0">
                                                             <Border Style="{StaticResource HeroMetadataChipStyle}"><TextBlock Text="{Binding NowPlayingMetadata}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" /></Border>
                                                             <Border Style="{StaticResource HeroMetadataChipStyle}"><TextBlock Text="{Binding NowPlayingFormat}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" /></Border>
+                                                            <Border Style="{StaticResource HeroMetadataChipStyle}"><TextBlock Text="{Binding NowPlayingArtworkSource}" FontSize="{DynamicResource AppSmallFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" /></Border>
                                                         </WrapPanel>
-                                                        <Border x:Name="ExpandedHeroAccentRule" Height="3" Width="180" HorizontalAlignment="Left" Margin="0,22,0,0" CornerRadius="2" Background="{DynamicResource AccentBrush}" Opacity="0.70">
-                                                            <Border.Effect><DropShadowEffect Color="#9900FFFF" BlurRadius="12" ShadowDepth="0" Opacity="0.55" /></Border.Effect>
-                                                        </Border>
+                                                        <Border x:Name="ExpandedHeroAccentRule" Height="3" Width="180" HorizontalAlignment="Left" Margin="0,22,0,0" CornerRadius="2" Background="{DynamicResource AccentBrush}" Opacity="0.70" />
                                                     </StackPanel>
                                                 </Grid>
 
-                                            <Border x:Name="ExpandedVisualizerBorder" Grid.Row="2" Height="236" Background="{DynamicResource PremiumCardBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1,1,1,0" CornerRadius="16,16,0,0" Padding="16,12" ClipToBounds="True">
+                                            <Border x:Name="ExpandedVisualizerBorder" Grid.Row="2" Height="236" Background="{DynamicResource PremiumCardBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1,1,1,0" CornerRadius="12,12,0,0" Padding="16,12" ClipToBounds="True">
                                                 <Grid>
                                                     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
@@ -1408,15 +1407,15 @@
                                         </Grid>
                                     </Border>
 
-                                    <Border x:Name="ExpandedInsightsBorder" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="18" Padding="18,16">
+                                    <Border x:Name="ExpandedInsightsBorder" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}" Padding="18,16">
                                         <Grid>
                                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                            <TextBlock Text="Now Playing insights" FontSize="16" FontWeight="SemiBold" />
+                                            <TextBlock Text="Insights" Style="{StaticResource CadenceSectionTitleStyle}" />
                                             <Grid Grid.Row="1" Margin="0,12,0,12">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                                <ToggleButton Style="{StaticResource InfoTabToggleStyle}" Content="DETAILS" IsChecked="{Binding IsDetailsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Details" />
-                                                <ToggleButton Grid.Column="1" Style="{StaticResource InfoTabToggleStyle}" Content="LYRICS" IsChecked="{Binding IsLyricsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Lyrics" />
-                                                <ToggleButton Grid.Column="2" Style="{StaticResource InfoTabToggleStyle}" Content="BIO" IsChecked="{Binding IsBioTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Bio" />
+                                                <ToggleButton Style="{StaticResource InfoTabToggleStyle}" Content="Details" IsChecked="{Binding IsDetailsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Details" />
+                                                <ToggleButton Grid.Column="1" Style="{StaticResource InfoTabToggleStyle}" Content="Lyrics" IsChecked="{Binding IsLyricsTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Lyrics" />
+                                                <ToggleButton Grid.Column="2" Style="{StaticResource InfoTabToggleStyle}" Content="Bio" IsChecked="{Binding IsBioTabActive, Mode=OneWay}" Command="{Binding SelectNowPlayingTabCommand}" CommandParameter="Bio" />
                                             </Grid>
                                             <Grid x:Name="ExpandedInsightContent" Grid.Row="2" Margin="2,0,2,8">
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -1436,7 +1435,7 @@
                                                 </ScrollViewer>
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                     <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
-                                                    <TextBlock Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="21" Padding="6,2" />
+                                                    <TextBlock Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="23" Padding="6,2" />
                                                 </ScrollViewer>
                                                 <Border Style="{StaticResource InsightLoadingOverlayStyle}" Panel.ZIndex="20">
                                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="230">

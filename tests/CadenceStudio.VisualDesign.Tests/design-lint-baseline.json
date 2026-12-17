@@ -178,34 +178,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "FontSize=\"10\" HorizontalAlignment=\"Center\" TextTrimming=\"CharacterEllipsis\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding NowPlayingTitle}\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontSize=\"25\" FontWeight=\"Bold\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding NowPlayingArtist}\" Foreground=\"{DynamicResource AccentBrush}\" FontSize=\"15\" FontWeight=\"SemiBold\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding NowPlayingAlbum}\" Foreground=\"{DynamicResource TextMutedBrush}\" FontSize=\"12\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<TextBlock Text=\"LIVE\" FontSize=\"9\"",
       "count": 1,
       "category": "styling-debt"
@@ -220,13 +192,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"NOW PLAYING INSIGHTS\" FontSize=\"14\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<Grid Margin=\"0,0,0,9\"><Grid.ColumnDefinitions><ColumnDefinition Width=\"*\" /><ColumnDefinition Width=\"Auto\" /></Grid.ColumnDefinitions><TextBlock Text=\"LYRICS\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" /><Border Grid.Column=\"1\" Background=\"{DynamicResource SurfaceRaisedBrush}\" BorderBrush=\"{DynamicResource BorderBrush}\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"7,2\"><Border.Style><Style TargetType=\"Border\"><Style.Triggers><DataTrigger Binding=\"{Binding LyricsSourceText}\" Value=\"\"><Setter Property=\"Visibility\" Value=\"Collapsed\" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text=\"{Binding LyricsSourceText}\" Style=\"{StaticResource CaptionStyle}\" /></Border></Grid>",
       "count": 1,
       "category": "styling-debt"
@@ -235,27 +200,6 @@
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<StackPanel Orientation=\"Horizontal\"><Ellipse Width=\"8\" Height=\"8\" Fill=\"{DynamicResource SuccessBrush}\" Margin=\"0,0,8,0\" /><TextBlock Text=\"NOW PLAYING\" FontSize=\"10\" FontWeight=\"Bold\" Foreground=\"{DynamicResource AccentBrush}\" /></StackPanel>",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock x:Name=\"ExpandedHeroTitleText\" Text=\"{Binding NowPlayingTitle}\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontSize=\"38\" FontWeight=\"Bold\" Margin=\"0,20,0,0\" TextWrapping=\"Wrap\" ToolTip=\"{Binding NowPlayingTitle}\">",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock x:Name=\"ExpandedHeroArtistText\" Text=\"{Binding NowPlayingArtist}\" Foreground=\"{DynamicResource AccentBrush}\" FontSize=\"21\" FontWeight=\"SemiBold\" Margin=\"0,10,0,0\" TextTrimming=\"CharacterEllipsis\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock x:Name=\"ExpandedHeroAlbumText\" Text=\"{Binding NowPlayingAlbum}\" Foreground=\"{DynamicResource TextSecondaryBrush}\" FontSize=\"16\" FontStyle=\"Italic\" Margin=\"0,7,0,0\" TextTrimming=\"CharacterEllipsis\" />",
       "count": 1,
       "category": "styling-debt"
     },
@@ -297,21 +241,7 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"Now Playing insights\" FontSize=\"16\" FontWeight=\"SemiBold\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<Grid Margin=\"0,0,0,12\"><Grid.ColumnDefinitions><ColumnDefinition Width=\"*\" /><ColumnDefinition Width=\"Auto\" /></Grid.ColumnDefinitions><TextBlock Text=\"LYRICS\" FontSize=\"11\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextSecondaryBrush}\" /><Border Grid.Column=\"1\" Background=\"{DynamicResource SurfaceRaisedBrush}\" BorderBrush=\"{DynamicResource BorderBrush}\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"8,3\"><Border.Style><Style TargetType=\"Border\"><Style.Triggers><DataTrigger Binding=\"{Binding LyricsSourceText}\" Value=\"\"><Setter Property=\"Visibility\" Value=\"Collapsed\" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text=\"{Binding LyricsSourceText}\" Style=\"{StaticResource CaptionStyle}\" /></Border></Grid>",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"{Binding ArtistBioText}\" TextWrapping=\"Wrap\" Foreground=\"{DynamicResource TextSecondaryBrush}\" FontSize=\"12\" LineHeight=\"21\" Padding=\"6,2\" />",
       "count": 1,
       "category": "styling-debt"
     },
@@ -746,20 +676,6 @@
     {
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<Border CornerRadius=\"19\" BorderBrush=\"#32FFFFFF\" BorderThickness=\"1\" Margin=\"1\" IsHitTestVisible=\"False\" />",
-      "count": 1,
-      "category": "artwork-presentation"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<Border VerticalAlignment=\"Bottom\" Background=\"#D10A0D12\" CornerRadius=\"0,0,19,19\" Padding=\"14,8\">",
-      "count": 1,
-      "category": "artwork-presentation"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<Border Height=\"1\" VerticalAlignment=\"Bottom\" Margin=\"0,0,0,2\" Background=\"#38414D\" Opacity=\"0.85\" />",
       "count": 1,
       "category": "styling-debt"
@@ -789,34 +705,6 @@
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"44\" ShadowDepth=\"12\" Opacity=\"0.78\" /></Border.Effect>",
-      "count": 1,
-      "category": "artwork-presentation"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<Border CornerRadius=\"27\" BorderBrush=\"#66FFFFFF\" BorderThickness=\"1\" Margin=\"1\" />",
-      "count": 1,
-      "category": "artwork-presentation"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<Border VerticalAlignment=\"Bottom\" Background=\"#E1080B10\" CornerRadius=\"0,0,27,27\" Padding=\"14,10\">",
-      "count": 1,
-      "category": "artwork-presentation"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock.Effect><DropShadowEffect Color=\"#AA000000\" BlurRadius=\"18\" ShadowDepth=\"3\" Opacity=\"0.75\" /></TextBlock.Effect>",
-      "count": 1,
-      "category": "artwork-presentation"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#9900FFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.55\" /></Border.Effect>",
       "count": 1,
       "category": "artwork-presentation"
     },

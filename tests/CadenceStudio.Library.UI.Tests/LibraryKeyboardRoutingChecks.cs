@@ -19,6 +19,23 @@ internal static class LibraryKeyboardRoutingChecks
     static readonly string[] OutsideTreeFieldNames = ["LibrarySearchTextBox", "GlobalSearchTextBox", "GlobalSearchResultsList", "QueueSearchTextBox"];
     internal static void Run(Action<string, Action> check, string sourceRoot)
     {
+        check("V1.5 queue status: the empty-queue status does not outlive the empty queue", () =>
+        {
+            // Root cause: OnQueueChanged writes "Queue is empty" at count 0; when the queue is repopulated with tracks
+            // that already have artwork, no artwork pass is scheduled, so nothing replaced the stale status.
+            using var fixture = new RoutingFixture();
+            var vm = fixture.ViewModel;
+            var onQueueChanged = typeof(MainWindowViewModel).GetMethod("OnQueueChanged", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("OnQueueChanged not found");
+            vm.Queue.Clear();
+            onQueueChanged.Invoke(vm, null);
+            Require(vm.QueueArtworkStatus == "Queue is empty", "empty queue status: " + vm.QueueArtworkStatus);
+            vm.Queue.Add(new Track { FilePath = Path.Combine(Path.GetTempPath(), "v15-queue-status.mp3"), Title = "Artwork track", ArtworkBytes = [1, 2, 3] });
+            onQueueChanged.Invoke(vm, null);
+            Require(vm.Queue.Count == 1 && vm.QueueArtworkStatus != "Queue is empty",
+                "populated queue still reports: " + vm.QueueArtworkStatus);
+            Require(vm.QueueArtworkStatus == "Every queued track already has artwork", "status: " + vm.QueueArtworkStatus);
+        });
         check("Transport dock blocks directional traversal but keeps Tab navigation", () =>
         {
             using var fixture = new RoutingFixture();

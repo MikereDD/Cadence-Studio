@@ -338,8 +338,28 @@ public partial class MainWindow : Window
         Top = Math.Clamp(savedTop, minimumTop, maximumTop);
     }
 
-    // ClipToBounds is rectangular in WPF; clip the expanded shell to its real 20-DIP
+    // ClipToBounds is rectangular in WPF; clip the expanded shell to its real 12-DIP (V1.4 card radius)
     // corner radius so blurred artwork/gradients cannot paint through the corners.
+    private bool _expandedViewportUpdatePending;
+
+    // V1.5: the expanded artwork is sized from the stage viewport height, which is known only after layout.
+    private void ExpandedStageScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.HeightChanged || _expandedViewportUpdatePending || !IsLoaded)
+        {
+            return;
+        }
+
+        _expandedViewportUpdatePending = true;
+        _ = Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Loaded,
+            new Action(() =>
+            {
+                _expandedViewportUpdatePending = false;
+                UpdateResponsivePanelWidths();
+            }));
+    }
+
     private void ExpandedNowPlayingMainStage_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (sender is not Border stage)
@@ -349,7 +369,7 @@ public partial class MainWindow : Window
 
         var width = Math.Max(0d, e.NewSize.Width);
         var height = Math.Max(0d, e.NewSize.Height);
-        stage.Clip = new RectangleGeometry(new Rect(0d, 0d, width, height), 20d, 20d);
+        stage.Clip = new RectangleGeometry(new Rect(0d, 0d, width, height), 12d, 12d);
     }
 
     // Both spectrum surfaces render gradients, particles and glow effects.  WPF's
@@ -364,7 +384,7 @@ public partial class MainWindow : Window
 
         var width = Math.Max(0d, e.NewSize.Width);
         var height = Math.Max(0d, e.NewSize.Height);
-        var targetRadius = layer.Name == nameof(ExpandedVisualizerViewport) ? 15d : 11d;
+        var targetRadius = 11d; // V1.5: inside the 12 DIP card radius
         var radius = Math.Min(targetRadius, Math.Min(width, height) * 0.5d);
         layer.Clip = new RectangleGeometry(new Rect(0d, 0d, width, height), radius, radius);
     }
@@ -473,63 +493,74 @@ public partial class MainWindow : Window
         }
 
         var sideBySide = Grid.GetColumn(CompactHeroMetadata) == 2;
-        var verticalRoom = Math.Clamp(
-            (ActualHeight - 720d) / 360d, 0d, 1d);
 
-        var preferredArtwork = sideBySide
-            ? Math.Clamp(
-                (ActualHeight - 700d) * 0.14d + 118d,
-                118d, 165d)
-            : 138d + 76d * verticalRoom;
-
-        var preferredVisualizer = 163d + 72d * verticalRoom;
-
+        // V1.5: artwork is the centrepiece. The spectrum keeps a proportionate band; the artwork takes the rest of
+        // the stage (bounded by width), so it grows with the window instead of stopping at a fixed size.
         const double minimumArtwork = 64d;
+        const double maximumArtwork = 720d;
         const double minimumVisualizer = 104d;
+        var preferredVisualizer = Math.Clamp(stageHeight * 0.28d, 120d, 230d);
+        var clearance = sideBySide ? 12d : 20d;
+        var artworkWidthBudget = sideBySide
+            ? Math.Min(stageWidth * 0.45d, 480d)
+            : stageWidth - 48d;
 
-        // Measure metadata with its actual typography and
-        // the preferred artwork's available horizontal space.
+        // Large stacked stages use the expanded track-title role; both roles follow the typography presets.
+        var largeTitle = !sideBySide && stageHeight >= 560d && stageWidth >= 440d;
+        var titleKey = largeTitle ? "AppExpandedTrackTitleFontSize" : "AppCompactTrackTitleFontSize";
+        if (!Equals(CompactHeroTitleText.Tag, titleKey))
+        {
+            CompactHeroTitleText.Tag = titleKey;
+            CompactHeroTitleText.SetResourceReference(TextBlock.FontSizeProperty, titleKey);
+        }
+        var titleSize = TryFindResource(titleKey) is double size ? size : 22d;
+        // At most three title lines; longer titles end with an ellipsis and keep the full title as a tooltip.
+        CompactHeroTitleText.MaxHeight = Math.Ceiling(titleSize * 1.34d * 3d);
+
+        // Measure metadata with its actual typography and the artwork's horizontal space.
         var metadataWidth = sideBySide
-            ? Math.Max(1d,
-                Math.Min(stageWidth - 24d,
-                    preferredArtwork + 298d)
-                - preferredArtwork - 18d)
-            : Math.Max(1d, stageWidth);
+            ? Math.Clamp(stageWidth - 24d - artworkWidthBudget - 18d, 1d, 560d)
+            : Math.Max(1d, stageWidth - 36d);
 
+        // Metadata DesiredSize includes its own margin. Measure with the supporting lines shown; if even the minimum
+        // spectrum and smallest artwork leave no room for them, hide only those lines (title/artist/album stay).
+        CompactHeroSupportingText.Visibility = Visibility.Visible;
         CompactHeroMetadata.Measure(
             new Size(metadataWidth, double.PositiveInfinity));
-
         var metadataHeight =
             CompactHeroMetadata.DesiredSize.Height;
+        var maximumHero = stageHeight - minimumVisualizer - clearance - 16d;
+        var fullHeroNeeded = sideBySide ? metadataHeight : 96d + metadataHeight;
+        if (fullHeroNeeded > maximumHero)
+        {
+            CompactHeroSupportingText.Visibility = Visibility.Collapsed;
+            CompactHeroMetadata.Measure(
+                new Size(metadataWidth, double.PositiveInfinity));
+            metadataHeight = CompactHeroMetadata.DesiredSize.Height;
+        }
 
-        // Metadata DesiredSize includes its own margin.
-        // Allow for the hero margin and stacked artwork margin.
-        var clearance = sideBySide ? 12d : 20d;
+        var visualizerHeight = preferredVisualizer;
+        double ArtworkHeightBudget(double visualizer)
+        {
+            // 16 DIP: artwork top margin plus the hero grid's vertical margins.
+            var hero = Math.Max(0d, stageHeight - visualizer - clearance - 16d);
+            return sideBySide ? hero : hero - metadataHeight;
+        }
 
-        var preferredHero = sideBySide
-            ? Math.Max(preferredArtwork, metadataHeight)
-                + clearance
-            : preferredArtwork + metadataHeight + clearance;
-
-        // Preserve artwork size first by reducing the spectrum.
-        var visualizerHeight = Math.Clamp(
-            stageHeight - preferredHero,
-            minimumVisualizer,
-            preferredVisualizer);
-
-        // If the minimum spectrum still leaves insufficient
-        // room, reduce artwork size without shrinking text.
-        var heroHeight = Math.Max(
-            0d, stageHeight - visualizerHeight - clearance);
-
-        var artworkBudget = sideBySide
-            ? heroHeight
-            : heroHeight - metadataHeight;
+        // Only when the artwork would become very small, or side-by-side metadata would not fit, does the spectrum
+        // give up height (down to its minimum). Text is never shrunk to make room.
+        var requiredHero = sideBySide ? Math.Max(140d, metadataHeight + 16d) : 140d + metadataHeight;
+        if (stageHeight - visualizerHeight - clearance < requiredHero)
+        {
+            visualizerHeight = Math.Clamp(
+                stageHeight - clearance - requiredHero,
+                minimumVisualizer, preferredVisualizer);
+        }
 
         var artworkSize = Math.Floor(Math.Clamp(
-            artworkBudget,
+            Math.Min(artworkWidthBudget, ArtworkHeightBudget(visualizerHeight)),
             minimumArtwork,
-            preferredArtwork));
+            maximumArtwork));
 
         visualizerHeight = Math.Floor(visualizerHeight);
 
@@ -552,7 +583,7 @@ public partial class MainWindow : Window
         if (sideBySide)
         {
             var artworkColumnWidth = artworkSize + 6d;
-            var heroMaxWidth = artworkSize + 298d;
+            var heroMaxWidth = artworkSize + 18d + Math.Max(280d, metadataWidth);
 
             if (Math.Abs(
                 CompactHeroArtworkColumn.Width.Value -
@@ -645,7 +676,10 @@ public partial class MainWindow : Window
         // remaining stage above the visualizer. Full-sized layouts remain centered.
         var availableCompactHeroWidth = compactWidth - (_compactInsightsDocked
             ? EnrichmentPanelColumn.Width.Value + CompactInsightSpacerColumn.Width.Value : 0d) - 36d;
-        var compactSideBySide = !_compactInsightsDocked && availableCompactHeroWidth < 670d;
+        // V1.5: wide but short stages (ultrawide, 1080p and lower) also place the artwork beside the metadata, so the
+        // artwork can use the stage height instead of sharing it with the stacked title block.
+        var compactWideShortStage = availableCompactHeroWidth >= 760d && ActualHeight <= 1100d;
+        var compactSideBySide = (!_compactInsightsDocked && availableCompactHeroWidth < 670d) || compactWideShortStage;
         CompactHeroArtworkColumn.Width = compactSideBySide
             ? new GridLength(NowPlayingArtworkBorder.Width + 6d)
             : new GridLength(1d, GridUnitType.Star);
@@ -721,24 +755,36 @@ public partial class MainWindow : Window
             _compactExpandedHero = availableExpandedStageWidth < 835d || ActualHeight < 770d;
         }
 
-        var expandedArtByHeight = Math.Clamp((ActualHeight - 720d) * 0.25d + 165d,
-            175d, 300d);
-        var expandedArtworkSize = _compactExpandedHero
-            ? Math.Clamp(Math.Min(availableExpandedStageWidth * 0.26d,
-                ActualHeight * 0.19d), 155d, 178d)
+        // V1.5: the expanded artwork scales with the stage viewport and width instead of stopping at a fixed 300 DIP.
+        var expandedVisualizerHeight = _compactExpandedHero
+            ? Math.Clamp(ActualHeight * 0.16d, 132d, 155d)
+            : 155d + (85d * verticalRoom);
+        var expandedQueueMinimum = 178d + (46d * verticalRoom);
+        var expandedPadding = _compactExpandedHero ? 12d : 18d;
+        var expandedGap = _compactExpandedHero ? 8d : 14d;
+        var expandedViewport = ExpandedStageScrollViewer.ActualHeight > 100d
+            ? ExpandedStageScrollViewer.ActualHeight
+            : Math.Max(400d, ActualHeight - 330d);
+        // Never smaller than the accepted V1.4 size; grows into the viewport height that remains after the spectrum and
+        // the Up Next minimum, so Up Next stays in view wherever it was in view before.
+        var legacyArtworkSize = _compactExpandedHero
+            ? Math.Clamp(Math.Min(availableExpandedStageWidth * 0.26d, ActualHeight * 0.19d), 155d, 178d)
             : Math.Clamp(Math.Min(availableExpandedStageWidth * 0.35d,
-                expandedArtByHeight), 175d, 300d);
+                Math.Clamp((ActualHeight - 720d) * 0.25d + 165d, 175d, 300d)), 175d, 300d);
+        var expandedArtByHeight = expandedViewport - (2d * expandedPadding) - expandedGap
+                                  - expandedVisualizerHeight - expandedQueueMinimum - 12d;
+        var expandedArtByWidth = availableExpandedStageWidth * (_compactExpandedHero ? 0.34d : 0.42d);
+        var expandedArtworkSize = Math.Floor(Math.Min(620d,
+            Math.Max(legacyArtworkSize, Math.Min(expandedArtByHeight, expandedArtByWidth))));
         ExpandedNowPlayingArtworkBorder.Width = expandedArtworkSize;
         ExpandedNowPlayingArtworkBorder.Height = expandedArtworkSize;
-        ExpandedNowPlayingMainStage.Padding = new Thickness(_compactExpandedHero ? 12d : 18d);
+        ExpandedNowPlayingMainStage.Padding = new Thickness(expandedPadding);
         ExpandedHeroArtColumn.Width = new GridLength(expandedArtworkSize + (_compactExpandedHero ? 10d : 16d));
-        ExpandedHeroGapColumn.Width = new GridLength(_compactExpandedHero ? 12d : 16d);
+        ExpandedHeroGapColumn.Width = new GridLength(_compactExpandedHero ? 12d : 24d);
         ExpandedHeroGrid.MinHeight = expandedArtworkSize + (_compactExpandedHero ? 4d : 12d);
-        ExpandedHeroToVisualizerGapRow.Height = new GridLength(_compactExpandedHero ? 8d : 14d);
+        ExpandedHeroToVisualizerGapRow.Height = new GridLength(expandedGap);
 
-        var titleSpace = availableExpandedStageWidth - expandedArtworkSize - 32d;
-        ExpandedHeroTitleText.FontSize = _compactExpandedHero ? 29d :
-            (titleSpace < 500d ? 30d : (titleSpace < 650d ? 34d : 38d));
+        // Title size follows the typography preset (AppExpandedTrackTitleFontSize); only spacing adapts here.
         ExpandedHeroTitleText.Margin = new Thickness(0d,
             _compactExpandedHero ? 8d : (ActualHeight < 950d ? 12d : 20d), 0d, 0d);
         ExpandedHeroArtistText.Margin = new Thickness(0d, _compactExpandedHero ? 6d : 10d, 0d, 0d);
@@ -746,9 +792,6 @@ public partial class MainWindow : Window
         ExpandedHeroMetadataWrap.Margin = new Thickness(0d, _compactExpandedHero ? 9d : 20d, 0d, 0d);
         ExpandedHeroAccentRule.Margin = new Thickness(0d, _compactExpandedHero ? 9d : 22d, 0d, 0d);
 
-        var expandedVisualizerHeight = _compactExpandedHero
-            ? Math.Clamp(ActualHeight * 0.16d, 132d, 155d)
-            : 155d + (85d * verticalRoom);
         ExpandedVisualizerBorder.Height = expandedVisualizerHeight;
         ExpandedVisualizerBars.Height = expandedVisualizerHeight - 48d;
         _viewModel.SetExpandedVisualizerHeight(ExpandedVisualizerBars.Height - 4d);
@@ -756,7 +799,7 @@ public partial class MainWindow : Window
         // Up Next occupies available remaining space but its cards do not grow.
         // The scroll viewer keeps all contents reachable when height is limited.
         ExpandedQueueBorder.Height = double.NaN;
-        ExpandedQueueBorder.MinHeight = 178d + (46d * verticalRoom);
+        ExpandedQueueBorder.MinHeight = expandedQueueMinimum;
         ExpandedHorizontalQueueListBox.Height = 128d + (20d * verticalRoom);
     }
     private void NowPlayingMode_Click(object sender, RoutedEventArgs e)
