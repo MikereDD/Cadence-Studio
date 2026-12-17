@@ -262,7 +262,8 @@ internal static class HeaderAdoptionChecks
     {
         var input = (TextBox)LogicalTreeHelper.FindLogicalNode(frame, "GlobalSearchTextBox");
         var search = Ancestor<Border>(input, b => b.TemplatedParent is null);
-        var header = Ancestor<Border>(search, b => b.TemplatedParent is null && b.CornerRadius.TopLeft == 16);
+        // V1.4: the page header card adopted CadenceCardCornerRadius (12, was 16); located by that token value.
+        var header = Ancestor<Border>(search, b => b.TemplatedParent is null && b.CornerRadius.TopLeft == 12);
         var texts = Descendants<TextBlock>(header).Where(t => t.TemplatedParent is null).ToList();
         var heading = texts.Single(t => BindingPath(t, TextBlock.TextProperty) == "ActiveSection");
         var pillText = texts.Single(t => BindingPath(t, TextBlock.TextProperty) == "PlaybackStatusText");

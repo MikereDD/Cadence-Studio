@@ -4,11 +4,12 @@
          All accents use the live six-theme AccentBrush; no hard-coded palette colors.
          Top half accent ring = upper horizontal edge and upper half of both sides. -->
 
-    <!-- Shared action-button template: off = neutral outline, hover = half ring,
-         pressed / focused = full ring. Actions never remain selected. -->
+    <!-- Shared action-button template. V1.4: Settings 2.0 states - hover = hover fill + accent border,
+         pressed = soft accent fill, keyboard focus = full 2 px accent ring (focus only). 8 px control radius
+         (CadenceControlCornerRadius). Actions never remain selected. -->
     <ControlTemplate x:Key="UniversalRingButtonTemplate" TargetType="Button">
         <Grid SnapsToDevicePixels="True">
-            <Border x:Name="Shell" CornerRadius="10"
+            <Border x:Name="Shell" CornerRadius="8"
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" />
@@ -17,7 +18,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Border x:Name="UpperRing" Grid.Row="0" CornerRadius="10,10,0,0"
+                <Border x:Name="UpperRing" Grid.Row="0" CornerRadius="8,8,0,0"
                         BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="2,2,2,0" Visibility="Collapsed" />
             </Grid>
@@ -27,18 +28,16 @@
                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                   TextElement.Foreground="{TemplateBinding Foreground}" />
             </Border>
-            <Border x:Name="FullRing" CornerRadius="10" BorderBrush="{DynamicResource AccentBrush}"
+            <Border x:Name="FullRing" CornerRadius="8" BorderBrush="{DynamicResource AccentBrush}"
                     BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumButtonHoverBrush}" />
-                <Setter TargetName="UpperRing" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumButtonPressedBrush}" />
-                <Setter TargetName="FullRing" Property="Visibility" Value="Visible" />
-                <Setter TargetName="UpperRing" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="FullRing" Property="Visibility" Value="Visible" />
@@ -53,11 +52,12 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
-    <!-- Native WPF three-state ring: off = no accent, null/indeterminate = half,
-         checked = full. Existing binary toggles retain their two-state behavior. -->
+    <!-- Native WPF three-state toggle: off = neutral, null/indeterminate = half ring, checked = soft accent
+         fill + accent border (V1.4: selection no longer uses the focus ring). Keyboard focus = full ring.
+         Existing binary toggles retain their two-state behavior. -->
     <ControlTemplate x:Key="UniversalRingToggleTemplate" TargetType="ToggleButton">
         <Grid SnapsToDevicePixels="True">
-            <Border x:Name="Shell" CornerRadius="10"
+            <Border x:Name="Shell" CornerRadius="8"
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" />
@@ -66,7 +66,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Border x:Name="UpperRing" Grid.Row="0" CornerRadius="10,10,0,0"
+                <Border x:Name="UpperRing" Grid.Row="0" CornerRadius="8,8,0,0"
                         BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="2,2,2,0" Visibility="Collapsed" />
             </Grid>
@@ -76,20 +76,20 @@
                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                   TextElement.Foreground="{TemplateBinding Foreground}" />
             </Border>
-            <Border x:Name="FullRing" CornerRadius="10" BorderBrush="{DynamicResource AccentBrush}"
+            <Border x:Name="FullRing" CornerRadius="8" BorderBrush="{DynamicResource AccentBrush}"
                     BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumButtonHoverBrush}" />
-                <Setter TargetName="UpperRing" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Trigger>
             <Trigger Property="IsChecked" Value="{x:Null}">
                 <Setter TargetName="UpperRing" Property="Visibility" Value="Visible" />
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="FullRing" Property="Visibility" Value="Visible" />
-                <Setter TargetName="UpperRing" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">

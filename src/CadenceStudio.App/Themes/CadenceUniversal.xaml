@@ -26,7 +26,8 @@
         <Setter Property="Background" Value="{DynamicResource PremiumCardBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="13" />
+        <!-- V1.4: = CadenceCardCornerRadius (literal: this dictionary loads before CadenceDesignSystem). -->
+        <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
@@ -48,8 +49,9 @@
     <Style x:Key="SecondaryWorkspaceCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
         <Setter Property="CornerRadius" Value="12" />
     </Style>
+    <!-- V1.4: Playlist detail and Queue cards use the Settings 2.0 soft card border (CadenceCardStyle). -->
     <Style x:Key="SecondaryHeroCardStyle" TargetType="Border" BasedOn="{StaticResource SecondaryWorkspaceCardStyle}">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
     </Style>
 
     <!-- Universal pill: flat, readable, with keyboard focus within the border. -->
@@ -140,7 +142,9 @@
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="Background" Value="{DynamicResource PremiumButtonBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <!-- V1.4: quieter resting outline (soft border); 8 px control radius. The primary variant keeps the
+             stronger border for hierarchy. -->
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -154,7 +158,7 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}"
-                            CornerRadius="10"
+                            CornerRadius="8"
                             SnapsToDevicePixels="True"
                             RenderTransformOrigin="0.5,0.5">
                         <ContentPresenter RecognizesAccessKey="True"
@@ -268,7 +272,8 @@
         <Setter Property="Margin" Value="4,0,0,0" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{DynamicResource PremiumButtonBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <!-- V1.4: soft resting outline and 8 px control radius; hover/focus reactions unchanged. -->
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -279,7 +284,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Shell"
-                            CornerRadius="12"
+                            CornerRadius="8"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
@@ -340,6 +345,9 @@
 
     <!-- Sidebar preserves binding-based navigation and selection state. -->
 
+    <!-- V1.4: list rows (Playlists, playlist tracks, Queue) follow the accepted V1.3 Library row language:
+         8 px radius, hover fill, active selection = soft accent fill + accent rail, inactive selection = hover fill
+         + muted rail, keyboard focus = accent border. -->
     <Style x:Key="DarkListBoxItemStyle" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="Transparent" />
@@ -352,7 +360,7 @@
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid>
                         <Border x:Name="Shell" Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="9"
+                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="8"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
                         </Border>
@@ -361,17 +369,31 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
                         </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource PremiumSelectionBrush}" />
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelected" Value="True" />
+                                <Condition Property="Selector.IsSelectionActive" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                            <Setter TargetName="Rail" Property="Background" Value="{DynamicResource TextMutedBrush}" />
                             <Setter TargetName="Rail" Property="Visibility" Value="Visible" />
-                        </Trigger>
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelected" Value="True" />
+                                <Condition Property="Selector.IsSelectionActive" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            <Setter TargetName="Rail" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Shell" Property="Opacity" Value="0.42" />
+                            <!-- = CadenceDisabledOpacity (literal: loads before CadenceDesignSystem). -->
+                            <Setter TargetName="Shell" Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -386,7 +408,8 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="11" />
+        <!-- V1.4: = CadenceControlCornerRadius (literal: loads before CadenceDesignSystem). -->
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="12,9" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -459,6 +482,16 @@
            TargetType="Button"
            BasedOn="{StaticResource TransportButtonStyle}" />
 
+    <!-- V1.4: quiet secondary transport in the player dock. Resting state has no fill or outline; hover, press,
+         keyboard focus and active modes keep the shared transport reactions. Play/Pause keeps its surface as the
+         dock's anchor. The popup and visualizer windows keep TransportButtonStyle unchanged. -->
+    <Style x:Key="CadenceDockTransportButtonStyle"
+           TargetType="Button"
+           BasedOn="{StaticResource TransportButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
     <!-- Repeat is a cycle button, so give non-Off modes an active state. -->
     <Style x:Key="ReactiveRepeatModeButtonStyle"
            TargetType="Button"
@@ -466,6 +499,9 @@
         <Setter Property="Width" Value="50" />
         <Setter Property="Height" Value="50" />
         <Setter Property="Padding" Value="0" />
+        <!-- V1.4: quiet at rest (dock only); the active-mode triggers below supply the fill and accent border. -->
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Style.Triggers>
             <Trigger Property="IsPressed" Value="True">
@@ -494,9 +530,10 @@
         <Setter Property="Width" Value="50" />
         <Setter Property="Height" Value="50" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Background" Value="{DynamicResource PremiumButtonBrush}" />
+        <!-- V1.4: quiet at rest (dock only); IsChecked supplies the fill and accent border. -->
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />

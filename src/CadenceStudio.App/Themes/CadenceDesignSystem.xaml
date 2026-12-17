@@ -181,6 +181,91 @@
         </Setter>
     </Style>
 
+    <!-- V1.4: the application sidebar uses ToggleButtons bound one-way to the active section. Same appearance as
+         CadenceNavigationStyle: quiet rows, selection = soft accent fill + rail, keyboard focus = accent border.
+         Selection and focus stay visually distinct. -->
+    <Style x:Key="CadenceNavigationToggleStyle"
+           TargetType="ToggleButton">
+        <Setter Property="FontFamily"
+                Value="{DynamicResource AppBodyFontFamily}" />
+        <Setter Property="FontSize"
+                Value="{DynamicResource AppNavigationFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="MinHeight" Value="{StaticResource CadenceNavigationMinHeight}" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Shell"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{StaticResource CadenceControlCornerRadius}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="4" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border x:Name="SelectionRail"
+                                    Margin="0,8"
+                                    CornerRadius="2"
+                                    Background="{DynamicResource AccentBrush}"
+                                    Visibility="Collapsed" />
+
+                            <ContentPresenter Grid.Column="1"
+                                              Margin="12,10"
+                                              RecognizesAccessKey="True"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="Background"
+                                    Value="{DynamicResource SurfaceHoverBrush}" />
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource TextPrimaryBrush}" />
+                        </Trigger>
+
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="Background"
+                                    Value="{DynamicResource AccentSoftBrush}" />
+                            <Setter TargetName="SelectionRail"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource TextPrimaryBrush}" />
+                        </Trigger>
+
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Shell"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource AccentBrush}" />
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Shell"
+                                    Property="Opacity"
+                                    Value="{StaticResource CadenceDisabledOpacity}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Explicit binary state: text, position, and color. -->
 
     <Style x:Key="CadenceSwitchStyle"

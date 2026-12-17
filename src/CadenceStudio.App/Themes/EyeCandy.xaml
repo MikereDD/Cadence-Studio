@@ -46,16 +46,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
+                    <!-- V1.4: flat track and thumb (no drop shadows); a deliberately focused slider shows the shared
+                         focus ring, separate from hover/drag feedback. Arrow-key behaviour is unchanged. -->
                     <Grid x:Name="SliderShell" VerticalAlignment="Center" Background="Transparent">
-                        <Border Height="6" Background="{DynamicResource BorderSoftBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" />
+                        <Border x:Name="FocusRing" Margin="-6,-2" CornerRadius="8" BorderThickness="2"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
+                        <Border Height="6" Background="{DynamicResource BorderBrush}" CornerRadius="3" />
                         <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" Background="{TemplateBinding Foreground}" BorderThickness="0">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="6" Background="{TemplateBinding Background}" CornerRadius="3">
-                                                <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="5" ShadowDepth="1" Opacity="0.35" /></Border.Effect>
-                                            </Border>
+                                            <Border Height="6" Background="{TemplateBinding Background}" CornerRadius="3" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
@@ -67,9 +69,7 @@
                                             <Grid x:Name="ThumbMotion" RenderTransformOrigin="0.5,0.5">
                                                 <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
                                                 <Ellipse x:Name="ThumbHalo" Fill="{DynamicResource AccentSoftBrush}" Margin="-4" Opacity="0" />
-                                                <Ellipse Fill="{DynamicResource ControlThumbBrush}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2">
-                                                    <Ellipse.Effect><DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.62" /></Ellipse.Effect>
-                                                </Ellipse>
+                                                <Ellipse Fill="{DynamicResource ControlThumbBrush}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" />
                                                 <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" />
                                             </Grid>
                                             <ControlTemplate.Triggers>
@@ -95,6 +95,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SliderShell" Property="Opacity" Value="1" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Visibility" Value="Visible" /></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SliderShell" Property="Opacity" Value="0.36" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

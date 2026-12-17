@@ -676,13 +676,6 @@
     {
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"24\" ShadowDepth=\"8\" Opacity=\"0.30\" /></Border.Effect>",
-      "count": 1,
-      "category": "depth-effect"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "<DropShadowEffect Color=\"#000000\" BlurRadius=\"28\" ShadowDepth=\"10\" Opacity=\"0.55\" />",
       "count": 1,
       "category": "depth-effect"
@@ -1162,20 +1155,6 @@
       "identity": "<Setter Property=\"Foreground\" Value=\"#4A5361\" />",
       "count": 1,
       "category": "styling-debt"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"5\" ShadowDepth=\"1\" Opacity=\"0.35\" /></Border.Effect>",
-      "count": 1,
-      "category": "depth-effect"
-    },
-    {
-      "rule": "hex-color",
-      "file": "src/CadenceStudio.App/Themes/EyeCandy.xaml",
-      "identity": "<Ellipse.Effect><DropShadowEffect Color=\"#000000\" BlurRadius=\"8\" ShadowDepth=\"2\" Opacity=\"0.62\" /></Ellipse.Effect>",
-      "count": 1,
-      "category": "depth-effect"
     },
     {
       "rule": "hex-color",

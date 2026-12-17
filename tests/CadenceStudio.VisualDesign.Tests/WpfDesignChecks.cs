@@ -353,6 +353,7 @@ internal static class WpfDesignChecks
         ActionHierarchyChecks(check);
         ContrastChecks(check);
         LiveSwitchChecks(check);
+        V14CohesionChecks.Run(check, SourceRoot());
     }
 
     // ---------- V1.1 shared design system ----------

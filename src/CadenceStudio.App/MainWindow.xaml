@@ -123,21 +123,21 @@
 
                         <StackPanel>
                             <TextBlock Text="YOUR MUSIC" Style="{StaticResource CaptionStyle}" FontWeight="SemiBold" Margin="10,0,0,8" />
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsLibraryActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Library" AutomationProperties.Name="Library">
+                            <ToggleButton Style="{StaticResource CadenceNavigationToggleStyle}" IsChecked="{Binding IsLibraryActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Library" AutomationProperties.Name="Library">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
                                                     Tag="{StaticResource CadenceLibraryIconGeometry}" />
                                     <TextBlock Text="Library" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsPlaylistsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Playlists" AutomationProperties.Name="Playlists">
+                            <ToggleButton Style="{StaticResource CadenceNavigationToggleStyle}" IsChecked="{Binding IsPlaylistsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Playlists" AutomationProperties.Name="Playlists">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
                                                     Tag="{StaticResource CadencePlaylistsIconGeometry}" />
                                     <TextBlock Text="Playlists" Foreground="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}, Path=Foreground}" />
                                 </StackPanel>
                             </ToggleButton>
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsQueueActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Queue" AutomationProperties.Name="Queue">
+                            <ToggleButton Style="{StaticResource CadenceNavigationToggleStyle}" IsChecked="{Binding IsQueueActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Queue" AutomationProperties.Name="Queue">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
                                                     Tag="{StaticResource CadenceQueueIconGeometry}" />
@@ -152,7 +152,7 @@
            FontWeight="SemiBold"
            Margin="10,0,0,8" />
 
-<ToggleButton Style="{StaticResource NavToggleButtonStyle}"
+<ToggleButton Style="{StaticResource CadenceNavigationToggleStyle}"
               IsChecked="{Binding IsAmazonMusicActive, Mode=OneWay}"
               Command="{Binding NavigateCommand}"
               CommandParameter="Amazon Music"
@@ -169,7 +169,7 @@
            Style="{StaticResource CaptionStyle}"
            FontWeight="SemiBold"
            Margin="10,24,0,8" />
-                            <ToggleButton Style="{StaticResource NavToggleButtonStyle}" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings" AutomationProperties.Name="Settings">
+                            <ToggleButton Style="{StaticResource CadenceNavigationToggleStyle}" IsChecked="{Binding IsSettingsActive, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings" AutomationProperties.Name="Settings">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Style="{StaticResource CadenceNavigationIconStyle}"
                                                     Tag="{StaticResource CadenceSettingsIconGeometry}" Height="18" FontSize="18" VerticalAlignment="Center" />
@@ -189,8 +189,8 @@
                         <RowDefinition Height="154" />
                     </Grid.RowDefinitions>
 
-                    <Border Margin="2,0,2,18" Padding="18,13" CornerRadius="16" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                        <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="8" Opacity="0.30" /></Border.Effect>
+                    <!-- V1.4: page header follows the Settings 2.0 card: 12 px radius, soft border, no drop shadow. -->
+                    <Border Margin="2,0,2,18" Padding="18,13" CornerRadius="{StaticResource CadenceCardCornerRadius}" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1">
                         <!-- V1.2b (TD-05): the search fills its column up to 560 DIP and contracts toward 320 DIP before the subtitle trims;
                              the actions always keep their width. A Grid cannot do this: its Auto title column never yields. -->
                         <cadenceSupport:HeaderBarPanel xmlns:cadenceSupport="clr-namespace:CadenceStudio.App.Support"
@@ -1736,7 +1736,7 @@
                                 </StackPanel>
                                 </ScrollViewer>
 
-                                <Border Grid.Row="1" Style="{StaticResource SearchBoxStyle}" Margin="0,12,0,10">
+                                <Border Grid.Row="1" Style="{StaticResource CadenceSearchFieldStyle}" Margin="0,12,0,10">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="22" />
@@ -1830,16 +1830,15 @@
                                         <TextBlock Text="{Binding SelectedPlaylistCountText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                        <Button Style="{StaticResource UtilityPillButtonStyle}" Content="Rename" Click="RenamePlaylist_Click" ToolTip="Rename the selected playlist" />
-                                        <Button Style="{StaticResource UtilityPillButtonStyle}" Content="Export" Command="{Binding ExportSelectedPlaylistCommand}" Margin="8,0,0,0" />
-                                        <Button Style="{StaticResource UtilityPillButtonStyle}" Content="Load queue" Command="{Binding LoadPlaylistCommand}" Margin="8,0,0,0" />
-                                        <Button Style="{StaticResource PrimaryPillButtonStyle}" Content="Play" Command="{Binding PlayPlaylistCommand}" Margin="8,0,0,0" />
+                                        <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Rename" Click="RenamePlaylist_Click" ToolTip="Rename the selected playlist" />
+                                        <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Export" Command="{Binding ExportSelectedPlaylistCommand}" Margin="8,0,0,0" />
+                                        <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Load queue" Command="{Binding LoadPlaylistCommand}" Margin="8,0,0,0" />
+                                        <Button Style="{StaticResource CadencePrimaryButtonStyle}" Content="Play" Command="{Binding PlayPlaylistCommand}" Margin="8,0,0,0" />
                                     </StackPanel>
                                 </Grid>
 
-                                <Border Grid.Row="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,9" Margin="0,14,0,10">
-                                    <TextBlock Text="Playlist order is preserved. Missing files stay in the saved playlist and are skipped when loaded." Style="{StaticResource CaptionStyle}" />
-                                </Border>
+                                <!-- V1.4: plain caption instead of a nested outlined box. -->
+                                <TextBlock Grid.Row="1" Margin="0,14,0,10" TextWrapping="Wrap" Text="Playlist order is preserved. Missing files stay in the saved playlist and are skipped when loaded." Style="{StaticResource CaptionStyle}" />
 
                                 <Grid Grid.Row="2">
                                     <ListBox ItemsSource="{Binding SelectedPlaylistTracks}" SelectedItem="{Binding SelectedPlaylistTrack}"
@@ -1906,7 +1905,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Use the playlist-add action in Library to add a track or complete folder branch to the selected playlist."
                                                Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Style="{StaticResource UtilityPillButtonStyle}" Content="Add current queue" Command="{Binding AddQueueToPlaylistCommand}" />
+                                    <Button Grid.Column="1" Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Add current queue" Command="{Binding AddQueueToPlaylistCommand}" />
                                 </Grid>
                             </Grid>
                         </Border>
@@ -1934,11 +1933,11 @@
                                     <TextBlock Text="{Binding QueueVisibleCountText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Style="{StaticResource StudioUtilityPrimaryButtonStyle}" Content="Open music" Command="{Binding OpenAudioFilesCommand}" />
-                                    <Button Style="{StaticResource StudioUtilityButtonStyle}" Content="Import M3U" Command="{Binding ImportPlaylistCommand}" Margin="8,0,0,0" />
-                                    <Button Style="{StaticResource StudioUtilityButtonStyle}" Content="Save playlist" Command="{Binding SaveQueueAsPlaylistCommand}" Margin="8,0,0,0" />
-                                    <Button Style="{StaticResource StudioUtilityButtonStyle}" Content="Export queue" Command="{Binding ExportQueueCommand}" Margin="8,0,0,0" />
-                                    <Button Style="{StaticResource StudioUtilityButtonStyle}" Content="Fetch artwork" Command="{Binding FetchQueueArtworkCommand}" Margin="8,0,0,0"
+                                    <Button Style="{StaticResource CadencePrimaryButtonStyle}" Content="Open music" Command="{Binding OpenAudioFilesCommand}" />
+                                    <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Import M3U" Command="{Binding ImportPlaylistCommand}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Save playlist" Command="{Binding SaveQueueAsPlaylistCommand}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Export queue" Command="{Binding ExportQueueCommand}" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource CadenceSecondaryButtonStyle}" Content="Fetch artwork" Command="{Binding FetchQueueArtworkCommand}" Margin="8,0,0,0"
                                             ToolTip="Fetch missing MusicBrainz and Cover Art Archive artwork for the queue" />
                                     <Button Style="{StaticResource StudioUtilityDangerButtonStyle}" Content="Cancel artwork" Command="{Binding CancelQueueArtworkCommand}" Margin="8,0,0,0"
                                             Visibility="{Binding IsQueueArtworkLoading, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -1946,7 +1945,7 @@
                                 </WrapPanel>
                             </Grid>
 
-                            <Border Grid.Row="1" Style="{StaticResource SearchBoxStyle}" Margin="0,14,0,10">
+                            <Border Grid.Row="1" Style="{StaticResource CadenceSearchFieldStyle}" Margin="0,14,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="22" />
@@ -2092,7 +2091,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="Drag rows to reorder, or use the arrow controls. Search only filters the view and never changes playback order."
                                            Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Style="{StaticResource StudioUtilityPrimaryButtonStyle}" Content="Play selected" Command="{Binding PlaySelectedCommand}" />
+                                <Button Grid.Column="1" Style="{StaticResource CadencePrimaryButtonStyle}" Content="Play selected" Command="{Binding PlaySelectedCommand}" />
                             </Grid>
                         </Grid>
                     </Border>
@@ -2113,7 +2112,7 @@
     Visibility="{Binding IsAmazonMusicActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
 <!-- Player dock -->
-                    <Border Grid.Row="2" Margin="0,18,0,0" Padding="20,16" BorderBrush="{DynamicResource AccentBrush}">
+                    <Border Grid.Row="2" Margin="0,18,0,0" Padding="20,16">
                         <Border.Style>
                             <Style TargetType="Border"
                                    BasedOn="{StaticResource CardStyle}">
@@ -2138,10 +2137,11 @@
                                     <ColumnDefinition Width="78" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="68" Height="68" CornerRadius="16" Background="{DynamicResource AlbumArtPlaceholderBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                <!-- V1.4: dock artwork uses the 12 px card radius and the soft border. -->
+                                <Border Width="68" Height="68" CornerRadius="{StaticResource CadenceCardCornerRadius}" Background="{DynamicResource AlbumArtPlaceholderBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1">
                                     <Grid>
                                         <Image Source="Assets/cadence-studio-icon-256.png" Width="36" Height="36" Opacity="0.52" Stretch="Uniform" />
-                                        <Border CornerRadius="15">
+                                        <Border CornerRadius="11">
                                             <Border.Background>
                                                 <ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}" Stretch="UniformToFill" />
                                             </Border.Background>
@@ -2160,10 +2160,10 @@
                                     <RowDefinition Height="32" />
                                 </Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Button Style="{StaticResource TransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
+                                    <Button Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
                                         <ContentControl Style="{StaticResource CadencePreviousIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource TransportButtonStyle}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop" AutomationProperties.Name="Stop">
+                                    <Button Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop" AutomationProperties.Name="Stop">
                                         <ContentControl Style="{StaticResource CadenceStopIconStyle}" />
                                     </Button>
                                     <Button Style="{StaticResource ReactivePlayTransportButtonStyle}"
@@ -2173,7 +2173,7 @@
                                             AutomationProperties.Name="Play or pause">
                                         <ContentControl Style="{StaticResource CadencePlaybackIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource TransportButtonStyle}" Click="Next_Click" ToolTip="Next" AutomationProperties.Name="Next">
+                                    <Button Style="{StaticResource CadenceDockTransportButtonStyle}" Click="Next_Click" ToolTip="Next" AutomationProperties.Name="Next">
                                         <ContentControl Style="{StaticResource CadenceNextIconStyle}" />
                                     </Button>
                                     <Button Style="{StaticResource ReactiveRepeatModeButtonStyle}"
