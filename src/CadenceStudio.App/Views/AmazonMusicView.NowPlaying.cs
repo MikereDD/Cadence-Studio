@@ -81,6 +81,7 @@ public partial class AmazonMusicView
         ++_nowPlayingEpoch;
         _nowPlayingNavigationId = null;
         _nowPlayingNavigating = !args.IsSuccess;
+        ShowNavigationResult(args.IsSuccess);
         _trackChangeDetector.Interrupt();
     }
 

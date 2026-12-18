@@ -189,6 +189,7 @@ public partial class MainWindow : Window
         AmazonMusicWorkspace.AudioBecameAudible -= OnAmazonAudioBecameAudible;
         AmazonMusicWorkspace.AudibleStateChanged -= OnAmazonAudibleStateChanged;
         AmazonMusicWorkspace.NowPlayingObserved -= OnAmazonNowPlayingObserved;
+        _viewModel.ResetImmersiveSource();
         CloseAmazonNotification();
 
         var remainingPopup = _nowPlayingPopup;
@@ -245,7 +246,10 @@ public partial class MainWindow : Window
         window.Closed += (_, _) =>
         {
             if (ReferenceEquals(_windowVisualizer, window))
+            {
                 _windowVisualizer = null;
+                if (_viewModel.AmazonOwnsMediaKeys) _viewModel.ResetImmersiveSource();
+            }
             UpdateWindowVisualizerLaunchState(false);
             _viewModel.NotifyWindowVisualizerClosed(closedByUser: !_replacingWindowVisualizer);
             // V1.6: the visualizer is an unowned window, so Windows otherwise activates whatever window is next in z-order
@@ -830,7 +834,8 @@ public partial class MainWindow : Window
         CloseAmazonNotification();
         ++_amazonPauseEpoch;
 
-        _viewModel.SetPlaybackSource(false);
+        if (_viewModel.AmazonOwnsMediaKeys)
+            _viewModel.SetPlaybackSource(false, interrupted: true);
         _viewModel.UpdateAmazonAudio(null, false);
         RegisterMediaHotKeys();
 

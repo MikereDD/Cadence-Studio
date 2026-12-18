@@ -479,62 +479,6 @@
     },
     {
       "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"15\"",
-      "count": 2,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"11\"",
-      "count": 2,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"12\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"24\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"14\"",
-      "count": 3,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"16\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"13\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/Views/AmazonMusicView.xaml",
-      "identity": "FontSize=\"22\"",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
       "identity": "<TextBlock Text=\"CADENCE\" FontSize=\"11.5\" FontWeight=\"Bold\" Foreground=\"{DynamicResource TextPrimaryBrush}\"/>",
       "count": 1,

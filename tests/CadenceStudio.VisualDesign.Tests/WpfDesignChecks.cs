@@ -356,6 +356,7 @@ internal static class WpfDesignChecks
         V14CohesionChecks.Run(check, SourceRoot());
         V15NowPlayingChecks.Run(check, SourceRoot());
         V16ImmersiveChecks.Run(check, SourceRoot());
+        V17AmazonChecks.Run(check);
     }
 
     // ---------- V1.1 shared design system ----------

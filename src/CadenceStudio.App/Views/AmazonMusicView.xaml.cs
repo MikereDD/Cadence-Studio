@@ -58,7 +58,7 @@ public partial class AmazonMusicView : UserControl
                 System.Diagnostics.Debug.WriteLine(
                     "Amazon Music blocked an unapproved navigation.");
 
-                OriginText.Text = "Navigation blocked";
+                ShowStatus("Navigation blocked", "Only approved Amazon pages can open here.");
             }
 
             return;
@@ -67,7 +67,10 @@ public partial class AmazonMusicView : UserControl
         InvalidateNowPlayingObservation(args.NavigationId);
 
         if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri))
+        {
             OriginText.Text = uri.Host;
+            ShowStatus("Loading…", "Sign in on Amazon if prompted.");
+        }
     }
 
     private void OnBrowserNewWindowRequested(
@@ -120,9 +123,7 @@ public partial class AmazonMusicView : UserControl
             case CoreWebView2ProcessFailedKind.RenderProcessExited:
             case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
                 InvalidateNowPlayingObservation();
-                OriginText.Text = "Amazon Music interrupted";
-                AudioStateText.Text =
-                    "Use Reload to recover the browser.";
+                ShowStatus("Playback interrupted", "Use Reload to recover the browser.");
                 break;
         }
     }
@@ -160,14 +161,57 @@ public partial class AmazonMusicView : UserControl
         MissingWebView2Panel.Visibility = Visibility.Collapsed;
         BrowserFailurePanel.Visibility = Visibility.Visible;
 
-        OriginText.Text = "Amazon Music unavailable";
-        AudioStateText.Text =
-            "Browser stopped. Restart Cadence to reconnect.";
+        ShowStatus("Browser stopped", "Restart Cadence to reconnect.");
+        AudioStateText.Text = "Audio: unavailable";
     }
 
     public AmazonMusicView()
     {
         InitializeComponent();
+        ShowStatus("Opening Amazon Music…", "Sign in on Amazon if prompted.");
+        NowPlayingObserved += (track, _) =>
+        {
+            if (_disposed) return;
+            if (track is null)
+            {
+                PresentationTitle.Text = _statusTitle;
+                PresentationDetail.Text = _statusDetail;
+                return;
+            }
+
+            PresentationTitle.Text = track.Title;
+            PresentationDetail.Text = string.IsNullOrWhiteSpace(track.Artist) ? track.Album :
+                string.IsNullOrWhiteSpace(track.Album) ? track.Artist : $"{track.Artist}  ·  {track.Album}";
+        };
+    }
+
+    private string _statusTitle = "";
+    private string _statusDetail = "";
+
+    // Keep navigation and recovery independent of the browser's audio callbacks.
+    private void ShowStatus(string title, string detail)
+    {
+        PresentationTitle.Text = _statusTitle = title;
+        PresentationDetail.Text = _statusDetail = detail;
+    }
+
+    private void ShowNavigationResult(bool success)
+    {
+        if (!success)
+            ShowStatus("Page unavailable", "Check your connection and choose Reload.");
+        else if (OriginText.Text == "www.amazon.com")
+            ShowStatus("Amazon account", "Complete any sign-in steps on Amazon.");
+        else
+            ShowStatus("Browse music", "Sign in on Amazon if prompted.");
+    }
+
+    private void HeaderSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Width < 960;
+        Grid.SetColumnSpan(Summary, compact ? 2 : 1);
+        Grid.SetRow(Actions, compact ? 1 : 0);
+        Grid.SetColumn(Actions, compact ? 0 : 1);
+        Grid.SetColumnSpan(Actions, compact ? 2 : 1);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -205,8 +249,8 @@ public partial class AmazonMusicView : UserControl
         Browser.Visibility = Visibility.Collapsed;
         MissingWebView2Panel.Visibility = Visibility.Visible;
 
-        OriginText.Text = "Amazon Music unavailable";
-        AudioStateText.Text = "WebView2 Runtime unavailable";
+        ShowStatus("WebView2 unavailable", "Install the runtime, then choose Retry.");
+        AudioStateText.Text = "Audio: unavailable";
         ToggleAmazonSoundButton.IsEnabled = false;
     }
 
@@ -252,6 +296,7 @@ public partial class AmazonMusicView : UserControl
             return;
 
         _initializing = true;
+        ShowStatus("Opening Amazon Music…", "Sign in on Amazon if prompted.");
 
         try
         {
@@ -345,7 +390,7 @@ public partial class AmazonMusicView : UserControl
             if (_disposed || _browserFailed)
                 return;
 
-            OriginText.Text = "Amazon Music unavailable";
+            ShowStatus("Could not open Amazon Music", "Choose Reload to try again.");
 
             MessageBox.Show(
                 Window.GetWindow(this),
@@ -488,9 +533,7 @@ public partial class AmazonMusicView : UserControl
             System.Diagnostics.Debug.WriteLine(
                 $"Amazon reload failed: {ex.GetType().Name}");
 
-            OriginText.Text = "Amazon Music unavailable";
-            AudioStateText.Text =
-                "Reload failed. Restart Cadence to reconnect.";
+            ShowStatus("Reload failed", "Restart Cadence to reconnect.");
         }
     }
 

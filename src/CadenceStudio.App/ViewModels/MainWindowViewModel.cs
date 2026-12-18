@@ -429,12 +429,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsAmazonMusicActive => ActiveSection == "Amazon Music";
     public bool AmazonOwnsMediaKeys => _amazonOwnsMediaKeys;
 
-    public void SetPlaybackSource(bool amazon)
+    public void SetPlaybackSource(bool amazon, bool interrupted = false)
     {
-        if (_amazonOwnsMediaKeys == amazon)
+        if (_amazonOwnsMediaKeys == amazon && _immersiveInterrupted == interrupted)
             return;
 
         _amazonOwnsMediaKeys = amazon;
+        ResetImmersiveSource(interrupted);
         OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
         ReevaluateAmazonVisualizer();
         ReevaluateWindowVisualizerAutoOpen();
@@ -1950,7 +1951,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _ => "Browse the indexed library by its real folder hierarchy"
     };
 
-    private static string FormatTime(TimeSpan value) => value.TotalHours >= 1
+    internal static string FormatTime(TimeSpan value) => value.TotalHours >= 1
         ? value.ToString(@"h\:mm\:ss")
         : value.ToString(@"m\:ss");
 }

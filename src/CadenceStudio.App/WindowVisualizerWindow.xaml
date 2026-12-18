@@ -316,7 +316,7 @@
         <!-- V1.6 immersive listening: when the window has room, uncropped artwork and the track hierarchy occupy a left
              column and the scene is inset beside it and above the dock, fading in from the left (UpdateImmersiveLayout). Compact windows and display mirrors keep the
              visualizer-only presentation. Theme brushes and typography presets only; not hit-testable (no new focus stops). -->
-        <StackPanel x:Name="ImmersiveListeningPanel" HorizontalAlignment="Left" VerticalAlignment="Center"
+        <StackPanel x:Name="ImmersiveListeningPanel" DataContext="{Binding ImmersiveSource}" HorizontalAlignment="Left" VerticalAlignment="Center"
                     Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="5"
                     AutomationProperties.Name="Now playing">
             <Border x:Name="ImmersiveArtworkFrame" Width="320" Height="320" HorizontalAlignment="Left"
@@ -444,7 +444,7 @@
 
                 <!-- Album cover and two clean metadata lines; title receives all free
                      space at compact widths, instead of being limited to half the footer. -->
-                <Grid Grid.Column="0" MinWidth="0" Margin="0,0,9,0" VerticalAlignment="Center">
+                <Grid x:Name="ImmersiveDockTrack" DataContext="{Binding ImmersiveSource}" Grid.Column="0" MinWidth="0" Margin="0,0,9,0" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*" MinWidth="0"/>
@@ -472,7 +472,7 @@
                 </Grid>
 
                 <!-- v10: detached visualizer uses the same existing main-player transport glyphs. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                <StackPanel x:Name="ImmersiveTransport" DataContext="{Binding ImmersiveSource}" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                             HorizontalAlignment="Center">
                     <Button Style="{StaticResource VisualizerTransportButtonStyle}" Command="{Binding PreviousCommand}"
                             ToolTip="Previous track" AutomationProperties.Name="Previous track">

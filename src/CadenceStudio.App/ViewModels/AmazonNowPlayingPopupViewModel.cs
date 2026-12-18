@@ -92,6 +92,12 @@ internal sealed class AmazonNowPlayingPopupViewModel
     public double DurationSeconds =>
         _snapshot.DurationSeconds;
 
+    public string PositionText => DurationSeconds > 0 ? Clock(PositionSeconds) : "—";
+    public string DurationText => DurationSeconds > 0 ? Clock(DurationSeconds) : "—";
+
+    private static string Clock(double seconds) => seconds >= 0 && seconds < TimeSpan.MaxValue.TotalSeconds
+        ? MainWindowViewModel.FormatTime(TimeSpan.FromSeconds(seconds)) : "—";
+
     public byte[]? NowPlayingArtwork =>
         _artwork;
 
@@ -116,10 +122,16 @@ internal sealed class AmazonNowPlayingPopupViewModel
             Notify(nameof(IsPlaybackPlaying));
 
         if (previous.PositionSeconds != snapshot.PositionSeconds)
+        {
             Notify(nameof(PositionSeconds));
+            Notify(nameof(PositionText));
+        }
 
         if (previous.DurationSeconds != snapshot.DurationSeconds)
+        {
             Notify(nameof(DurationSeconds));
+            Notify(nameof(DurationText));
+        }
 
         if (previous.ArtworkUri != snapshot.ArtworkUri)
         {

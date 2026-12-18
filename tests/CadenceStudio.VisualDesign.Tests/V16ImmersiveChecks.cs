@@ -42,6 +42,11 @@ internal static class V16ImmersiveChecks
     {
         var xamlPath = Path.Combine(root, "src/CadenceStudio.App/WindowVisualizerWindow.xaml");
         var window = XDocument.Load(xamlPath);
+        check("V17 immersive: both metadata surfaces and transport follow the active context", () =>
+        {
+            foreach (var name in (ReadOnlySpan<string>)["ImmersiveListeningPanel", "ImmersiveDockTrack", "ImmersiveTransport"])
+                Require(A(Named(window, name), "DataContext") == "{Binding ImmersiveSource}", name + " still uses the local player");
+        });
         var code = File.ReadAllText(Path.Combine(root, "src/CadenceStudio.App/WindowVisualizerWindow.xaml.cs"));
         var main = File.ReadAllText(Path.Combine(root, "src/CadenceStudio.App/MainWindow.xaml"));
 

@@ -369,7 +369,7 @@ public partial class WindowVisualizerWindow : Window
             SelectPresetInCombo();
             ApplyPresetVisuals();
         }
-        else if (e.PropertyName == nameof(MainWindowViewModel.IsPlaybackPlaying))
+        else if (e.PropertyName is nameof(MainWindowViewModel.IsPlaybackPlaying) or nameof(MainWindowViewModel.ImmersiveSource))
         {
             ApplyPlaybackPresentation();
         }
@@ -470,7 +470,8 @@ public partial class WindowVisualizerWindow : Window
 
     private void ApplyPlaybackPresentation()
     {
-        var playing = _viewModel.IsPlaybackPlaying;
+        var playing = _viewModel.ImmersiveSource is AmazonNowPlayingPopupViewModel amazon
+            ? amazon.IsPlaybackPlaying : _viewModel.IsPlaybackPlaying;
         var targetOpacity = playing ? 1.0 : 0.48;
         var targetScale = playing ? 1.0 : 0.985;
         var duration = _viewModel.ReduceMotion ? TimeSpan.Zero : TimeSpan.FromMilliseconds(360);
@@ -600,7 +601,13 @@ public partial class WindowVisualizerWindow : Window
             e.Handled = true;
         }
         else if (e.Key == Key.Space)
-            _viewModel.TogglePlaybackCommand.Execute(null);
+        {
+            e.Handled = true;
+            if (_viewModel.ImmersiveSource is AmazonNowPlayingPopupViewModel amazon)
+                amazon.TogglePlaybackCommand.Execute(null);
+            else
+                _viewModel.TogglePlaybackCommand.Execute(null);
+        }
         else if (e.Key is Key.Left or Key.PageUp)
             CyclePreset(-1);
         else if (e.Key is Key.Right or Key.PageDown)
