@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.7.0-b8872c" alt="Version 1.7.0">
+  <img src="https://img.shields.io/badge/version-1.8.0-b8872c" alt="Version 1.8.0">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-555b66" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-8-555b66" alt=".NET 8">
   <img src="https://img.shields.io/badge/audio-NAudio%202.3.0-555b66" alt="NAudio 2.3.0">
@@ -32,14 +32,13 @@
 
 ---
 
-## Cadence Studio v1.7.0
+## Cadence Studio v1.8.0
 
-Cadence Studio is a modern Windows music player focused on dependable local playback, expressive visuals, strong metadata tools, and a carefully designed desktop experience.
+Browse your local music by folder, search without losing your place, and open Now Playing in a separate window or fullscreen. When you switch between local playback and Amazon Music, immersive listening follows the active source and shows the artwork and track details it provides.
 
-v1.7.0 introduces Settings 2.0, a redesigned settings workspace, and Now Playing notifications for Amazon Music with independent Local Music and Amazon Music notification preferences. v1.6.0 brought the optional integrated Amazon Music workspace, combining local music and online streaming in one desktop application.
+Amazon Music visualization is optional. It uses the same spectrum analysis as local playback, but its bars can lag the sound. See the [v1.8.0 release notes](docs/releases/RELEASE-NOTES-v1.8.0.md) for timing, fullscreen performance and other limitations.
 
-**v1.7.0 uses manual-install distribution. Automatic update discovery remains unpublished.**
-
+**Release preparation only.** This source version does not announce downloadable v1.8.0 builds. [Validation status](docs/releases/RELEASE-VALIDATION-v1.8.0.md)
 
 ## Screenshots
 
@@ -95,8 +94,9 @@ v1.7.0 introduces Settings 2.0, a redesigned settings workspace, and Now Playing
 
 ### Audio and visualization
 
-- Real-time 10-band equalizer with presets, preamp, custom profiles, and headroom protection.
+- Real-time 10-band equalizer for local playback with presets, preamp, custom profiles, and headroom protection.
 - Player-volume isolation and filter-state improvements introduced during the v1.1 cycle.
+- Optional Amazon Music visualization analyzes the embedded browser’s audio, not the entire system mix.
 - Full-spectrum FFT visualizers with multiple densities, palettes, response controls, and reduced-motion support.
 - Compact and expanded Now Playing workspaces with responsive layout behavior.
 - Detached Window Visualizer with **Celestial Resonance**, **Aurora Cascade**, **Glass Horizon**, and **Infinite Windows** presets.
@@ -125,7 +125,7 @@ v1.7.0 introduces Settings 2.0, a redesigned settings workspace, and Now Playing
 
 Prebuilt installers and portable packages are published through [**GitHub Releases**](https://github.com/MikereDD/Cadence-Studio/releases). Release binaries are intentionally kept out of the source repository.
 
-v1.7.0 uses manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
+Published builds use manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
 
 ### Windows installer
 

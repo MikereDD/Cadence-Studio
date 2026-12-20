@@ -2,24 +2,27 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
-## Unreleased — v1.8.0 development
+## v1.8.0 — Immersive listening and shared spectrum
 
-- Size local EQ automatic headroom from the combined ten-filter response.
-- Add opt-in Amazon Music process-loopback visualization and retain the corrected FFT amplitude scale.
-- Pace visualizer bar rendering at the selected 30/60/120 FPS limit, with time-based motion and settled-handler detachment.
-- Consolidate spectrum effects per visualizer layer.
-- Implement playback-triggered visualizer auto-open and manual-close suppression without taking focus, including fullscreen mirrors on other displays.
-- Map Now Playing and detached Window Visualizer bars onto their own drawable heights, including the reflection layer.
-- Reserve display headroom for dense spectra at maximum sensitivity, and remove the upper display-ceiling clamp that changed equivalent passages at different levels. Audio samples, FFT normalization and spectral tilt are unchanged.
-- Retire process-audio capture generations before replacement, reject queued callbacks from retired captures, and dispose sources outside the analyzer callback lock. Add deterministic fake-source lifecycle regressions.
-- Add controlled display-range regressions and a fail-closed continuous-focus trace classifier with replay tests.
-- Record isolated-instance and shutdown causes for diagnosis.
-- Add visual design regression gates: effective theme/typography resource checks, contrast checks, live-switch rendering checks, and a per-site design lint ratchet with a categorised baseline. No product change.
-- Promote the Settings 2.0 styles and metrics to an application-wide design system (`CadenceDesignSystem.xaml`) under neutral names. The Settings keys remain as compatibility aliases, and the appearance is unchanged (pixel-identical gallery).
-- Define primary, secondary and destructive button styles with theme-managed action colours, a non-layout keyboard focus ring and verified label contrast in all six themes. They are not yet used by any workspace.
-- Remove 77 dead shadowed style definitions in eight focused cleanup families, retaining three live inherited bases and every Settings compatibility alias. Effective global resources and the existing control gallery are unchanged; no workspace adoption or visualizer redesign.
+### Listening and navigation
 
-See `docs/development/v1.8.0-qualification.md` for qualification boundaries and the remaining application-wide objectives. This is not a release or version-metadata change.
+- Keep folder search visible while browsing the Library. Arrow keys navigate the tree without changing playback when the tree has focus.
+- Extend Settings 2.0 typography, colors and interaction states across the header, Library, queue, playlists and player. Retain compatibility aliases for existing Settings resources.
+- Redesign Now Playing around artwork and readable track details. Reopen immersive listening without interrupting playback.
+- Follow the active playback source for Amazon Music artwork, metadata, timing and transport controls. Clear stale local details during source changes.
+
+### Audio and visualization
+
+- Size local EQ headroom from the combined response of all ten filters.
+- Add opt-in Amazon Music spectrum analysis using browser process loopback. Correct FFT scaling and refine frequency mapping, relative levels and transient response for both sources.
+- Improve local presentation timing, honor the selected frame limit and stop rendering settled bars. Scale bars to the available space and group visual effects by layer.
+- Support playback-triggered auto-open and manual-close suppression, including non-activating fullscreen mirrors.
+- Reject frames from retired captures, clear stale bars after failure and treat a deliberate mute differently from a brief loss of the browser audio signal.
+
+### Verification and limitations
+
+- Add design, focus, capture-lifecycle and spectral regression checks. Improve isolated-instance and shutdown diagnostics.
+- Amazon visual lag, possible brief resets, local CPU uncertainty and reduced fullscreen update rates remain documented limitations. See the v1.8.0 release notes for measured results.
 
 ## v1.7.0 — Settings 2.0 and Amazon Music notifications
 
