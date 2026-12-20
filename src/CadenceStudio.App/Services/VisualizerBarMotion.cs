@@ -4,8 +4,10 @@ namespace CadenceStudio.App.Services;
 /// Time-based bar motion between spectrum frames. Spectrum frames only set targets; every rendered
 /// frame moves each bar toward its target by an amount proportional to the elapsed time, so motion
 /// speed does not depend on the frame-rate limit and higher limits only add intermediate frames.
-/// At one reference frame the step equals the v1.7 per-spectrum-frame behaviour (attack 0.72,
-/// multiplicative decay), which applied once per delivered spectrum frame.
+/// Rising keeps the v1.7 attack (0.72 per reference frame). Falling is a constant rate (V1.8, B-11B):
+/// the display is already logarithmic, so a constant fall is a constant dB/s release like a meter,
+/// and bars reach a quiet target or exact zero promptly instead of trailing an exponential tail.
+/// The Decay setting keeps its meaning (higher = slower): the default 0.82 falls full scale in 0.15 s.
 /// </summary>
 internal static class VisualizerBarMotion
 {
@@ -34,7 +36,7 @@ internal static class VisualizerBarMotion
         }
         else
         {
-            next = Math.Max(target, level * Math.Pow(Math.Clamp(decayPerReferenceFrame, 0d, 1d), frames));
+            next = Math.Max(target, level - (Math.Clamp(elapsedSeconds, 0d, MaxStepSeconds) / FullScaleFallSeconds(decayPerReferenceFrame)));
         }
 
         if (target <= 0d && next < SilenceFloor)
@@ -45,6 +47,15 @@ internal static class VisualizerBarMotion
 
         return Math.Clamp(next, 0d, 1d);
     }
+
+    /// <summary>Seconds to fall from full scale to zero: 0.15 s at the default Decay 0.82, longer for higher Decay.</summary>
+    public static double FullScaleFallSeconds(double decayPerReferenceFrame)
+    {
+        var decay = Math.Clamp(double.IsFinite(decayPerReferenceFrame) ? decayPerReferenceFrame : 0.82, 0.5, 0.97);
+        return DefaultFullScaleFallSeconds * Math.Log(0.82) / Math.Log(decay);
+    }
+
+    public const double DefaultFullScaleFallSeconds = 0.15;
 
     /// <summary>True when every bar has reached its target: nothing is left to animate.</summary>
     public static bool IsSettled(IReadOnlyList<double> levels, IReadOnlyList<float> targets)

@@ -288,5 +288,242 @@ foreach (var item in noticeCases)
     });
 }
 
+
+// V1.8 B-11B: spectrum clearing respects playback ownership. A small model of the view model's display state driven
+// only by the production policy functions: frames set the bars; clears zero them.
+await Check("B-11B ownership: repeated paused-local position updates during Amazon playback never clear the Amazon spectrum", async () =>
+{
+    await Task.CompletedTask;
+    var m = new SpectrumOwnershipModel { AmazonIsSource = true, AmazonRunning = true, LocalPlaying = false };
+    for (var tick = 0; tick < 240; tick++) // 60 s of 250 ms local position updates, with Amazon frames in between
+    {
+        m.AmazonFrame();
+        m.LocalSnapshot(playing: false);
+        Require(m.Showing, $"Amazon spectrum cleared by paused-local update {tick}");
+    }
+    Require(m.Clears == 0, $"{m.Clears} clears during Amazon playback");
+    m.LocalSnapshot(playing: false, stopped: true);
+    Require(m.Showing && m.Clears == 0, "a stopped local track must not clear the Amazon spectrum");
+});
+
+await Check("B-11B ownership: local to Amazon hand-over keeps the Amazon spectrum", async () =>
+{
+    await Task.CompletedTask;
+    var m = new SpectrumOwnershipModel { LocalPlaying = true };
+    m.LocalFrame(); Require(m.Showing, "local frame");
+    m.SetSource(amazon: true);                     // Amazon takes playback...
+    m.LocalSnapshot(playing: false);               // ...and local is paused (its snapshot arrives)
+    m.AmazonStart(); m.AmazonFrame();
+    for (var i = 0; i < 8; i++) { m.LocalSnapshot(playing: false); m.AmazonFrame(); }
+    Require(m.Showing, "Amazon spectrum must be shown after the hand-over");
+    Require(m.ClearsAfterFirstAmazonFrame == 0, "no clear after Amazon frames start");
+});
+
+await Check("B-11B ownership: Amazon to local hand-over clears Amazon bars, then local owns the spectrum", async () =>
+{
+    await Task.CompletedTask;
+    var m = new SpectrumOwnershipModel { AmazonIsSource = true, AmazonRunning = true };
+    m.AmazonFrame();
+    m.SetSource(amazon: false);   // user plays a local track: Amazon analysis stops before local is playing
+    m.AmazonStop();
+    Require(!m.Showing, "stale Amazon bars must be cleared when Amazon stops and local is not yet playing");
+    m.LocalSnapshot(playing: true); m.LocalFrame();
+    Require(m.Showing, "local frames shown");
+    m.LocalSnapshot(playing: true);
+    Require(m.Showing, "playing local updates never clear");
+});
+
+await Check("B-11B ownership: the active source stopping clears the spectrum", async () =>
+{
+    await Task.CompletedTask;
+    var local = new SpectrumOwnershipModel { LocalPlaying = true };
+    local.LocalFrame(); local.LocalSnapshot(playing: false);
+    Require(!local.Showing, "local pause must clear the local spectrum");
+    local.LocalFrame(); local.LocalSnapshot(playing: false, stopped: true);
+    Require(!local.Showing, "local stop must clear the local spectrum");
+
+    var amazon = new SpectrumOwnershipModel { AmazonIsSource = true, AmazonRunning = true };
+    amazon.AmazonFrame(); amazon.AmazonStop();
+    Require(!amazon.Showing, "Amazon pause/mute/stop must clear the Amazon spectrum");
+
+    var both = new SpectrumOwnershipModel { AmazonIsSource = false, AmazonRunning = true, LocalPlaying = true };
+    both.LocalFrame(); both.AmazonStop();
+    Require(both.Showing, "Amazon analysis stopping must not clear a playing local spectrum");
+});
+
+await Check("B-11B ownership: the view model routes both clear paths through the policy", async () =>
+{
+    await Task.CompletedTask;
+    var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+    var vm = File.ReadAllText(Path.Combine(root, "src", "CadenceStudio.App", "ViewModels", "MainWindowViewModel.cs"));
+    var amazon = File.ReadAllText(Path.Combine(root, "src", "CadenceStudio.App", "ViewModels", "MainWindowViewModel.AmazonVisualizer.cs"));
+    Require(vm.Contains("AmazonVisualizerPolicy.LocalSnapshotClearsSpectrum(_amazonOwnsMediaKeys, snapshot.State == PlaybackState.Playing)", StringComparison.Ordinal),
+        "local snapshot clear is not routed through LocalSnapshotClearsSpectrum");
+    Require(!vm.Contains("if (snapshot.State != PlaybackState.Playing)\r\n        {\r\n            ResetVisualizerBars();", StringComparison.Ordinal) &&
+            !vm.Contains("if (snapshot.State != PlaybackState.Playing)\n        {\n            ResetVisualizerBars();", StringComparison.Ordinal),
+        "unconditional local clear is back");
+    Require(amazon.Contains("AmazonVisualizerPolicy.AmazonStopClearsSpectrum(", StringComparison.Ordinal), "Amazon stop clear is not routed through the policy");
+});
+
+// V1.8 B-11B cand-06: capture grace for transient audible-signal drops. CaptureModel mirrors the view model's
+// UpdateAmazonAudio / ReevaluateAmazonVisualizer / grace-tick decisions using the production policy and grace class.
+await Check("B-11B grace: a signal flicker shorter than 1.5 s keeps capture running (no stop/restart)", async () =>
+{
+    await Task.CompletedTask;
+    var m = CaptureModel.Playing();
+    foreach (var gapMs in new[] { 70, 315, 582, 996, 1384 }) // observed start-up flicker durations
+    {
+        m.Signal(false); m.Advance(gapMs); m.Signal(true); m.Advance(2000);
+    }
+    Require(m.Starts == 1 && m.Stops == 0, $"starts {m.Starts}, stops {m.Stops}");
+    Require(m.Showing, "bars still owned by Amazon");
+});
+
+await Check("B-11B grace: an Amazon-page pause stops capture at 1.5 s and the bars never hold a stale frame", async () =>
+{
+    await Task.CompletedTask;
+    var m = CaptureModel.Playing();
+    m.Signal(false);
+    m.Advance(99); Require(!m.FedSilence, "silence fed before the 100 ms stale limit");
+    m.Advance(26); Require(m.FedSilence, "no frames for >100 ms must feed silence (natural decay, no held frame)");
+    Require(m.Running, "capture retained during grace");
+    m.Advance(1400);
+    Require(!m.Running && m.Stops == 1 && !m.Showing, "capture must stop and clear once grace expires");
+    m.Advance(5000); Require(m.Stops == 1 && m.Starts == 1, "no retention or restart afterwards");
+});
+
+await Check("B-11B grace: mute and browser unavailability stop capture immediately", async () =>
+{
+    await Task.CompletedTask;
+    var mute = CaptureModel.Playing(); mute.Signal(false, deliberate: true);
+    Require(!mute.Running && !mute.Showing, "mute must stop and clear at once");
+    var gone = CaptureModel.Playing(); gone.BrowserClosed();
+    Require(!gone.Running && !gone.Showing, "browser closure must stop and clear at once");
+});
+
+await Check("B-11B grace: a pause from Cadence's own Amazon transport stops capture immediately", async () =>
+{
+    await Task.CompletedTask;
+    var m = CaptureModel.Playing(); m.CadencePause(); m.Advance(300); m.Signal(false);
+    Require(!m.Running && !m.Showing, "explicit Cadence pause must not get the grace period");
+    m.Signal(true); m.Advance(2500); m.Signal(false);
+    Require(m.Running, "a later unexplained drop (explicit window expired) gets the grace period again");
+});
+
+await Check("B-11B grace: visualization off, visualizer off and source change during grace stop immediately", async () =>
+{
+    await Task.CompletedTask;
+    foreach (var act in new Action<CaptureModel>[] { x => x.SetAmazonVisualization(false), x => x.SetVisualizer(false), x => x.SetSource(false) })
+    {
+        var m = CaptureModel.Playing(); m.Signal(false); m.Advance(200);
+        Require(m.Running, "in grace");
+        act(m);
+        Require(!m.Running, "capture retained after the target became invalid");
+    }
+});
+
+await Check("B-11B grace: the view model wires grace, stale-frame silence and deliberate-silence routing", async () =>
+{
+    await Task.CompletedTask;
+    var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+    var amazon = File.ReadAllText(Path.Combine(root, "src", "CadenceStudio.App", "ViewModels", "MainWindowViewModel.AmazonVisualizer.cs"));
+    var window = File.ReadAllText(Path.Combine(root, "src", "CadenceStudio.App", "MainWindow.xaml.cs"));
+    var transport = File.ReadAllText(Path.Combine(root, "src", "CadenceStudio.App", "Views", "AmazonMusicView.NowPlaying.cs"));
+    Require(amazon.Contains("_amazonCaptureGrace.IsActive(_amazonGraceClock.Elapsed)", StringComparison.Ordinal) &&
+            amazon.Contains("amazonAudible: true", StringComparison.Ordinal), "grace retention branch missing");
+    Require(amazon.Contains("AmazonCaptureGrace.FrameIsStale(_lastAmazonFrameAt, now)", StringComparison.Ordinal), "stale-frame silence missing");
+    Require(amazon.Contains("AmazonVisualizerPolicy.AmazonStopClearsSpectrum(", StringComparison.Ordinal), "ownership clear policy lost");
+    Require(window.Contains("explicitStop: !audible && AmazonMusicWorkspace.LastSilenceWasDeliberate", StringComparison.Ordinal), "deliberate silence not routed");
+    Require(transport.Contains("ExplicitPauseRequested?.Invoke", StringComparison.Ordinal), "Cadence transport pause not signalled");
+});
+
 Console.WriteLine($"Failures: {failures}");
 return failures == 0 ? 0 : 1;
+
+sealed class SpectrumOwnershipModel
+{
+    public bool AmazonIsSource { get; set; }
+    public bool AmazonRunning { get; set; }
+    public bool LocalPlaying { get; set; }
+    public bool Showing { get; private set; }
+    public int Clears { get; private set; }
+    public int ClearsAfterFirstAmazonFrame { get; private set; }
+    private bool _amazonFrameSeen;
+
+    // ApplyVisualizerFrame gates: Amazon frames need Amazon as source and running; local frames need local playing.
+    public void AmazonFrame() { if (AmazonIsSource && AmazonRunning) { Showing = true; _amazonFrameSeen = true; } }
+    public void LocalFrame() { if (LocalPlaying) Showing = true; }
+    public void SetSource(bool amazon) => AmazonIsSource = amazon;
+    public void AmazonStart() => AmazonRunning = true;
+
+    public void LocalSnapshot(bool playing, bool stopped = false)
+    {
+        LocalPlaying = playing;
+        if (AmazonVisualizerPolicy.LocalSnapshotClearsSpectrum(AmazonIsSource, playing)) Clear();
+    }
+
+    public void AmazonStop()
+    {
+        AmazonRunning = false;
+        if (AmazonVisualizerPolicy.AmazonStopClearsSpectrum(LocalPlaying)) Clear();
+    }
+
+    private void Clear()
+    {
+        Showing = false; Clears++;
+        if (_amazonFrameSeen) ClearsAfterFirstAmazonFrame++;
+    }
+}
+
+sealed class CaptureModel
+{
+    public bool Owns = true, Audible = true, Visualizer = true, AmazonViz = true; public int? Pid = 4242;
+    public bool Running, Showing, FedSilence; public int Starts, Stops;
+    private readonly AmazonCaptureGrace _grace = new();
+    private TimeSpan _now, _lastFrame; private bool _framesFlow = true;
+
+    public static CaptureModel Playing() { var m = new CaptureModel(); m.Reevaluate(); m.Frame(); return m; }
+
+    private void Frame() { if (Running && Owns) { Showing = true; _lastFrame = _now; FedSilence = false; } }
+
+    public void Signal(bool audible, bool deliberate = false) => Update(Pid, audible, deliberate);
+    public void BrowserClosed() => Update(null, false, false);
+    public void CadencePause() { if (Audible) _grace.NoteExplicitPause(_now); }
+    public void SetAmazonVisualization(bool on) { AmazonViz = on; Reevaluate(); }
+    public void SetVisualizer(bool on) { Visualizer = on; Reevaluate(); }
+    public void SetSource(bool amazon) { Owns = amazon; Reevaluate(); }
+
+    private void Update(int? pid, bool audible, bool deliberate)
+    {
+        var was = Audible; var changed = pid != Pid; Pid = pid; Audible = audible;
+        _framesFlow = audible; // a real silence: the loopback delivers nothing (worst case for stale frames)
+        var started = _grace.OnAudibleChanged(was, audible, deliberate || changed || pid is null, _now);
+        if (started && !Running) _grace.Cancel();
+        if (started) _lastFrame = _now;
+        Reevaluate();
+    }
+
+    private void Reevaluate()
+    {
+        var target = AmazonVisualizerPolicy.TargetProcess(Owns, Audible, Visualizer, AmazonViz, Pid);
+        if (target is not null) { if (!Running) { Running = true; Starts++; } }
+        else if (Running && _grace.IsActive(_now) && AmazonVisualizerPolicy.TargetProcess(Owns, true, Visualizer, AmazonViz, Pid) is not null) { }
+        else if (Running)
+        {
+            _grace.Cancel(); Running = false; Stops++;
+            if (AmazonVisualizerPolicy.AmazonStopClearsSpectrum(localPlaying: false)) Showing = false;
+        }
+    }
+
+    public void Advance(int ms)
+    {
+        for (var i = 0; i < ms; i++)
+        {
+            _now += TimeSpan.FromMilliseconds(1);
+            if (_framesFlow && i % 21 == 0) Frame();
+            if (i % 25 != 24) continue; // 25 ms grace tick
+            if (_grace.IsPending && !_grace.IsActive(_now)) { _grace.Cancel(); Reevaluate(); }
+            else if (_grace.IsActive(_now) && AmazonCaptureGrace.FrameIsStale(_lastFrame, _now)) FedSilence = true;
+        }
+    }
+}

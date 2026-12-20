@@ -1075,7 +1075,7 @@
     {
       "rule": "hex-color",
       "file": "src/CadenceStudio.App/WindowVisualizerWindow.xaml",
-      "identity": "<Border.Effect><DropShadowEffect Color=\"#AAFFFFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.32\"/></Border.Effect>",
+      "identity": "<ItemsControl.Effect><DropShadowEffect Color=\"#AAFFFFFF\" BlurRadius=\"12\" ShadowDepth=\"0\" Opacity=\"0.32\"/></ItemsControl.Effect>",
       "count": 1,
       "category": "visualizer-art"
     },

@@ -22,6 +22,15 @@ public partial class AmazonMusicView : UserControl
     /// <summary>Raised whenever Amazon audio becomes audible or inaudible (pause, mute, stop).</summary>
     public event EventHandler<bool>? AudibleStateChanged;
 
+    /// <summary>
+    /// V1.8 B-11B: true when the latest inaudible state was deliberate (Amazon muted or its browser unavailable),
+    /// as opposed to the "playing audio" signal simply dropping.
+    /// </summary>
+    public bool LastSilenceWasDeliberate { get; private set; }
+
+    /// <summary>V1.8 B-11B: raised just before Cadence's own transport toggles audible Amazon playback (a pause).</summary>
+    public event EventHandler? ExplicitPauseRequested;
+
     /// <summary>The WebView2 browser process hosting Amazon Music, when available.</summary>
     public int? BrowserProcessId
     {
@@ -576,7 +585,16 @@ public partial class AmazonMusicView : UserControl
         ToggleAmazonSoundButton.Content =
             muted ? "Unmute Amazon" : "Mute Amazon";
 
+        PublishAudioState(available, playing, muted);
+    }
+
+    private void PublishAudioState(bool available, bool playing, bool muted)
+    {
         var audible = available && playing && !muted;
+        var deliberate = !available || muted;
+        // During a signal dropout the audible bit is already false. Mute must still end capture.
+        var deliberateStop = deliberate && !LastSilenceWasDeliberate;
+        LastSilenceWasDeliberate = deliberate;
 
         var justBecameAudible = audible && !_wasAudible;
         var audibilityChanged = audible != _wasAudible;
@@ -585,7 +603,7 @@ public partial class AmazonMusicView : UserControl
         if (justBecameAudible)
             AudioBecameAudible?.Invoke(this, EventArgs.Empty);
 
-        if (audibilityChanged)
+        if (audibilityChanged || deliberateStop)
             AudibleStateChanged?.Invoke(this, audible);
     }
 

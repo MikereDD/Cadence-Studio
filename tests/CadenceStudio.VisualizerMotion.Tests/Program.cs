@@ -114,10 +114,37 @@ Check("Motion: one reference frame reproduces the v1.7 per-frame attack (0.72)",
     Require(Math.Abs(level - (0.2 + 0.8 * 0.72)) < 1e-9, $"{level}");
 });
 
-Check("Motion: one reference frame reproduces the v1.7 per-frame decay", () =>
+// V1.8 (B-11B): falling is a constant rate (the display is logarithmic, so this is a constant dB/s release).
+// Default Decay 0.82 falls full scale in 0.15 s, so a stopped sound reaches 20 % within the 150 ms T2 budget
+// and silence reaches exactly zero within the 300 ms P2 budget. Higher Decay settings remain slower.
+Check("Motion: falling is a constant rate; default Decay falls full scale in 0.15 s", () =>
 {
     var level = VisualizerBarMotion.Step(0.8, 0.0, reference, 0.82);
-    Require(Math.Abs(level - 0.8 * 0.82) < 1e-9, $"{level}");
+    Require(Math.Abs(level - (0.8 - reference / 0.15)) < 1e-9, $"{level}");
+    Require(Math.Abs(VisualizerBarMotion.FullScaleFallSeconds(0.82) - 0.15) < 1e-12, "default fall time");
+});
+
+Check("Motion: the Decay setting keeps its meaning (higher is slower)", () =>
+{
+    var previous = 0.0;
+    foreach (var decay in new[] { 0.55, 0.7, 0.82, 0.9, 0.96 })
+    {
+        var seconds = VisualizerBarMotion.FullScaleFallSeconds(decay);
+        Require(seconds > previous, $"decay {decay}: {seconds}");
+        previous = seconds;
+    }
+});
+
+Check("Motion: at default Decay a full bar reaches exactly zero within 300 ms of silence", () =>
+{
+    var level = 1.0;
+    var elapsed = 0.0;
+    while (level > 0 && elapsed < 1)
+    {
+        level = VisualizerBarMotion.Step(level, 0.0, 1.0 / 60, 0.82);
+        elapsed += 1.0 / 60;
+    }
+    Require(level == 0.0 && elapsed <= 0.300 + 1e-9, $"{elapsed * 1000:F0} ms");
 });
 
 foreach (var steps in new[] { 2, 4, 5 })
@@ -385,6 +412,30 @@ Check("Window visualizer focus: auto-open shows the primary window without activ
     Require(source.Contains("new WindowVisualizerWindow(_viewModel) { ShowActivated = activate }", StringComparison.Ordinal), "primary activation flag changed");
     Require(System.Text.RegularExpressions.Regex.IsMatch(source, @"OnWindowVisualizerAutoOpenRequested[\s\S]*?ShowWindowVisualizer\(activate: false\)"),
         "auto-open no longer requests a non-activating window");
+});
+
+Check("B-11B presentation lead: terms are the measured analysis, motion, pacing and display delays", () =>
+{
+    var frame = 1024.0 / 48000; var tick = 1.0 / 120;
+    var rise = VisualizerPresentationLead.RiseSeconds(0.25);
+    // Rise to 25 % from the motion model: 0.72 attack per 1/23.4 s reference frame.
+    Require(Math.Abs(rise - (1.0 / 23.4) * Math.Log(0.75) / Math.Log(0.28)) < 1e-9, "rise time");
+    foreach (var limit in new[] { 30, 60, 120 })
+    {
+        var lead = VisualizerPresentationLead.Seconds(frame, limit, tick);
+        var expected = frame + rise + Math.Max(1.0 / limit, tick) + 3 * tick;
+        Require(Math.Abs(lead - Math.Min(0.1, expected)) < 1e-9, $"lead at {limit} FPS {lead}");
+    }
+    Require(VisualizerPresentationLead.Seconds(frame, 30, tick) > VisualizerPresentationLead.Seconds(frame, 120, tick), "lower limits need more lead");
+});
+
+Check("B-11B presentation lead: bounded, and implausible measurements fall back to defaults", () =>
+{
+    Require(VisualizerPresentationLead.Seconds(0.05, 30, 0.05) <= VisualizerPresentationLead.MaximumLeadSeconds, "lead must not exceed 100 ms");
+    var fallback = VisualizerPresentationLead.Seconds(VisualizerPresentationLead.DefaultFrameSeconds, 60, VisualizerPresentationLead.DefaultCompositionSeconds);
+    Require(Math.Abs(VisualizerPresentationLead.Seconds(double.NaN, 60, -1) - fallback) < 1e-9, "NaN/negative measurements use defaults");
+    Require(VisualizerPresentationLead.Track(0.02, 5.0, 0.005, 0.05) == 0.02, "outlier ignored");
+    Require(Math.Abs(VisualizerPresentationLead.Track(0.02, 0.03, 0.005, 0.05) - 0.021) < 1e-12, "EMA step");
 });
 
 Console.WriteLine($"Checks: {checks}  Failures: {failures}");

@@ -82,6 +82,7 @@ public partial class MainWindow : Window
 
         AmazonMusicWorkspace.AudioBecameAudible += OnAmazonAudioBecameAudible;
         AmazonMusicWorkspace.AudibleStateChanged += OnAmazonAudibleStateChanged;
+        AmazonMusicWorkspace.ExplicitPauseRequested += OnAmazonExplicitPauseRequested;
         AmazonMusicWorkspace.NowPlayingObserved += OnAmazonNowPlayingObserved;
         AmazonMusicWorkspace.BrowserUnavailable += OnAmazonBrowserUnavailable;
         _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
@@ -188,6 +189,7 @@ public partial class MainWindow : Window
         _windowHandle = IntPtr.Zero;
         AmazonMusicWorkspace.AudioBecameAudible -= OnAmazonAudioBecameAudible;
         AmazonMusicWorkspace.AudibleStateChanged -= OnAmazonAudibleStateChanged;
+        AmazonMusicWorkspace.ExplicitPauseRequested -= OnAmazonExplicitPauseRequested;
         AmazonMusicWorkspace.NowPlayingObserved -= OnAmazonNowPlayingObserved;
         _viewModel.ResetImmersiveSource();
         CloseAmazonNotification();
@@ -848,7 +850,18 @@ public partial class MainWindow : Window
         if (_amazonPauseCoordinationClosed)
             return;
 
-        _viewModel.UpdateAmazonAudio(AmazonMusicWorkspace.BrowserProcessId, audible);
+        _viewModel.UpdateAmazonAudio(
+            AmazonMusicWorkspace.BrowserProcessId,
+            audible,
+            explicitStop: !audible && AmazonMusicWorkspace.LastSilenceWasDeliberate);
+    }
+
+    private void OnAmazonExplicitPauseRequested(object? sender, EventArgs e)
+    {
+        if (_amazonPauseCoordinationClosed)
+            return;
+
+        _viewModel.NoteAmazonExplicitPause();
     }
 
     private void OnAmazonAudioBecameAudible(object? sender, EventArgs e)

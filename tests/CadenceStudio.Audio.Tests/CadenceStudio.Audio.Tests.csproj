@@ -7,5 +7,6 @@
     <ProjectReference Include="../../src/CadenceStudio.Infrastructure/CadenceStudio.Infrastructure.csproj" />
     <Compile Include="../../src/CadenceStudio.Infrastructure/Services/EqualizerSampleProvider.cs" Link="EqualizerSampleProvider.cs" />
     <Compile Include="../../src/CadenceStudio.Infrastructure/Services/SpectrumSampleProvider.cs" Link="SpectrumSampleProvider.cs" />
+    <Compile Include="../../src/CadenceStudio.Infrastructure/Services/SpectrumAnalyzer.cs" Link="SpectrumAnalyzer.cs" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Windows.Media;
+using CadenceStudio.Core.Contracts;
 using CadenceStudio.App.Services;
 
 namespace CadenceStudio.App.ViewModels;
@@ -17,6 +19,69 @@ public sealed partial class MainWindowViewModel
     private bool _visualizerRenderingHooked;
     private TimeSpan _lastCompositionTime = TimeSpan.MinValue;
     private TimeSpan? _lastBarRenderTime;
+
+    // Local frames whose audio has not reached the output device yet, oldest first (UI thread only).
+    private readonly Queue<VisualizerFrame> _deferredLocalFrames = new();
+
+    // Measured intervals for the presentation lead (see VisualizerPresentationLead).
+    private double _localFrameSeconds = VisualizerPresentationLead.DefaultFrameSeconds;
+    private double _compositionSeconds = VisualizerPresentationLead.DefaultCompositionSeconds;
+    private long _lastLocalPresentAt;
+
+    /// <summary>
+    /// Local playback is analysed before its audio enters the output buffer, so a frame is applied when its
+    /// audio reaches the device, brought forward by the measured analysis, motion, pacing and display delays,
+    /// so the bars become visible when the sound is heard (V1.8 B-11B).
+    /// </summary>
+    private void PresentLocalVisualizerFrame(VisualizerFrame frame)
+    {
+        if (frame.PresentAtTimestamp != 0)
+        {
+            if (_lastLocalPresentAt != 0)
+            {
+                _localFrameSeconds = VisualizerPresentationLead.Track(
+                    _localFrameSeconds, (frame.PresentAtTimestamp - _lastLocalPresentAt) / (double)Stopwatch.Frequency, 0.005, 0.05);
+            }
+
+            _lastLocalPresentAt = frame.PresentAtTimestamp;
+        }
+
+        if (_deferredLocalFrames.Count == 0 && DueTimestamp(frame) <= Stopwatch.GetTimestamp())
+        {
+            ApplyVisualizerFrame(frame);
+            return;
+        }
+
+        _deferredLocalFrames.Enqueue(frame);
+        HookVisualizerRendering();
+    }
+
+    private void ApplyDueLocalFrames()
+    {
+        if (_deferredLocalFrames.Count == 0)
+        {
+            return;
+        }
+
+        var now = Stopwatch.GetTimestamp();
+        while (_deferredLocalFrames.TryPeek(out var frame) && DueTimestamp(frame) <= now)
+        {
+            _deferredLocalFrames.Dequeue();
+            ApplyVisualizerFrame(frame);
+        }
+    }
+
+    /// <summary>The Stopwatch time at which a local frame is applied (0 = immediately).</summary>
+    private long DueTimestamp(VisualizerFrame frame)
+    {
+        if (frame.PresentAtTimestamp == 0)
+        {
+            return 0;
+        }
+
+        var lead = VisualizerPresentationLead.Seconds(_localFrameSeconds, FramePacer.FrameRateLimit, _compositionSeconds);
+        return frame.PresentAtTimestamp - (long)(lead * Stopwatch.Frequency);
+    }
 
     /// <summary>The selected visualizer frame-rate limit (30, 60 or 120 FPS).</summary>
     public int VisualizerFrameRateLimit => Experience.FrameRateLimit;
@@ -81,8 +146,14 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        ApplyDueLocalFrames();
+
         // WPF can raise Rendering more than once for the same composition frame.
         var time = rendering.RenderingTime;
+        if (time != _lastCompositionTime && _lastCompositionTime != TimeSpan.MinValue)
+        {
+            _compositionSeconds = VisualizerPresentationLead.Track(_compositionSeconds, (time - _lastCompositionTime).TotalSeconds, 0.002, 0.05);
+        }
         if (time == _lastCompositionTime || !FramePacer.ShouldRender(time))
         {
             _lastCompositionTime = time;
@@ -120,7 +191,7 @@ public sealed partial class MainWindowViewModel
 
         RecordVisualizerFramePaced();
 
-        if (settled)
+        if (settled && _deferredLocalFrames.Count == 0)
         {
             UnhookVisualizerRendering();
         }

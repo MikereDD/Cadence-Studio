@@ -74,11 +74,11 @@ internal static class SpectrumDisplayRangeChecks
         var buffer = new float[FftSize];
         for (var i = 0; i < FrameCount; i++)
         {
-            // Exercise the real provider, including its unchanged publication throttle.
-            Thread.Sleep(35);
+            // V1.8 (B-11B): frames are sample-clocked, one per analysis hop, with no wall-clock throttle.
             if (spectrum.Read(buffer, 0, buffer.Length) != FftSize) throw new Exception("incomplete fixture window");
         }
-        if (frames.Count != FrameCount) throw new Exception($"expected {FrameCount} FFT frames, got {frames.Count}");
+        var expectedFrames = FftSize * FrameCount / SpectrumAnalyzer.HopFrames;
+        if (frames.Count != expectedFrames) throw new Exception($"expected {expectedFrames} frames, got {frames.Count}");
         return frames.SelectMany(frame => frame.Bands).ToArray();
     }
 

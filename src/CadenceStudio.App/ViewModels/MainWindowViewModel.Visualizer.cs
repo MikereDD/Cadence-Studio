@@ -843,7 +843,7 @@ public sealed partial class MainWindowViewModel
 
         _ = dispatcher.BeginInvoke(
             DispatcherPriority.Render,
-            new Action(() => ApplyVisualizerFrame(frame)));
+            new Action(() => PresentLocalVisualizerFrame(frame)));
     }
 
     private void ApplyVisualizerFrame(VisualizerFrame frame, bool fromAmazon = false)
@@ -914,6 +914,8 @@ public sealed partial class MainWindowViewModel
 
     private void ResetVisualizerBars()
     {
+        _deferredLocalFrames.Clear();
+        _lastLocalPresentAt = 0;
         _visualizerReceivingAudio = false;
         OnPropertyChanged(nameof(VisualizerActivityText));
         Array.Clear(_barTargets);

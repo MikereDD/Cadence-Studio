@@ -178,6 +178,9 @@ public partial class AmazonMusicView
                 !AmazonBrowserPolicy.IsAllowedPlaybackOrigin(core.Source))
                 return false;
 
+            if (action == AmazonTransportAction.TogglePlayback && _wasAudible)
+                ExplicitPauseRequested?.Invoke(this, EventArgs.Empty);
+
             var result = await core.ExecuteScriptAsync(
                 AmazonTransportBridge.CreateScript(action, expected));
 

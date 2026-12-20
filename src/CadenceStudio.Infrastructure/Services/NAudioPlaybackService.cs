@@ -86,6 +86,8 @@ public sealed class NAudioPlaybackService : IPlaybackService
                     _volumeProvider = volume;
                     output.PlaybackStopped += OnPlaybackStopped;
                     spectrum.FrameReady += OnVisualizerFrameReady;
+                    // Local frames are presented when their audio reaches the device (see SpectrumSampleProvider).
+                    spectrum.SetPresentationClock(() => output.GetPosition() / (double)output.OutputWaveFormat.AverageBytesPerSecond);
                     output.Init(volume);
                     _logger.Info($"Audio output: WASAPI shared; sample gain={volume.Volume:F3}; EQ={_equalizerSettings.Enabled}; effective preamp={_equalizerSettings.EffectivePreampDb:F1} dB.");
 
@@ -146,6 +148,12 @@ public sealed class NAudioPlaybackService : IPlaybackService
                         _audioReader.CurrentTime >= _audioReader.TotalTime - TimeSpan.FromMilliseconds(150))
                     {
                         _audioReader.CurrentTime = TimeSpan.Zero;
+                    }
+
+                    if (_outputDevice.PlaybackState == NAudioPlaybackState.Stopped)
+                    {
+                        // Starting from stopped restarts the device clock at zero.
+                        _spectrumProvider?.AnchorPresentationClock();
                     }
 
                     _outputDevice.Play();

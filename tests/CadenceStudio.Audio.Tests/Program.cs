@@ -336,6 +336,7 @@ Check("Spectrum calibration: digital silence stays at zero", () => {
     if (bands.Max() != 0f) throw new Exception($"max band {bands.Max()}");
 });
 SpectrumDisplayRangeChecks.Run(Check);
+SpectrumFidelityChecks.Run(Check);
 ProcessAudioAnalyzerLifecycleChecks.Run(Check);
 if (args.Length > 0)
 {

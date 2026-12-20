@@ -12,5 +12,7 @@
              Link="AmazonBrowserPolicy.cs" />
     <Compile Include="../../src/CadenceStudio.App/Services/AmazonVisualizerPolicy.cs"
              Link="AmazonVisualizerPolicy.cs" />
+    <Compile Include="../../src/CadenceStudio.App/Services/AmazonCaptureGrace.cs"
+             Link="AmazonCaptureGrace.cs" />
   </ItemGroup>
 </Project>

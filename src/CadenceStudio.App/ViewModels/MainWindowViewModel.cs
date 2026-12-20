@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using CadenceStudio.App.Mvvm;
+using CadenceStudio.App.Services;
 using CadenceStudio.Core;
 using CadenceStudio.Core.Contracts;
 using CadenceStudio.Core.Enums;
@@ -1728,7 +1729,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             };
         }
 
-        if (snapshot.State != PlaybackState.Playing)
+        if (AmazonVisualizerPolicy.LocalSnapshotClearsSpectrum(_amazonOwnsMediaKeys, snapshot.State == PlaybackState.Playing))
         {
             ResetVisualizerBars();
         }

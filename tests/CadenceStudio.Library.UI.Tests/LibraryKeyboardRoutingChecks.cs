@@ -14,11 +14,12 @@ using CadenceStudio.Core.Enums;
 using CadenceStudio.Core.Models;
 using CadenceStudio.Library.M3.Tests;
 
-internal static class LibraryKeyboardRoutingChecks
+internal static partial class LibraryKeyboardRoutingChecks
 {
     static readonly string[] OutsideTreeFieldNames = ["LibrarySearchTextBox", "GlobalSearchTextBox", "GlobalSearchResultsList", "QueueSearchTextBox"];
     internal static void Run(Action<string, Action> check, string sourceRoot)
     {
+        CheckCapture(check);
         check("V1.5 queue status: the empty-queue status does not outlive the empty queue", () =>
         {
             // Root cause: OnQueueChanged writes "Queue is empty" at count 0; when the queue is repopulated with tracks
@@ -226,7 +227,7 @@ internal static class LibraryKeyboardRoutingChecks
         public TreeView Tree { get; }
         public int TreePreviewCount { get; private set; }
 
-        public RoutingFixture()
+        public RoutingFixture(IProcessAudioAnalyzer? analyzer = null)
         {
             services = new Fixture();
             Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", services.DirectoryPath);
@@ -238,7 +239,7 @@ internal static class LibraryKeyboardRoutingChecks
                 ViewModel = new MainWindowViewModel(Player, services.Metadata, new TestEnrichment(), services.Library,
                     new TestPlaylists(), new MemorySession(),
                     services.Picker, services.Picker, services.Logger,
-                    new AppSettings { SelectedSection = "Library", CloseToTray = false, Volume = 0.5 });
+                    new AppSettings { SelectedSection = "Library", CloseToTray = false, Volume = 0.5 }, analyzer);
                 Player.Publish();
                 window = new MainWindow(ViewModel);
                 var content = (FrameworkElement)window.Content;
