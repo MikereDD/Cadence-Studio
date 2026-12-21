@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test double for the installed application: named CadenceStudio.exe so process identity rules apply. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><AssemblyName>CadenceStudio</AssemblyName></PropertyGroup>
+</Project>

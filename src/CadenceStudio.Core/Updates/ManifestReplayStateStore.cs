@@ -74,6 +74,19 @@ public sealed class ManifestReplayStateStore
         return true;
     }
 
+    /// <summary>
+    /// Read-only view of the trusted high-water mark, shared by the legacy release manifest and the
+    /// installer manifest (one sequence counter per channel). Null when nothing was observed yet.
+    /// </summary>
+    public (long Sequence, string Sha256)? Current()
+    {
+        if (!Directory.Exists(_root)) return null;
+        UpdateTransactionPaths.RejectReparsePoints(_root);
+        if (!File.Exists(StatePath)) return null;
+        var state = ReadState();
+        return (state.HighestManifestSequence, state.ManifestSha256);
+    }
+
     private ManifestReplayState ReadState()
     {
         UpdateTransactionPaths.Canonical(StatePath);

@@ -3,14 +3,15 @@ param(
     [ValidateSet('win-x64','win-arm64')]
     [string]$Runtime = 'win-x64',
     [string]$InnoCompilerPath,
-    [switch]$NoRestore
+    [switch]$NoRestore,
+    [switch]$Qualification
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
 $publishScript = Join-Path $root 'packaging\Publish-CadenceStudio.ps1'
-$publishDir = & $publishScript -Runtime $Runtime -Deployment SelfContained -Configuration Release -NoRestore:$NoRestore -Clean
+$publishDir = & $publishScript -Runtime $Runtime -Deployment SelfContained -Configuration Release -NoRestore:$NoRestore -Clean -Qualification:$Qualification
 if ($publishDir -is [array]) { $publishDir = $publishDir[-1] }
 $publishDir = [string]$publishDir
 if (-not (Test-Path -LiteralPath $publishDir -PathType Container)) {
@@ -39,7 +40,11 @@ if (-not $iscc) {
 }
 Write-Host "Inno Setup compiler: $iscc" -ForegroundColor DarkGray
 
-$releaseDir = Join-Path $root "artifacts\release\$version"
+# Protocol 4: the install receipt is compiled into Setup (covered by its detached signature).
+& (Join-Path $root 'packaging\New-InstallReceipt.ps1') -PublishDir $publishDir -Version $version -Runtime $Runtime
+if ($LASTEXITCODE) { throw 'Install receipt generation failed.' }
+
+$releaseDir = if ($Qualification) { Join-Path $root "artifacts\qualification\release\$version" } else { Join-Path $root "artifacts\release\$version" }
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 $iss = Join-Path $root 'installer\CadenceStudio.iss'
 & $iscc "/DMyAppVersion=$version" "/DPublishDir=$publishDir" "/DOutputDir=$releaseDir" "/DArchitecture=$Runtime" $iss

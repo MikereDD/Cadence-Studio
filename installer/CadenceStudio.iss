@@ -34,9 +34,13 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+; Protocol 4: Setup refuses to service the installation while Cadence holds its single-instance mutex,
+; and only one Cadence Setup may run at a time. The updater closes Cadence by identity before Setup.
+AppMutex=CadenceStudio.SingleInstance
+SetupMutex=CadenceStudioSetup_B63B1A23,Global\CadenceStudioSetup_B63B1A23
 ArchitecturesAllowed=x64compatible arm64
 ChangesAssociations=no
-VersionInfoVersion=1.8.0.0
+VersionInfoVersion={#MyAppVersion}.0
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription=Cadence Studio installer
 

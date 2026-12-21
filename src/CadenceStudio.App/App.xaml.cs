@@ -105,6 +105,18 @@ public partial class App : Application
 
         var paths = new AppPaths(isolatedProfile);
         _logger = new FileAppLogger(paths);
+
+        // Protocol 4: reconcile an interrupted installer-managed update before the application
+        // touches anything else. Never for the coordinator's own health-check launch, and never in
+        // an isolated test profile.
+        if (isolatedProfile is null && _updateIsolationFailure is null &&
+            !(e.Args.Length > 0 && e.Args[0] == "--update-health") &&
+            Services.InstallerUpdateService.TryStartRecovery(message => _logger.Info(message)))
+        {
+            _shutdownTrigger = ShutdownTrigger.UpdateInstall;
+            Shutdown();
+            return;
+        }
         SessionEnding += OnWindowsSessionEnding;
         var staleTemporaryFilesRemoved = paths.CleanupStaleTemporaryFiles();
         if (staleTemporaryFilesRemoved > 0)

@@ -1,15 +1,18 @@
 using System.Windows;
 using System.Windows.Controls;
 using CadenceStudio.Core;
-using CadenceStudio.Infrastructure.Services;
+using CadenceStudio.Core.Updates;
+using CadenceStudio.Core.Updates.Installer;
 
 namespace CadenceStudio.App.Views;
 
 public partial class UpdatesView : UserControl
 {
-    private readonly UpdateDiscoveryService _updateDiscoveryService = new();
+    // Protocol 4: installer-managed updates from the separate installer feed. The legacy
+    // release-manifest/ZIP path is never consulted by this build.
+    private readonly IInstallerUpdateFeed _feed = InstallerUpdateFeedConfiguration.Create();
     private CancellationTokenSource? _updateCheckCancellation;
-    private CadenceStudio.Core.Updates.UpdateCheckResult? _eligibleUpdate;
+    private InstallerCheckResult? _eligibleUpdate;
     private bool _operationInProgress;
 
     public UpdatesView()
@@ -21,7 +24,8 @@ public partial class UpdatesView : UserControl
         Unloaded += UpdatesView_Unloaded;
 
         UpdatePolicyText.Text =
-            $"{ProductInfo.DisplayVersion} • {Capitalize(ProductInfo.UpdateChannel)}";
+            $"{ProductInfo.DisplayVersion} • {Capitalize(ProductInfo.UpdateChannel)}" +
+            (InstallerUpdateFeedConfiguration.IsQualificationBuild ? " • QUALIFICATION BUILD (test signing key)" : string.Empty);
     }
 
     private bool IsIsolatedProfile =>
@@ -30,8 +34,7 @@ public partial class UpdatesView : UserControl
 
     private bool HasEligibleUpdate =>
         !IsIsolatedProfile &&
-        _eligibleUpdate?.State ==
-            CadenceStudio.Core.Updates.UpdateCheckState.UpdateAvailable;
+        _eligibleUpdate?.State == InstallerCheckState.UpdateAvailable;
 
     private void UpdatesView_Loaded(object sender, RoutedEventArgs e)
     {
@@ -93,15 +96,18 @@ public partial class UpdatesView : UserControl
 
         try
         {
-            var result = await _updateDiscoveryService.CheckForUpdatesAsync(
-                cancellation.Token);
+            var blocked = await Task.Run(Services.InstallerUpdateService.RefreshBlock, cancellation.Token);
+            var result = await new InstallerUpdateDiscovery(_feed, new ManifestReplayStateStore())
+                .CheckAsync(ProductInfo.InformationalVersion, cancellation.Token);
 
             cancellation.Token.ThrowIfCancellationRequested();
 
             if (ReferenceEquals(_updateCheckCancellation, cancellation))
             {
-                _eligibleUpdate = result;
-                UpdateStatusText.Text = result.Message;
+                _eligibleUpdate = blocked is null ? result : null;
+                UpdateStatusText.Text = blocked is null
+                    ? result.Message
+                    : result.Message + " Automatic updates are paused: " + blocked;
             }
         }
         catch (OperationCanceledException)
@@ -157,9 +163,9 @@ public partial class UpdatesView : UserControl
         try
         {
             UpdateStatusText.Text =
-                "Downloading and verifying update...";
+                "Downloading and verifying the signed installer...";
 
-            await Services.UpdateInstallService.InstallAsync(eligible);
+            await Services.InstallerUpdateService.InstallAsync(eligible, _feed);
         }
         catch (Exception exception)
         {
@@ -192,7 +198,7 @@ public partial class UpdatesView : UserControl
             UpdateStatusText.Text = "Testing updater handoff...";
 
             UpdateStatusText.Text =
-                await Services.UpdateDryRunService.RunAsync(_eligibleUpdate);
+                await Services.UpdateDryRunService.RunAsync(null);
         }
         catch (Exception exception)
         {

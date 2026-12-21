@@ -1,0 +1,43 @@
+using System.Text.Json;
+
+// Emulates what Inno Setup does to a per-user installation, driven by a plan file named in
+// CADENCE_FAKE_SETUP_PLAN: copy payload files (logging "Dest filename:" like Inno), rewrite the
+// uninstall log, update the registration (JSON registration store), maintain shortcuts, exit code.
+var planPath = Environment.GetEnvironmentVariable("CADENCE_FAKE_SETUP_PLAN") ?? throw new InvalidOperationException("No plan.");
+var plan = JsonDocument.Parse(File.ReadAllText(planPath)).RootElement;
+string S(string name) => plan.GetProperty(name).GetString()!;
+var expected = new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCANCEL", "/SP-", "/NOCLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS" };
+if (args.Length != 8 || !args.Take(7).SequenceEqual(expected) || !args[7].StartsWith("/LOG=", StringComparison.Ordinal)) return 90;
+var log = args[7][5..];
+File.WriteAllText(S("ranMarker"), string.Join(' ', args));
+using var writer = new StreamWriter(log) { AutoFlush = true };
+writer.WriteLine("Log opened. (fake Inno Setup)");
+var install = S("installRoot");
+var payload = S("payloadRoot");
+var limit = plan.TryGetProperty("copyLimit", out var l) ? l.GetInt32() : int.MaxValue;
+var copied = 0;
+foreach (var source in Directory.GetFiles(payload, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+{
+    if (copied++ >= limit)
+    {
+        if (plan.TryGetProperty("hang", out var hang) && hang.GetBoolean()) Thread.Sleep(Timeout.Infinite);
+        writer.WriteLine("Fatal exception during installation (fake).");
+        return plan.GetProperty("exitCode").GetInt32();
+    }
+    var destination = Path.Combine(install, Path.GetRelativePath(payload, source));
+    writer.WriteLine("-- File entry --");
+    writer.WriteLine("Dest filename: " + destination);
+    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+    File.Copy(source, destination, overwrite: true);
+}
+File.AppendAllText(Path.Combine(install, "unins000.dat"), "appended-by-" + S("version") + Environment.NewLine);
+var registration = S("registrationFile");
+var values = JsonSerializer.Deserialize<List<Dictionary<string, string>>>(File.ReadAllText(registration))!;
+foreach (var value in values)
+    if (value["Name"] == "DisplayVersion") value["Data"] = S("version");
+values.Add(new() { ["Name"] = "Inno Setup: Setup Version", ["Kind"] = "String", ["Data"] = "fake-6.7.3" });
+values = values.GroupBy(v => v["Name"]).Select(g => g.Last()).ToList();
+File.WriteAllText(registration, JsonSerializer.Serialize(values));
+File.WriteAllText(Path.Combine(S("groupDirectory"), "Cadence Studio.lnk"), "shortcut-" + S("version"));
+writer.WriteLine("Installation process succeeded.");
+return plan.GetProperty("exitCode").GetInt32();

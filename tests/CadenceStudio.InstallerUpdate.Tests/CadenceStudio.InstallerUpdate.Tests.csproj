@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Protocol-4 installer-managed updater: offline controls (G1) and coordinator lifecycle with fakes.
+       Run through scripts/Test-InstallerUpdate.ps1, which builds the fake Setup and fake application. -->
+  <PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><OutputType>Exe</OutputType><AssemblyName>CadenceStudio.InstallerUpdate.Tests</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/UpdateIsolationHarness.cs" Link="UpdateIsolationHarness.cs" />
+    <ProjectReference Include="../SigningFixture.Core/SigningFixture.Core.csproj" />
+    <None Include="../SigningFixture.Core/test-only-private.pem" Link="test-only-private.pem" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -207,47 +207,15 @@ foreach (var scenario in new[] { "bad-hash", "bad-sig-hash", "invalid-signature"
     if (!updater.WaitForExit(45000)) throw new IOException("Updater timeout.");
     blocker?.Dispose();
     var persisted = JsonSerializer.Deserialize<UpdateTransaction>(File.ReadAllText(transactionFile), options)!;
-    if (scenario == "valid")
-    {
-        Check(updater.ExitCode == 0 && persisted.State == UpdateTransactionState.HealthConfirmed, "fully valid signed install reaches startup health");
-        Check(File.Exists(Path.Combine(install, "a-new.txt")) && !File.Exists(Path.Combine(install, "old-only.txt")), "new inventory installed and obsolete file removed");
-        Check(File.Exists(Path.Combine(backup, "old-only.txt")) && !File.Exists(Path.Combine(backup, "stale.txt")) &&
-            !Directory.Exists(Path.Combine(backup, ".cadence-previous")), "one-backup policy");
-        Check(SpinWait.SpinUntil(() => File.Exists(Path.Combine(install, "restarted.txt")), 10000), "validated installed executable health-confirmed");
-        using var replay = Start(Path.Combine(install, "updater", "CadenceStudio.Updater.exe"), "--install", "--transaction", transactionFile);
-        replay.WaitForExit(); Check(replay.ExitCode != 0, "successful transaction cannot replay");
-    }
-    else if (scenario == "previous-protocol")
-    {
-        Check(updater.ExitCode == 0 && persisted.State == UpdateTransactionState.HealthConfirmed,
-            "previous supported updater protocol installs current release and confirms health");
-    }
-    else if (scenario == "rollback")
-    {
-        Check(updater.ExitCode != 0 && persisted.State == UpdateTransactionState.RolledBack, "failed replacement triggers rollback");
-        Check(!File.Exists(Path.Combine(install, "a-new.txt")) && File.ReadAllText(Path.Combine(install, "old-only.txt")) == "old release", "rollback restores old state and removes new files");
-    }
-    else if (scenario is "health-failure" or "health-bad-proof")
-    {
-        Check(updater.ExitCode != 0 && persisted.State == UpdateTransactionState.RolledBack,
-            scenario + " triggers bounded startup-health rollback");
-        Check(!File.Exists(Path.Combine(install, "a-new.txt")) && File.ReadAllText(Path.Combine(install, "old-only.txt")) == "old release",
-            scenario + " restores previous known-good state");
-        using var replay = Start(Path.Combine(install, "updater", "CadenceStudio.Updater.exe"), "--install", "--transaction", transactionFile);
-        replay.WaitForExit(); Check(replay.ExitCode != 0, scenario + " rollback does not auto-retry or replay");
-    }
-    else if (scenario == "protocol-too-old")
-    {
-        Check(updater.ExitCode != 0 && !File.Exists(Path.Combine(install, "a-new.txt")) && File.Exists(Path.Combine(install, "old-only.txt")),
-            "updater below minimum protocol rejected before replacement");
-    }
-    else
-    {
-        Check(updater.ExitCode != 0 && !File.Exists(Path.Combine(install, "a-new.txt")) && File.Exists(Path.Combine(install, "old-only.txt")), scenario + " rejected before replacement");
-    }
-    var expectedExeHash = scenario is "valid" or "previous-protocol"
-        ? SHA256.HashData(File.ReadAllBytes(Path.Combine(root, "CadenceStudio.exe")).Concat(new byte[] { 0 }).ToArray()) : exeHash;
-    Check(SHA256.HashData(File.ReadAllBytes(Path.Combine(install, "CadenceStudio.exe"))).SequenceEqual(expectedExeHash), scenario + " critical executable hash proven");
+    // v1.8.1 bridge: the protocol-3 ZIP tree-replacement mode is retired (U1: archive presence was treated
+    // as ownership and could delete Setup's uninstaller and unrelated files). Every signed handoff, valid
+    // or hostile, is now refused at the argument boundary with no transaction or installation change.
+    Check(updater.ExitCode == 2 && persisted.State == UpdateTransactionState.MaterialsVerified,
+        scenario + " retired ZIP install mode refused without touching the transaction");
+    Check(!File.Exists(Path.Combine(install, "a-new.txt")) && File.ReadAllText(Path.Combine(install, "old-only.txt")) == "old release" &&
+        (scenario == "replacement-junction" || File.Exists(Path.Combine(backup, "stale.txt"))),
+        scenario + " installation and prior backup untouched");
+    Check(SHA256.HashData(File.ReadAllBytes(Path.Combine(install, "CadenceStudio.exe"))).SequenceEqual(exeHash), scenario + " critical executable unchanged");
     // Remove only the fixture junction itself, so retained fixtures never link back into build output.
     if (scenario is "junction" or "replacement-junction")
     {
@@ -257,7 +225,7 @@ foreach (var scenario in new[] { "bad-hash", "bad-sig-hash", "invalid-signature"
         Check(!Directory.Exists(link) || (File.GetAttributes(link) & FileAttributes.ReparsePoint) == 0, scenario + " fixture junction removed");
     }
 }
-Console.WriteLine($"{passed} signed security/integration checks passed. Fixtures retained: {suiteRoot}");
+Console.WriteLine($"{passed} retired-ZIP-install refusal checks passed. Fixtures retained: {suiteRoot}");
 return 0;
 
 static Process Start(string exe, params string[] arguments)

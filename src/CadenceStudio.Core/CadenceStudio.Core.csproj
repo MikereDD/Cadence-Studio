@@ -3,4 +3,15 @@
     <TargetFramework>net8.0</TargetFramework>
     <Description>Domain models and service contracts for Cadence Studio.</Description>
   </PropertyGroup>
+
+  <!--
+    Qualification builds (disposable-environment lifecycle evidence only) replace exactly two files:
+    the release trust anchor (test-only key) and the installer feed binding (local folder transport).
+    Release packaging never sets CadenceQualificationBuild; the sources must live under tests/.
+  -->
+  <ItemGroup Condition="'$(CadenceQualificationBuild)' == 'true'">
+    <Compile Remove="Updates/ReleaseTrustAnchor.cs;Updates/Installer/InstallerUpdateFeedConfiguration.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../tests/Qualification.Feed/ReleaseTrustAnchor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../tests/Qualification.Feed/InstallerUpdateFeedConfiguration.cs" />
+  </ItemGroup>
 </Project>

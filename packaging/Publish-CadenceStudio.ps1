@@ -11,7 +11,9 @@ param(
 
     [string]$OutputRoot,
     [switch]$NoRestore,
-    [switch]$Clean
+    [switch]$Clean,
+    # Disposable-environment evidence only: test-only trust anchor + local folder feed (tests/Qualification.Feed).
+    [switch]$Qualification
 )
 
 Set-StrictMode -Version Latest
@@ -20,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
 $project = Join-Path $root 'src\CadenceStudio.App\CadenceStudio.App.csproj'
-if (-not $OutputRoot) { $OutputRoot = Join-Path $root 'artifacts\publish' }
+if (-not $OutputRoot) { $OutputRoot = if ($Qualification) { Join-Path $root 'artifacts\qualification\publish' } else { Join-Path $root 'artifacts\publish' } }
 
 $selfContained = $Deployment -eq 'SelfContained'
 $deploymentSlug = if ($selfContained) { 'self-contained' } else { 'framework-dependent' }
@@ -43,6 +45,8 @@ $args = @(
     '-p:ContinuousIntegrationBuild=true'
 )
 if ($NoRestore) { $args += '--no-restore' }
+$qualificationProperty = "-p:CadenceQualificationBuild=$($Qualification.IsPresent.ToString().ToLowerInvariant())"
+$args += $qualificationProperty
 
 Write-Host "Publishing Cadence Studio $version" -ForegroundColor Cyan
 Write-Host "Runtime: $Runtime | Deployment: $Deployment" -ForegroundColor DarkGray
@@ -53,7 +57,7 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 $updaterProject = Join-Path $root 'updater\CadenceStudio.Updater\CadenceStudio.Updater.csproj'
 $updaterArgs = @('publish', $updaterProject, '-c', $Configuration, '-r', $Runtime,
     '--self-contained', $selfContained.ToString().ToLowerInvariant(), '-o', (Join-Path $output 'updater'),
-    '-p:PublishSingleFile=false', '-p:DebugType=None', '-p:DebugSymbols=false')
+    '-p:PublishSingleFile=false', '-p:DebugType=None', '-p:DebugSymbols=false', $qualificationProperty)
 if ($NoRestore) { $updaterArgs += '--no-restore' }
 & dotnet @updaterArgs | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'Updater publish failed.' }

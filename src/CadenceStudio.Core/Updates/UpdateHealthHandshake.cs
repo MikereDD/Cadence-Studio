@@ -135,6 +135,19 @@ public static class UpdateHealthHandshake
         Process process,
         long expectedStartUtcTicks,
         TimeSpan timeout,
+        out string error) =>
+        WaitForConfirmation(new HealthExpectation(transaction.TransactionId, transaction.TargetVersion,
+                transaction.HealthMarkerPath, transaction.HealthToken, transaction.CreatedUtc, transaction.RestartExecutable),
+            process, expectedStartUtcTicks, timeout, out error);
+
+    public sealed record HealthExpectation(
+        string TransactionId, string TargetVersion, string MarkerPath, string Token, DateTimeOffset CreatedUtc, string Executable);
+
+    public static bool WaitForConfirmation(
+        HealthExpectation expected,
+        Process process,
+        long expectedStartUtcTicks,
+        TimeSpan timeout,
         out string error)
     {
         error = string.Empty;
@@ -143,14 +156,14 @@ public static class UpdateHealthHandshake
         var deadline = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < deadline)
         {
-            if (!TryValidateRunningProcess(process, transaction.RestartExecutable, expectedStartUtcTicks, out error))
+            if (!TryValidateRunningProcess(process, expected.Executable, expectedStartUtcTicks, out error))
                 return false;
 
-            if (File.Exists(transaction.HealthMarkerPath))
+            if (File.Exists(expected.MarkerPath))
             {
-                if (!TryReadAndValidateReceipt(transaction, process.Id, expectedStartUtcTicks, out error))
+                if (!TryReadAndValidateReceipt(expected, process.Id, expectedStartUtcTicks, out error))
                     return false;
-                if (!TryValidateRunningProcess(process, transaction.RestartExecutable, expectedStartUtcTicks, out error))
+                if (!TryValidateRunningProcess(process, expected.Executable, expectedStartUtcTicks, out error))
                     return false;
                 return true;
             }
@@ -175,7 +188,7 @@ public static class UpdateHealthHandshake
     }
 
     private static bool TryReadAndValidateReceipt(
-        UpdateTransaction transaction,
+        HealthExpectation transaction,
         int expectedProcessId,
         long expectedStartUtcTicks,
         out string error)
@@ -183,8 +196,8 @@ public static class UpdateHealthHandshake
         error = string.Empty;
         try
         {
-            UpdateTransactionPaths.Canonical(transaction.HealthMarkerPath);
-            using var stream = new FileStream(transaction.HealthMarkerPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            UpdateTransactionPaths.Canonical(transaction.MarkerPath);
+            using var stream = new FileStream(transaction.MarkerPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (stream.Length is <= 0 or > 4096)
                 return Fail("Startup-health receipt has an invalid size.", out error);
             using var document = JsonDocument.Parse(stream, new JsonDocumentOptions { MaxDepth = 4 });
@@ -199,7 +212,7 @@ public static class UpdateHealthHandshake
                 return Fail("Startup-health receipt identity does not match this update transaction.", out error);
 
             var expected = Convert.FromHexString(CreateProof(
-                transaction.HealthToken,
+                transaction.Token,
                 transaction.TransactionId,
                 transaction.TargetVersion,
                 expectedProcessId,
