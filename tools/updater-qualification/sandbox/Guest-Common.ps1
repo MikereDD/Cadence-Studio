@@ -44,7 +44,16 @@ function Get-TreeSnapshot([string]$root) {
     $reg = Get-Registration
     $regText = if ($reg) { ($reg.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join "`n" } else { '<none>' }
     $all = ($lines -join "`n") + "`n--reg--`n" + $regText
-    [pscustomobject]@{ Files = $lines.Count; Hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($all))).Replace('-', '') }
+    [pscustomobject]@{ Files = $lines.Count; Lines = @($lines) + @('--reg--') + @($regText -split "`n"); Hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($all))).Replace('-', '') }
+}
+function Compare-Snapshot($before, $after, [string]$label) {
+    $same = $before.Hash -eq $after.Hash
+    if (-not $same) {
+        $name = $label -replace '[^A-Za-z0-9.-]', '_'
+        Compare-Object $before.Lines $after.Lines | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" } |
+            Set-Content (Join-Path $Out "snapshot-diff-$name.txt")
+    }
+    Check $same $label "$($before.Files) files"
 }
 function Test-Installation([string]$version, [string]$root = $DefaultRoot, [string]$label, [switch]$Desktop) {
     $reg = Get-Registration

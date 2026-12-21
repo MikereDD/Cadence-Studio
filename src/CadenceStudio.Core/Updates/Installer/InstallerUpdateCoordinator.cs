@@ -46,7 +46,7 @@ public enum CoordinatorOutcome
 /// </summary>
 public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environment)
 {
-    private static readonly Regex InnoTemporary = new(@"^is-[A-Z0-9]{5}\.tmp$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex InnoTemporary = new(@"^is-[A-Z0-9]{5,16}\.tmp$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     public List<string> Trace { get; } = [];
 
@@ -312,7 +312,7 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             var kept = snapshot.Restore(t.BackupRoot, environment.Registration, owned);
             InnoInstallationClassifier.Classify(environment.Registration, snapshot.InstallRoot, t.CurrentVersion);
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RolledBack,
-                $"Prior files, uninstall log, registration and shortcuts restored and verified; {kept.Count} foreign file(s) preserved. No automatic retry. Cause: {cause}");
+                $"Prior files, uninstall log, registration and shortcuts restored and verified; {kept.Count} foreign file(s) preserved{DescribeKept(kept)}. No automatic retry. Cause: {cause}");
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
@@ -343,6 +343,9 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         }
         finally { relaunched?.Dispose(); }
     }
+
+    private static string DescribeKept(IReadOnlyList<string> kept) =>
+        kept.Count == 0 ? string.Empty : " (" + string.Join(", ", kept.Take(20)) + (kept.Count > 20 ? ", ..." : string.Empty) + ")";
 
     /// <summary>Ownership evidence for files the newer Setup introduced: its receipt (if it landed) plus every
     /// destination Setup itself logged, plus Inno temporary files.</summary>

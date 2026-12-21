@@ -20,6 +20,9 @@ foreach (var source in Directory.GetFiles(payload, "*", SearchOption.AllDirector
 {
     if (copied++ >= limit)
     {
+        // Inno 6.7 extracts each file to is-XXXXXXXXXX.tmp beside its destination before renaming it;
+        // an interruption leaves that partial file behind, and no log line names it.
+        File.WriteAllText(Path.Combine(install, "is-" + Convert.ToHexString(Guid.NewGuid().ToByteArray())[..10] + ".tmp"), "partial copy");
         if (plan.TryGetProperty("hang", out var hang) && hang.GetBoolean()) Thread.Sleep(Timeout.Infinite);
         writer.WriteLine("Fatal exception during installation (fake).");
         return plan.GetProperty("exitCode").GetInt32();

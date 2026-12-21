@@ -56,7 +56,7 @@ try {
             $tt = Get-LatestTransaction
             Check ($null -eq $tt -or $tt.State -notin 'InstallerStarting', 'InstallerRunning', 'InstallerExited', 'BackupReady', 'Preflighted') 'tampered installer never reached the coordinator' $(if ($tt) { $tt.State })
             Stop-Cadence
-            Check ((Get-TreeSnapshot $DefaultRoot).Hash -eq $snap.Hash) 'tampered installer changed nothing'
+            Compare-Snapshot $snap (Get-TreeSnapshot $DefaultRoot) 'tampered installer changed nothing'
 
             # Automatic update 1.8.1 -> 1.8.2 through the bridge
             $t = Invoke-AutomaticUpdate 'seq202-1.8.2' 'auto 1.8.1->1.8.2' $TerminalStates
@@ -73,7 +73,7 @@ try {
             Test-RunningVersion '1.8.2' 'after rollback'
             Stop-Cadence
             $after = Get-TreeSnapshot $DefaultRoot
-            Check ($after.Hash -eq $snap.Hash) 'rollback restored the exact prior files and registration' "$($snap.Files) files"
+            Compare-Snapshot $snap $after 'rollback restored the exact prior files and registration'
             Test-Installation '1.8.2' -label 'after rollback' -Desktop
             Test-Sentinels 'after rollback'
 
@@ -127,7 +127,7 @@ try {
         'S3' {
             # ---- custom directory, portable-copy refusal, locked file, interruption, recovery
             $root = 'C:\Apps\Cadence Studio'
-            Invoke-Setup $bridgeQual @("/DIR=$root") 'fresh qualification v1.8.1 in custom dir'
+            Invoke-Setup $bridgeQual @(('/DIR="{0}"' -f $root)) 'fresh qualification v1.8.1 in custom dir'
             Test-Installation '1.8.1' -root $root -label 'custom dir'
             Write-Sentinels $root
 
@@ -145,7 +145,7 @@ try {
             }
             Check ($status -like 'Update rejected*') 'portable copy cannot drive an installer update' $status
             Stop-Cadence
-            Check ((Get-TreeSnapshot $root).Hash -eq $snap.Hash) 'portable attempt changed nothing in the registered install'
+            Compare-Snapshot $snap (Get-TreeSnapshot $root) 'portable attempt changed nothing in the registered install'
 
             # Locked file during Setup: Setup fails or aborts; the coordinator restores the exact prior state.
             $locked = [IO.File]::Open((Join-Path $root 'CadenceStudio.dll'), 'Open', 'Read', 'Read')
@@ -155,7 +155,7 @@ try {
             Check ($t -and $t.State -in 'RolledBack', 'RebootPending') 'locked-file update did not commit a partial install' $(if ($t) { $t.State })
             Stop-Cadence
             if ($t -and $t.State -eq 'RolledBack') {
-                Check ((Get-TreeSnapshot $root).Hash -eq $snap.Hash) 'locked-file rollback restored the exact prior state'
+                Compare-Snapshot $snap (Get-TreeSnapshot $root) 'locked-file rollback restored the exact prior state'
                 Test-Installation '1.8.1' -root $root -label 'after locked-file rollback'
             }
 
@@ -184,7 +184,7 @@ try {
             Stop-Cadence
             $v = if ($t.State -eq 'Committed') { '1.8.2' } else { '1.8.1' }
             Test-Installation $v -root $root -label "after recovery ($($t.State))"
-            if ($t.State -eq 'RolledBack') { Check ((Get-TreeSnapshot $root).Hash -eq $snap.Hash) 'interrupted rollback restored the exact prior state' }
+            if ($t.State -eq 'RolledBack') { Compare-Snapshot $snap (Get-TreeSnapshot $root) 'interrupted rollback restored the exact prior state' }
             Test-Sentinels 'after recovery' $root
 
             # Subsequent update completes normally after recovery.
