@@ -180,7 +180,7 @@ public static class UpdateHealthHandshake
         process.Refresh();
         if (process.HasExited) return;
         if (process.StartTime.ToUniversalTime().Ticks != expectedStartUtcTicks ||
-            !UpdateTransactionPaths.Same(process.MainModule!.FileName!, expectedExecutable))
+            !UpdateTransactionPaths.Same(ProcessImage.PathOf(process), expectedExecutable))
             throw new InvalidDataException("Refusing to terminate a process whose identity does not match the update launch.");
         process.Kill(entireProcessTree: false);
         if (!process.WaitForExit(5000))
@@ -237,7 +237,7 @@ public static class UpdateHealthHandshake
             if (process.HasExited)
                 return Fail("Updated application exited before startup health was confirmed.", out error);
             if (process.StartTime.ToUniversalTime().Ticks != expectedStartUtcTicks ||
-                !UpdateTransactionPaths.Same(process.MainModule!.FileName!, expectedExecutable))
+                !UpdateTransactionPaths.Same(ProcessImage.PathOf(process), expectedExecutable))
                 return Fail("Updated application process identity changed before startup health was confirmed.", out error);
             return true;
         }

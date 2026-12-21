@@ -15,7 +15,7 @@ public static class UpdateProcessIdentity
             {
                 if (process.HasExited) return true;
                 if (process.StartTime.ToUniversalTime().Ticks != t.ProcessStartUtcTicks ||
-                    !UpdateTransactionPaths.Same(process.MainModule!.FileName!, t.InstalledExecutable))
+                    !UpdateTransactionPaths.Same(ProcessImage.PathOf(process), t.InstalledExecutable))
                     throw new InvalidDataException("Process identity conflicts with the transaction.");
                 return process.HasExited;
             }

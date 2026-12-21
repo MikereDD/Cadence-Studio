@@ -224,6 +224,27 @@ Check("G1.discovery-end-to-end", () =>
     return result.Message + " | replay: " + replayed.Message;
 });
 
+// Sandbox finding: Process.MainModule is null until the loader populates the module list, so identity
+// checks on a just-launched process threw NullReferenceException (restored version reported unhealthy).
+Check("P.process-image-path-immediately-after-start", () =>
+{
+    var dir = Path.Combine(work, "image-path");
+    Directory.CreateDirectory(dir);
+    foreach (var file in Directory.GetFiles(fakeCadence))
+        if (Path.GetExtension(file) is ".exe" or ".dll" or ".json") File.Copy(file, Path.Combine(dir, Path.GetFileName(file)), true);
+    File.WriteAllText(Path.Combine(dir, "fake-version.txt"), Current);
+    File.WriteAllText(Path.Combine(dir, "fake-unhealthy"), "exit at once");
+    var exe = Path.Combine(dir, "CadenceStudio.exe");
+    for (var i = 0; i < 20; i++)
+    {
+        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true })!;
+        var path = CadenceStudio.Core.Updates.ProcessImage.PathOf(p);
+        Require(CadenceStudio.Core.Updates.UpdateTransactionPaths.Same(path, exe), "image path " + path);
+        if (!p.WaitForExit(10000)) p.Kill();
+    }
+    return "20 immediate queries matched";
+});
+
 // ======================================================================== installation fixtures
 var payloadOld = MakePayload(Current, healthy: true);
 var payloadNew = MakePayload(Target, healthy: true);

@@ -482,7 +482,7 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             {
                 if (process.HasExited) return true;
                 if (process.StartTime.ToUniversalTime().Ticks != startTicks) return true; // PID reused by another process
-                if (!UpdateTransactionPaths.Same(process.MainModule!.FileName!, executable))
+                if (!UpdateTransactionPaths.Same(ProcessImage.PathOf(process), executable))
                     throw new InvalidDataException("Process identity conflicts with the transaction.");
                 return false;
             }
@@ -500,7 +500,7 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             {
                 try
                 {
-                    if (!process.HasExited && UpdateTransactionPaths.Same(process.MainModule!.FileName!, executable)) return true;
+                    if (!process.HasExited && UpdateTransactionPaths.Same(ProcessImage.PathOf(process), executable)) return true;
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or InvalidDataException) { }
             }

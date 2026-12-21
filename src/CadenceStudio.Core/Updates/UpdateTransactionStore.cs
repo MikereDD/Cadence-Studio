@@ -17,7 +17,7 @@ public static class UpdateTransactionStore
     public static UpdateTransaction Prepare(string installRoot, string targetVersion, bool syntheticTest, ReleaseManifest? manifest = null)
     {
         using var process = Process.GetCurrentProcess();
-        if (!UpdateTransactionPaths.Same(process.MainModule!.FileName!, Path.Combine(installRoot, "CadenceStudio.exe")))
+        if (!UpdateTransactionPaths.Same(ProcessImage.PathOf(process), Path.Combine(installRoot, "CadenceStudio.exe")))
             throw new InvalidDataException("Handoff must originate in the installed Cadence executable.");
         var id = Guid.NewGuid().ToString("N");
         var staging = Path.Combine(UpdateTransactionPaths.UpdatesRoot, id);

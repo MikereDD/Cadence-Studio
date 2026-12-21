@@ -28,7 +28,7 @@ public static class InstallerUpdateHandoff
         var (pid, startTicks) = InstallerTransactionStore.CurrentProcessIdentity();
         using (var self = Process.GetCurrentProcess())
         {
-            if (!UpdateTransactionPaths.Same(self.MainModule!.FileName!, Path.Combine(installRoot, InstallerUpdateProtocol.InstalledExecutableName)))
+            if (!UpdateTransactionPaths.Same(ProcessImage.PathOf(self), Path.Combine(installRoot, InstallerUpdateProtocol.InstalledExecutableName)))
                 throw new InvalidDataException("The handoff must originate in the installed Cadence executable.");
         }
 

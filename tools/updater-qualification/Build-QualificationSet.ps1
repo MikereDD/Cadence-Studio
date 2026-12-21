@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory)][string]$OutputRoot,
     [string]$Commit = 'HEAD',
-    [string]$InnoCompilerPath
+    [string]$InnoCompilerPath,
+    # Re-sign feeds from an existing artifacts.json without rebuilding Setups.
+    [switch]$FeedsOnly
 )
 # Builds the disposable-environment qualification set from one exact commit:
 #   prod-1.8.1    production candidate Setup (production trust anchor + HTTPS feed). Unsigned here:
@@ -43,7 +45,8 @@ function Build-Variant([string]$name, [string]$version, [bool]$qualification, [s
     $archive = Join-Path $OutputRoot "build\$name.tar"
     & git -C $repo archive --format=tar -o $archive $sha
     if ($LASTEXITCODE) { throw 'git archive failed.' }
-    & tar -xf $archive -C $src
+    & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $archive -C $src
+    if ($LASTEXITCODE) { throw 'tar extract failed.' }
     Remove-Item $archive
     if ($version -ne (Get-Content -Raw (Join-Path $src 'VERSION')).Trim()) { Set-Version $src $version }
     $log = Join-Path $OutputRoot "build\$name.log"
@@ -72,11 +75,16 @@ function Build-Variant([string]$name, [string]$version, [bool]$qualification, [s
         Sha256 = (Get-FileHash (Join-Path $dest $setup.Name)).Hash.ToLowerInvariant(); Size = $setup.Length; Commit = $sha }
 }
 
-$results = @()
-$results += Build-Variant 'prod-1.8.1' '1.8.1' $false
-$results += Build-Variant 'qual-1.8.1' '1.8.1' $true
-$results += Build-Variant 'qual-1.8.2' '1.8.2' $true
-$results += Build-Variant 'qual-1.8.3-unhealthy' '1.8.3' $true -Unhealthy
+if ($FeedsOnly) {
+    $results = @(Get-Content -Raw (Join-Path $OutputRoot 'artifacts.json') | ConvertFrom-Json)
+    $sha = $results[0].Commit
+} else {
+    $results = @()
+    $results += Build-Variant 'prod-1.8.1' '1.8.1' $false
+    $results += Build-Variant 'qual-1.8.1' '1.8.1' $true
+    $results += Build-Variant 'qual-1.8.2' '1.8.2' $true
+    $results += Build-Variant 'qual-1.8.3-unhealthy' '1.8.3' $true -Unhealthy
+}
 
 # ---- feeds signed with the repository's test-only key
 $pem = Get-Content -Raw (Join-Path $repo 'tests\SigningFixture.Core\test-only-private.pem')
@@ -119,12 +127,20 @@ function New-Feed([string]$feedName, [string]$variant, [long]$sequence, [switch]
     [IO.File]::WriteAllBytes((Join-Path $feed 'installer-manifest.json'), $mbytes)
     [IO.File]::WriteAllBytes((Join-Path $feed 'installer-manifest.json.sig'), (Sign $mbytes))
 }
-New-Feed 'seq201-1.8.2' 'qual-1.8.2' 201
-New-Feed 'seq202-1.8.3-unhealthy' 'qual-1.8.3-unhealthy' 202
-New-Feed 'seq203-1.8.2-tampered' 'qual-1.8.2' 203 -TamperInstaller
+# Sequences follow the order the sandbox scenarios observe them (one counter per channel).
+if (Test-Path (Join-Path $OutputRoot 'feeds')) { Remove-Item -Recurse -Force (Join-Path $OutputRoot 'feeds') }
+New-Feed 'seq201-1.8.2-tampered' 'qual-1.8.2' 201 -TamperInstaller
+New-Feed 'seq202-1.8.2' 'qual-1.8.2' 202
+New-Feed 'seq203-1.8.3-unhealthy' 'qual-1.8.3-unhealthy' 203
 New-Feed 'seq204-1.8.2' 'qual-1.8.2' 204
 New-Feed 'seq205-1.8.2' 'qual-1.8.2' 205
 New-Feed 'seq206-1.8.2' 'qual-1.8.2' 206
+
+# Manual-bridge inputs: the qualification bridge Setup with a detached test-key signature, and the
+# test public key, so the guest can exercise Verify-CadenceRelease.ps1 exactly as a user would.
+$bridge = ($results | Where-Object Variant -eq 'qual-1.8.1').Setup
+[IO.File]::WriteAllBytes("$bridge.sig", (Sign ([IO.File]::ReadAllBytes($bridge))))
+Set-Content -LiteralPath (Join-Path $artifacts 'test-only-public.pem') -Value $key.ExportSubjectPublicKeyInfoPem() -Encoding ascii
 
 $results | ConvertTo-Json | Set-Content (Join-Path $OutputRoot 'artifacts.json')
 $results | Format-Table Variant, Version, Size, Sha256 -AutoSize | Out-String -Width 200
