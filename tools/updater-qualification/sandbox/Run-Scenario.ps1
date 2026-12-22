@@ -377,7 +377,7 @@ try {
                 $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                 Check ($p.WaitForExit(20000)) "dismissing the notice ends the start ($dismiss)"
                 Start-Sleep 2
-                Check ((Get-CadenceProcesses).Count -eq 0) "nothing else was started ($dismiss)"
+                Check (@(Get-CadenceProcesses).Count -eq 0) "nothing else was started ($dismiss)"
                 Check ((Get-Content -Raw (Get-Block).FullName) -eq $blockText -and (Get-Content -Raw $t.File) -eq $journalText) "block and journal unchanged ($dismiss)"
             }
             Log 'NOT RUN: completion after a real Windows restart (this sandbox does not survive one)'
@@ -404,7 +404,7 @@ try {
             $t = Get-LatestTransaction
             Save-Transaction $t 'hung-restored'
             Check ($frozen.WaitForExit(5000)) 'hung restored version was stopped' "PID $($frozen.Id)"
-            Check ((Get-CadenceProcesses).Count -eq 0) 'no Cadence process is left holding files'
+            Check (@(Get-CadenceProcesses).Count -eq 0) 'no Cadence process is left holding files'
             $states = (Get-Journal $t | ForEach-Object { if ($_ -match ' -> \S+ (\w+):') { $Matches[1] } }) -join ' > '
             Check ($t.State -eq 'RollbackHealthPending' -and $states -notlike '*RolledBack*') 'stopping it is not recorded as a rollback' $states
             $block = Get-Block

@@ -137,7 +137,7 @@ function Stop-Cadence {
 }
 function Wait-NoCadence([int]$seconds = 60) {
     $deadline = (Get-Date).AddSeconds($seconds)
-    while ((Get-Date) -lt $deadline -and (Get-CadenceProcesses).Count -gt 0) { Start-Sleep -Milliseconds 300 }
+    while ((Get-Date) -lt $deadline -and @(Get-CadenceProcesses).Count -gt 0) { Start-Sleep -Milliseconds 300 }
 }
 
 # ---------------------------------------------------------------- UI automation
