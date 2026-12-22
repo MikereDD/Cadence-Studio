@@ -4,13 +4,16 @@ param(
     [string]$Commit = 'HEAD',
     [string]$InnoCompilerPath,
     # Re-sign feeds from an existing artifacts.json without rebuilding Setups.
-    [switch]$FeedsOnly
+    [switch]$FeedsOnly,
+    # Internal: build one variant in this process. The variants are independent and are built in parallel.
+    [string]$OnlyVariant
 )
 # Builds the disposable-environment qualification set from one exact commit:
 #   prod-1.8.1    production candidate Setup (production trust anchor + HTTPS feed). Unsigned here:
 #                 detached release signing is an owner action with the production key.
 #   qual-1.8.1    bridge built with CadenceQualificationBuild (test-only key + local folder feed)
-#   qual-1.8.2    the next release, to demonstrate automatic updates through the bridge
+#   qual-1.8.2    the next release, to demonstrate automatic updates through the bridge. It no longer ships
+#                 one harmless file (WebView2 XML documentation) and declares it retired.
 #   qual-1.8.3    an authenticated but unhealthy release (CadenceStudio.Core.dll omitted from the
 #                 payload, receipt regenerated) to exercise real-Inno rollback
 # and test-key-signed installer feeds for each qualification target.
@@ -38,7 +41,10 @@ function Set-Version([string]$src, [string]$version) {
     }
 }
 
-function Build-Variant([string]$name, [string]$version, [bool]$qualification, [switch]$Unhealthy) {
+$RetiredFile = 'Microsoft.Web.WebView2.Wpf.xml'
+
+# -Drop: files removed from the published payload. -Retire: files declared in packaging/retired-payload.json.
+function Build-Variant([string]$name, [string]$version, [bool]$qualification, [string[]]$Drop = @(), [string[]]$Retire = @()) {
     $src = Join-Path $OutputRoot "build\$name"
     if (Test-Path $src) { Remove-Item -Recurse -Force $src }
     New-Item -ItemType Directory -Force $src | Out-Null
@@ -50,12 +56,18 @@ function Build-Variant([string]$name, [string]$version, [bool]$qualification, [s
     Remove-Item $archive
     if ($version -ne (Get-Content -Raw (Join-Path $src 'VERSION')).Trim()) { Set-Version $src $version }
     $log = Join-Path $OutputRoot "build\$name.log"
-    if (-not $Unhealthy) {
+    if ($Retire.Count) {
+        $declaration = Join-Path $src 'packaging\retired-payload.json'
+        $json = Get-Content -Raw $declaration | ConvertFrom-Json
+        $json.retired = @($Retire)
+        $json | ConvertTo-Json | Set-Content -LiteralPath $declaration -Encoding utf8
+    }
+    if (-not $Drop.Count) {
         & (Join-Path $src 'packaging\New-Installer.ps1') -Runtime win-x64 -Qualification:$qualification -InnoCompilerPath $InnoCompilerPath *>&1 | Out-File $log
     } else {
         $publish = & (Join-Path $src 'packaging\Publish-CadenceStudio.ps1') -Runtime win-x64 -Deployment SelfContained -Configuration Release -Clean -Qualification:$qualification 6>&1 2>&1 | Tee-Object -FilePath $log | Select-Object -Last 1
         $publish = [string]$publish
-        Remove-Item -LiteralPath (Join-Path $publish 'CadenceStudio.Core.dll')   # unhealthy: app cannot start
+        foreach ($file in $Drop) { Remove-Item -LiteralPath (Join-Path $publish $file) }
         & (Join-Path $src 'packaging\New-InstallReceipt.ps1') -PublishDir $publish -Version $version -Runtime win-x64 *>> $log
         $iscc = if ($InnoCompilerPath) { $InnoCompilerPath } else { "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" }
         $rel = Join-Path $src "artifacts\qualification\release\$version"
@@ -79,11 +91,37 @@ if ($FeedsOnly) {
     $results = @(Get-Content -Raw (Join-Path $OutputRoot 'artifacts.json') | ConvertFrom-Json)
     $sha = $results[0].Commit
 } else {
-    $results = @()
-    $results += Build-Variant 'prod-1.8.1' '1.8.1' $false
-    $results += Build-Variant 'qual-1.8.1' '1.8.1' $true
-    $results += Build-Variant 'qual-1.8.2' '1.8.2' $true
-    $results += Build-Variant 'qual-1.8.3-unhealthy' '1.8.3' $true -Unhealthy
+    $variants = [ordered]@{
+        'prod-1.8.1' = { Build-Variant 'prod-1.8.1' '1.8.1' $false }
+        'qual-1.8.1' = { Build-Variant 'qual-1.8.1' '1.8.1' $true }
+        'qual-1.8.2' = { Build-Variant 'qual-1.8.2' '1.8.2' $true -Drop $RetiredFile -Retire $RetiredFile }
+        # Unhealthy: without CadenceStudio.Core.dll of its own version the application cannot start.
+        'qual-1.8.3-unhealthy' = { Build-Variant 'qual-1.8.3-unhealthy' '1.8.3' $true -Drop $RetiredFile, 'CadenceStudio.Core.dll' -Retire $RetiredFile }
+    }
+    if ($OnlyVariant) {
+        & $variants[$OnlyVariant] | ConvertTo-Json | Set-Content (Join-Path $OutputRoot "build\$OnlyVariant.json")
+        return
+    }
+    $builds = foreach ($name in $variants.Keys) {
+        $buildArgs = @('-NoProfile', '-File', $PSCommandPath, '-OutputRoot', $OutputRoot, '-Commit', $sha, '-OnlyVariant', $name)
+        if ($InnoCompilerPath) { $buildArgs += '-InnoCompilerPath', $InnoCompilerPath }
+        New-Item -ItemType Directory -Force (Join-Path $OutputRoot 'build') | Out-Null
+        @{ Name = $name; Process = Start-Process pwsh -ArgumentList ($buildArgs | ForEach-Object { "`"$_`"" }) -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $OutputRoot "build\$name.err.log") }
+    }
+    $results = foreach ($build in $builds) {
+        $null = $build.Process.Handle
+        $build.Process.WaitForExit()
+        if ($build.Process.ExitCode -ne 0) { throw "$($build.Name) failed: $(Get-Content -Raw (Join-Path $OutputRoot "build\$($build.Name).err.log"))" }
+        Get-Content -Raw (Join-Path $OutputRoot "build\$($build.Name).json") | ConvertFrom-Json
+    }
+    $results = @($results)
+    # The release gate: 1.8.2 declares what it dropped; the deliberately broken 1.8.3 does not and must be refused.
+    $gate = Join-Path $repo 'packaging\Test-PayloadRetirement.ps1'
+    & $gate -PriorReceipt (Join-Path $artifacts 'qual-1.8.1\cadence-install-receipt.json') -NewReceipt (Join-Path $artifacts 'qual-1.8.2\cadence-install-receipt.json')
+    $refused = $false
+    try { & $gate -PriorReceipt (Join-Path $artifacts 'qual-1.8.2\cadence-install-receipt.json') -NewReceipt (Join-Path $artifacts 'qual-1.8.3-unhealthy\cadence-install-receipt.json') }
+    catch { $refused = $_.Exception.Message -like '*CadenceStudio.Core.dll*'; Write-Host "Payload gate refused 1.8.3 as expected: $($_.Exception.Message)" }
+    if (-not $refused) { throw 'The payload retirement gate accepted an undeclared removal.' }
 }
 
 # ---- feeds signed with the repository's test-only key

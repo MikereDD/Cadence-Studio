@@ -10,7 +10,8 @@ namespace CadenceStudio.Core.Updates.Installer;
 /// Prepared → MaterialsVerified → Preflighted → BackupReady → InstallerStarting → InstallerRunning →
 /// InstallerExited → InstalledVerified → HealthPending → HealthConfirmed → Committed.
 /// Failure before InstallerStarting → Failed (installation untouched).
-/// Failure at or after InstallerStarting → RollingBack → RolledBack | RollbackFailed.
+/// Failure at or after InstallerStarting → RollingBack → RollbackHealthPending → RolledBack | RollbackFailed.
+/// RolledBack is terminal and is recorded only after the restored version confirmed startup health.
 /// </summary>
 public enum InstallerUpdateState
 {
@@ -27,6 +28,8 @@ public enum InstallerUpdateState
     Committed,
     Failed,
     RollingBack,
+    /// <summary>Prior files and registration are restored and verified; the prior version has not yet proven it starts.</summary>
+    RollbackHealthPending,
     RolledBack,
     RollbackFailed,
     RebootPending
@@ -43,7 +46,8 @@ public static class InstallerUpdateStates
         state is InstallerUpdateState.InstallerStarting or InstallerUpdateState.InstallerRunning or
             InstallerUpdateState.InstallerExited or InstallerUpdateState.InstalledVerified or
             InstallerUpdateState.HealthPending or InstallerUpdateState.HealthConfirmed or
-            InstallerUpdateState.RollingBack or InstallerUpdateState.RebootPending;
+            InstallerUpdateState.RollingBack or InstallerUpdateState.RollbackHealthPending or
+            InstallerUpdateState.RebootPending;
 }
 
 /// <summary>Local transaction format 3: installer-managed update. Deliberately distinct from format 2 (ZIP).</summary>
@@ -74,12 +78,19 @@ public sealed record InstallerUpdateTransaction
     public required long ProcessStartUtcTicks { get; init; }
     public int? SetupProcessId { get; init; }
     public long? SetupProcessStartUtcTicks { get; init; }
+    /// <summary>Windows boot in which Setup was started; recorded PIDs are meaningless in any other boot.</summary>
+    public string? SetupBootIdentity { get; init; }
     public int? SetupExitCode { get; init; }
     public int? LaunchedProcessId { get; init; }
     public long? LaunchedProcessStartUtcTicks { get; init; }
     public required int RecoveryAttempts { get; init; }
     /// <summary>Runner files (relative → sha256) copied from the installed updater and verified against the install receipt.</summary>
-    public Dictionary<string, string>? RunnerFiles { get; init; }
+    public Dictionary<string, string>? RunnerFiles
+    {
+        get => _runnerFiles;
+        init => _runnerFiles = value is null ? null : WindowsPathIdentity.Map(value, "Runner inventory");
+    }
+    private readonly Dictionary<string, string>? _runnerFiles;
     public required DateTimeOffset CreatedUtc { get; init; }
     public required InstallerUpdateState State { get; init; }
     public string? Reason { get; init; }
@@ -208,7 +219,7 @@ public static class InstallerTransactionStore
             t.ProcessStartUtcTicks > DateTime.UtcNow.Ticks || t.RecoveryAttempts is < 0 or > 1 ||
             t.CreatedUtc > DateTimeOffset.UtcNow.AddMinutes(1) ||
             (requireFresh && t.CreatedUtc < DateTimeOffset.UtcNow.AddDays(-7)) ||
-            (t.Reason?.Length ?? 0) > 2048)
+            (t.Reason?.Length ?? 0) > 2048 || (t.SetupBootIdentity?.Length ?? 0) > 32)
             throw new InvalidDataException("Invalid installer transaction identity, format, state or lifetime.");
         if (!ReleaseVersion.TryParse(t.CurrentVersion, out var current) || !ReleaseVersion.TryParse(t.TargetVersion, out var target) ||
             target!.CompareTo(current) <= 0 || current!.IsDevelopment != target.IsDevelopment)
@@ -246,6 +257,9 @@ public static class InstallerTransactionStore
             throw new InvalidDataException("Installation and update staging overlap.");
     }
 
+    /// <summary>Test seam: called after a transition is durable, where interruption tests end the process.</summary>
+    internal static Action<InstallerUpdateTransaction>? TransitionPersisted { get; set; }
+
     /// <summary>Caller owns active.lock. Persist first (flushed, atomic replace), then append the log line.</summary>
     public static InstallerUpdateTransaction Transition(InstallerUpdateTransaction t, InstallerUpdateState state, string reason,
         Func<InstallerUpdateTransaction, InstallerUpdateTransaction>? change = null)
@@ -267,6 +281,7 @@ public static class InstallerTransactionStore
         {
             if (File.Exists(temporary)) File.Delete(temporary);
         }
+        TransitionPersisted?.Invoke(next);
         Log(next, reason);
         return next;
     }

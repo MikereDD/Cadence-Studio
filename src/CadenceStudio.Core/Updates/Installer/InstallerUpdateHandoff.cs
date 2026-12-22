@@ -45,9 +45,7 @@ public static class InstallerUpdateHandoff
         using var lease = InstallerTransactionStore.AcquireLock(t);
         try
         {
-            await feed.DownloadAsync(manifest.Installer.DownloadUrl, t.InstallerPath, manifest.Installer.Size, cancellationToken);
-            await feed.DownloadAsync(manifest.Installer.Signature.DownloadUrl, t.InstallerSignaturePath, manifest.Installer.Signature.Size, cancellationToken);
-            using (InstallerMaterials.OpenVerified(t.InstallerPath, t.InstallerSignaturePath, manifest.Installer)) { }
+            await DownloadMaterialsAsync(feed, manifest.Installer, t.InstallerPath, t.InstallerSignaturePath, cancellationToken);
             var runner = StageRunner(t, installation);
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.MaterialsVerified,
                 "Application verified installer name, size, SHA-256 and pinned detached signature; runner staged from the receipt-verified updater.",
@@ -62,48 +60,95 @@ public static class InstallerUpdateHandoff
         }
     }
 
+    /// <summary>Downloads Setup and its detached signature and authenticates the exact stored bytes.</summary>
+    internal static async Task DownloadMaterialsAsync(IInstallerUpdateFeed feed, InstallerPackage package,
+        string installerPath, string signaturePath, CancellationToken cancellationToken)
+    {
+        await feed.DownloadAsync(package.DownloadUrl, installerPath, package.Size, cancellationToken);
+        await feed.DownloadAsync(package.Signature.DownloadUrl, signaturePath, package.Signature.Size, cancellationToken);
+        using (InstallerMaterials.OpenVerified(installerPath, signaturePath, package)) { }
+    }
+
     /// <summary>Copies exactly the receipt's updater/* files out of the installation tree, verifying each hash.</summary>
     private static Dictionary<string, string> StageRunner(InstallerUpdateTransaction t, InnoInstallation installation)
     {
-        const string prefix = InstallerUpdateProtocol.UpdaterDirectoryName + "/";
-        var entries = installation.Receipt.Files.Where(f => f.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (!entries.Any(e => string.Equals(e.Key, prefix + InstallerUpdateProtocol.UpdaterExecutableName, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException("The install receipt does not include the packaged updater.");
+        var entries = PackagedRunner(installation.Receipt);
         UpdateTransactionPaths.Canonical(t.RunnerRoot);
         if (Directory.Exists(t.RunnerRoot)) throw new IOException("Runner directory already exists.");
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
         using var tree = new UpdateFileTree();
-        foreach (var (relative, hash) in entries)
+        foreach (var (inner, hash) in entries)
         {
-            var inner = relative[prefix.Length..];
-            var source = InstallReceipt.Resolve(installation.InstallRoot, relative);
+            var source = InstallReceipt.Resolve(installation.InstallRoot, RunnerPrefix + inner);
             var destination = InstallReceipt.Resolve(t.RunnerRoot, inner);
             tree.Copy(source, destination, hash);
-            result[inner] = hash;
         }
-        return result;
+        return entries;
     }
 
-    /// <summary>Verifies the staged runner still matches the inventory recorded at handoff.</summary>
+    private const string RunnerPrefix = InstallerUpdateProtocol.UpdaterDirectoryName + "/";
+
+    /// <summary>The updater files a release packaged (path below updater/ → SHA-256), from its install receipt.</summary>
+    private static Dictionary<string, string> PackagedRunner(InstallReceipt receipt)
+    {
+        var entries = WindowsPathIdentity.Map(receipt.Files
+            .Where(f => f.Key.StartsWith(RunnerPrefix, StringComparison.OrdinalIgnoreCase))
+            .Select(f => KeyValuePair.Create(f.Key[RunnerPrefix.Length..], f.Value)), "Packaged updater inventory");
+        if (!entries.ContainsKey(InstallerUpdateProtocol.UpdaterExecutableName))
+            throw new InvalidDataException("The install receipt does not include the packaged updater.");
+        return entries;
+    }
+
+    /// <summary>
+    /// Verifies the staged runner before it is started for recovery. The inventory in transaction.json is
+    /// only a claim; the runner must be exactly the updater that the <em>prior release</em> packaged,
+    /// according to that release's install receipt. The receipt comes from the verified backup or, before
+    /// a backup exists, from the installation Setup has not touched yet. Without either there is no
+    /// trusted evidence and the runner is refused.
+    /// </summary>
     public static void VerifyRunner(InstallerUpdateTransaction t)
     {
         if (t.RunnerFiles is null) throw new InvalidDataException("Transaction has no runner inventory.");
-        var actual = Directory.EnumerateFiles(t.RunnerRoot, "*", SearchOption.AllDirectories)
-            .Select(f => Path.GetRelativePath(t.RunnerRoot, UpdateTransactionPaths.Canonical(f)).Replace('\\', '/'))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (actual.Count != t.RunnerFiles.Count) throw new InvalidDataException("Runner inventory changed.");
-        foreach (var (relative, hash) in t.RunnerFiles)
-        {
-            if (!actual.Contains(relative) || InstallerMaterials.Sha256File(InstallReceipt.Resolve(t.RunnerRoot, relative)) != hash)
+        var packaged = PackagedRunner(PriorReleaseReceipt(t));
+        if (packaged.Count != t.RunnerFiles.Count ||
+            packaged.Any(p => !t.RunnerFiles.TryGetValue(p.Key, out var claimed) || claimed != p.Value))
+            throw new InvalidDataException("Runner inventory does not match the updater packaged with " + t.CurrentVersion + ".");
+        using var tree = new UpdateFileTree();
+        var actual = tree.Inventory(t.RunnerRoot);
+        if (actual.Count != packaged.Count) throw new InvalidDataException("Runner inventory changed.");
+        foreach (var (relative, hash) in packaged)
+            if (!actual.TryGetValue(relative, out var found) || !string.Equals(found, hash, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Runner file changed: " + relative);
+    }
+
+    /// <summary>The prior release's receipt: backup evidence first, then the still-prior installation.</summary>
+    internal static InstallReceipt PriorReleaseReceipt(InstallerUpdateTransaction t)
+    {
+        InstallReceipt receipt;
+        if (File.Exists(Path.Combine(t.BackupRoot, "snapshot.json")))
+        {
+            var snapshot = InstallationSnapshot.Load(t.BackupRoot, t.InstallRoot);
+            var files = InstallationSnapshot.FilesRoot(t.BackupRoot);
+            if (!snapshot.Files.TryGetValue(InstallerUpdateProtocol.ReceiptFileName, out var recorded))
+                throw new InvalidDataException("The backup holds no install receipt.");
+            UpdateFileTree.Verify(InstallReceipt.Resolve(files, InstallerUpdateProtocol.ReceiptFileName), recorded);
+            receipt = InstallReceipt.Read(files);
+            // The snapshot itself must agree with the receipt about the updater it backed up.
+            foreach (var (relative, hash) in receipt.Files)
+                if (relative.StartsWith(RunnerPrefix, StringComparison.OrdinalIgnoreCase) &&
+                    (!snapshot.Files.TryGetValue(relative, out var backedUp) || !string.Equals(backedUp, hash, StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidDataException("The backup and its install receipt disagree about " + relative);
         }
+        else receipt = InstallReceipt.Read(t.InstallRoot);
+        if (receipt.Version != t.CurrentVersion)
+            throw new InvalidDataException("No install receipt of the prior release is available to verify the runner.");
+        return receipt;
     }
 }
 
 /// <summary>Startup reconciliation: finds an interrupted installer transaction for this installation.</summary>
 public static class InstallerUpdateRecovery
 {
-    public sealed record Interrupted(string TransactionFile, string RunnerExecutable, InstallerUpdateState State);
+    public sealed record Interrupted(string TransactionFile, string RunnerExecutable, InstallerUpdateState State, bool RestartedSince = false);
 
     public static Interrupted? Find(string installRoot)
     {
@@ -123,13 +168,41 @@ public static class InstallerUpdateRecovery
                 var t = InstallerTransactionStore.Read(file, installRoot, requireFresh: false);
                 if (InstallerUpdateStates.IsTerminal(t.State) || t.State is InstallerUpdateState.Prepared) continue;
                 // A held lock means a coordinator is servicing it right now.
-                try { using (InstallerTransactionStore.AcquireLock(t)) { } }
+                FileStream lease;
+                try { lease = InstallerTransactionStore.AcquireLock(t); }
                 catch (IOException) { continue; }
-                InstallerUpdateHandoff.VerifyRunner(t);
-                return new Interrupted(file, Path.Combine(t.RunnerRoot, InstallerUpdateProtocol.UpdaterExecutableName), t.State);
+                using (lease)
+                {
+                    try { InstallerUpdateHandoff.VerifyRunner(t); }
+                    catch (Exception refusal) when (refusal is IOException or InvalidDataException or UnauthorizedAccessException)
+                    {
+                        CloseUnrecoverable(t, refusal.Message);
+                        continue;
+                    }
+                }
+                return new Interrupted(file, Path.Combine(t.RunnerRoot, InstallerUpdateProtocol.UpdaterExecutableName), t.State,
+                    OperatingSystem.IsWindows() && WindowsBootSession.Restarted(t.SetupBootIdentity, WindowsBootSession.Identity()));
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
         }
         return null;
+    }
+
+    /// <summary>
+    /// No trustworthy runner exists, so nothing may execute from this transaction again. If Setup may have
+    /// changed the installation, automatic updates stop until the user repairs it with Setup.
+    /// </summary>
+    private static void CloseUnrecoverable(InstallerUpdateTransaction t, string why)
+    {
+        t = InstallerTransactionStore.Read(t.TransactionFile, t.InstallRoot, requireFresh: false);
+        if (InstallerUpdateStates.IsTerminal(t.State)) return;
+        if (!InstallerUpdateStates.MayHaveMutated(t.State))
+        {
+            InstallerTransactionStore.Transition(t, InstallerUpdateState.Failed, "Interrupted before Setup started; installation untouched. Runner refused: " + why);
+            return;
+        }
+        InstallerUpdateBlock.Write(t.TransactionId, InstallerUpdateBlockKind.RollbackFailed,
+            "An interrupted update could not be recovered safely. Reinstall Cadence Studio with Setup.", t.InstallRoot);
+        InstallerTransactionStore.Transition(t, InstallerUpdateState.RollbackFailed, "Recovery refused; manual repair required. " + why);
     }
 }

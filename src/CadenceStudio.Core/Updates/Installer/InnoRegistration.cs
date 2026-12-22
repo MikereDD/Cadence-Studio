@@ -97,6 +97,8 @@ public static class InnoInstallationClassifier
 {
     private static readonly Regex UninstallerName = new(@"^unins[0-9]{3}\.exe$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+    internal static bool IsUninstallerName(string relative) => UninstallerName.IsMatch(relative);
+
     public static InnoInstallation Classify(IInnoRegistrationStore store, string runningInstallRoot, string runningVersion,
         string? expectedReceiptVersion = null)
     {

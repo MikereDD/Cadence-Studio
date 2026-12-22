@@ -4,7 +4,10 @@ param(
     [string]$Runtime = 'win-x64',
     [string]$InnoCompilerPath,
     [switch]$NoRestore,
-    [switch]$Qualification
+    [switch]$Qualification,
+    # cadence-install-receipt.json of the release this one follows. Required after v1.8.1, the first
+    # release with a receipt, so that no payload file can be dropped without a retirement declaration.
+    [string]$PriorReceiptPath
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -42,7 +45,12 @@ Write-Host "Inno Setup compiler: $iscc" -ForegroundColor DarkGray
 
 # Protocol 4: the install receipt is compiled into Setup (covered by its detached signature).
 & (Join-Path $root 'packaging\New-InstallReceipt.ps1') -PublishDir $publishDir -Version $version -Runtime $Runtime
-if ($LASTEXITCODE) { throw 'Install receipt generation failed.' }
+if ($PriorReceiptPath) {
+    & (Join-Path $root 'packaging\Test-PayloadRetirement.ps1') -PriorReceipt $PriorReceiptPath -NewReceipt (Join-Path $publishDir 'cadence-install-receipt.json')
+}
+elseif ([version]($version -replace '-.*$') -gt [version]'1.8.1') {
+    throw 'Pass -PriorReceiptPath (the previous release''s cadence-install-receipt.json) so dropped payload files are detected.'
+}
 
 $releaseDir = if ($Qualification) { Join-Path $root "artifacts\qualification\release\$version" } else { Join-Path $root "artifacts\release\$version" }
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null

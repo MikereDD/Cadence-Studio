@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
-using System.Text.RegularExpressions;
 
 namespace CadenceStudio.Core.Updates.Installer;
 
 /// <summary>Seams used by qualification tests; production uses <see cref="CoordinatorEnvironment.Windows"/>.</summary>
+[SupportedOSPlatform("windows")]
 public sealed class CoordinatorEnvironment
 {
     public required IInnoRegistrationStore Registration { get; init; }
@@ -14,8 +14,14 @@ public sealed class CoordinatorEnvironment
     public TimeSpan SetupTimeout { get; init; } = InstallerUpdateProtocol.SetupTimeout;
     public TimeSpan HealthTimeout { get; init; } = UpdateHealthHandshake.StartupTimeout;
     public long FreeSpaceMarginBytes { get; init; } = 256L * 1024 * 1024;
+    /// <summary>Observes whether any part of Setup may still be writing.</summary>
+    public Func<InstallerUpdateTransaction, SetupObservation> ObserveSetup { get; init; } = SetupActivityProbe.Observe;
+    public Func<string> BootIdentity { get; init; } = WindowsBootSession.Identity;
+    public Func<string, long> AvailableFreeSpace { get; init; } = root => new DriveInfo(root).AvailableFreeSpace;
 
-    [SupportedOSPlatform("windows")]
+    /// <summary>Only one coordinator runs per Windows session. Parallel test shards use their own name.</summary>
+    internal string CoordinatorMutexName { get; init; } = InstallerUpdateProtocol.CoordinatorMutexName;
+
     public static CoordinatorEnvironment Windows() => new()
     {
         Registration = new WindowsInnoRegistrationStore(),
@@ -31,8 +37,8 @@ public enum CoordinatorOutcome
     RolledBack,
     RollbackFailed,
     RebootPending,
-    /// <summary>Setup outlived its bound. It is never raced: the journal stays InstallerRunning and the
-    /// next application start reconciles once Setup has exited.</summary>
+    /// <summary>Setup (any of its processes) or Cadence is still running, or that could not be ruled out.
+    /// It is never raced: the journal is unchanged and the next application start reconciles.</summary>
     Deferred,
     Rejected,
     NothingToDo
@@ -44,10 +50,9 @@ public enum CoordinatorOutcome
 /// the installed payload, registration, shortcuts and uninstall state. The application owns consent,
 /// discovery and the startup-health confirmation.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environment)
 {
-    private static readonly Regex InnoTemporary = new(@"^is-[A-Z0-9]{5,16}\.tmp$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-
     public List<string> Trace { get; } = [];
 
     // ---------------------------------------------------------------- install
@@ -80,8 +85,12 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
 
             // 3. Preflight: free space for the complete backup and for Setup.
             var installedBytes = InstallationSnapshot.MeasureBytes(installRoot);
-            RequireFreeSpace(t.StagingRoot, installedBytes + environment.FreeSpaceMarginBytes, "backup");
-            RequireFreeSpace(installRoot, installedBytes + manifest.Installer.Size + environment.FreeSpaceMarginBytes, "installation");
+            foreach (var (volume, bytes) in RequiredSpace(t.StagingRoot, installRoot, installedBytes, manifest.Installer.Size, environment.FreeSpaceMarginBytes))
+            {
+                var available = environment.AvailableFreeSpace(volume);
+                if (available < bytes)
+                    throw new IOException($"Not enough free space on {volume} for the backup and installation ({bytes / (1024 * 1024)} MiB required, {available / (1024 * 1024)} MiB available).");
+            }
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.Preflighted,
                 $"Registration, receipt ({installation.Receipt.Files.Count} files), manifest sequence {t.ManifestSequence}, installer and quiescence verified.");
 
@@ -94,24 +103,24 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             // 5. Final recheck while the verified installer handle is still held, then hand off to Setup.
             using (InstallerMaterials.OpenVerified(t.InstallerPath, t.InstallerSignaturePath, manifest.Installer)) { }
             if (AnyInstalledApplicationRunning(t.InstalledExecutable)) throw new IOException("Cadence Studio started during preparation.");
-            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.InstallerStarting, "Launching authenticated Setup with fixed arguments.");
+            if (environment.ObserveSetup(t) is { Activity: not SetupActivity.Quiet } other)
+                throw new IOException("Another Cadence Setup may be running: " + other.Detail + ".");
+            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.InstallerStarting, "Launching authenticated Setup with fixed arguments.",
+                x => x with { SetupBootIdentity = environment.BootIdentity() });
             mutated = true;
             (t, var timedOut) = RunSetup(t);
             installer.Dispose();
-            if (timedOut)
-            {
-                // Never race a live Setup: leave the journal at InstallerRunning; the next application
-                // start reconciles once the recorded Setup process has exited.
-                Record("Setup did not finish within the bounded time; deferred to recovery.");
-                InstallerTransactionStore.Log(t, "Deferred: Setup still running after the bounded wait.");
-                return CoordinatorOutcome.Deferred;
-            }
+            // The stub's exit does not end Setup: its worker may live on. Nothing below may observe or
+            // change the installation until every part of Setup is established to be gone.
+            if (timedOut) return Defer(t, "Setup did not finish within the bounded time");
+            if (!WaitForSetupQuiescence(t, out var active)) return Defer(t, active);
 
             if (environment.RebootPendingFor(installRoot))
             {
+                InstallerUpdateBlock.Write(t.TransactionId, InstallerUpdateBlockKind.RebootPending,
+                    "Restart Windows to finish the Cadence Studio update.", installRoot, environment.BootIdentity());
                 t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RebootPending,
                     "Windows reports pending file operations under the installation; completion is verified after restart.");
-                InstallerUpdateBlock.Write(t.TransactionId, "Restart Windows to finish the Cadence Studio update.");
                 return CoordinatorOutcome.RebootPending;
             }
             if (t.SetupExitCode != 0) throw new IOException($"Setup exited with code {t.SetupExitCode}.");
@@ -120,6 +129,7 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             VerifyInstalledTarget(t, installRoot);
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.InstalledVerified,
                 "Registration, uninstaller, shortcuts and every receipt file match the target release.");
+            RetireObsoleteFiles(t);
             return ConfirmHealthAndCommit(t, snapshot);
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
@@ -140,7 +150,8 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
     /// <summary>
     /// Reconciles an interrupted transaction exactly once. Never races a live Setup, never blindly reruns
     /// Setup; decides from the actual installation: complete target → health; untouched → Failed;
-    /// anything else → restore the complete prior state.
+    /// repaired by a later manual Setup → left alone; anything else → restore the complete prior state.
+    /// Waiting changes nothing, so the single attempt is only consumed once Setup and Cadence are gone.
     /// </summary>
     public CoordinatorOutcome Recover(string transactionFile)
     {
@@ -151,25 +162,40 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         using var lease = InstallerTransactionStore.AcquireLock(t);
         t = InstallerTransactionStore.Read(transactionFile, installRoot, requireFresh: false);
         if (InstallerUpdateStates.IsTerminal(t.State)) return CoordinatorOutcome.NothingToDo;
-        if (t.RecoveryAttempts >= 1)
-        {
-            t = TryTransition(t, InstallerUpdateState.RollbackFailed, "A second interruption occurred during recovery; manual repair required.");
-            InstallerUpdateBlock.Write(t.TransactionId, "An interrupted update could not be completed automatically. Reinstall Cadence Studio with Setup.");
-            return CoordinatorOutcome.RollbackFailed;
-        }
-        t = InstallerTransactionStore.Transition(t, t.State, "Recovery started for interrupted transaction.", x => x with { RecoveryAttempts = 1 });
 
         if (!InstallerUpdateStates.MayHaveMutated(t.State))
         {
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.Failed, "Interrupted before Setup started; installation untouched.");
-            WaitForAllInstalledApplicationsToExit(t.InstalledExecutable);
-            RelaunchApplication(t, "after recovery of an untouched installation");
+            if (InstalledApplicationsExited(t.InstalledExecutable)) RelaunchApplication(t, "after recovery of an untouched installation");
             return CoordinatorOutcome.FailedUnchanged;
         }
 
-        WaitForRecordedSetupExit(t);
-        StopRecordedLaunch(t);
-        WaitForAllInstalledApplicationsToExit(t.InstalledExecutable);
+        if (!WaitForSetupQuiescence(t, out var active)) return Defer(t, active);
+        try
+        {
+            StopRecordedLaunch(t);
+            if (!InstalledApplicationsExited(t.InstalledExecutable)) return Defer(t, "Cadence Studio is still running");
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException) { return Defer(t, exception.Message); }
+
+        if (SupersededByManualSetup(t, installRoot) is { } repairedVersion)
+        {
+            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.Failed,
+                $"Superseded: Setup {repairedVersion} was run manually and its installation verifies completely; nothing was changed.");
+            RelaunchApplication(t, "after a manual Setup superseded the interrupted update");
+            return CoordinatorOutcome.FailedUnchanged;
+        }
+        if (t.State == InstallerUpdateState.RebootPending &&
+            (!WindowsBootSession.Restarted(t.SetupBootIdentity, environment.BootIdentity()) || environment.RebootPendingFor(installRoot)))
+        {
+            Record("Windows has not been restarted since the update.");
+            return CoordinatorOutcome.RebootPending;
+        }
+        if (t.RecoveryAttempts >= 1)
+            return FailRollback(t, "A second interruption occurred during recovery; manual repair required.",
+                "An interrupted update could not be completed automatically. Reinstall Cadence Studio with Setup.");
+        t = InstallerTransactionStore.Transition(t, t.State, "Recovery started for interrupted transaction.", x => x with { RecoveryAttempts = 1 });
+
         InstallationSnapshot? snapshot = null;
         try { snapshot = InstallationSnapshot.Load(t.BackupRoot, installRoot); }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -177,12 +203,15 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             Record("Backup snapshot unavailable: " + exception.Message);
         }
 
-        if (t.State != InstallerUpdateState.RollingBack)
+        // Once a rollback has begun it is only ever completed; restoring again is idempotent.
+        if (t.State is not (InstallerUpdateState.RollingBack or InstallerUpdateState.RollbackHealthPending))
         {
             if (environment.RebootPendingFor(installRoot))
             {
-                InstallerTransactionStore.Transition(t, InstallerUpdateState.RebootPending, "File operations are still pending a Windows restart.",
-                    x => x with { RecoveryAttempts = 0 });
+                InstallerUpdateBlock.Write(t.TransactionId, InstallerUpdateBlockKind.RebootPending,
+                    "Restart Windows to finish the Cadence Studio update.", installRoot, environment.BootIdentity());
+                InstallerTransactionStore.Transition(t, InstallerUpdateState.RebootPending, "File operations are pending a Windows restart.",
+                    x => x with { RecoveryAttempts = 0, SetupBootIdentity = environment.BootIdentity() });
                 return CoordinatorOutcome.RebootPending;
             }
             try
@@ -190,14 +219,14 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
                 VerifyInstalledTarget(t, installRoot);
                 t = InstallerTransactionStore.Transition(t, InstallerUpdateState.InstalledVerified,
                     "Recovery found the complete target installation; confirming startup health.");
+                RetireObsoleteFiles(t);
                 return ConfirmHealthAndCommit(t, snapshot);
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 Record("Target installation incomplete: " + exception.Message);
             }
-            if (snapshot is not null && snapshot.InstallationUnchanged(ReadReceiptOrNull(installRoot)) &&
-                InstallationSnapshot.SameRegistration(environment.Registration.ReadUserRegistration() ?? [], snapshot.Registration))
+            if (snapshot is not null && InstallationUnchanged(t, snapshot))
             {
                 t = InstallerTransactionStore.Transition(t, InstallerUpdateState.Failed, "Recovery found the installation unchanged.");
                 RelaunchApplication(t, "after recovery found the installation unchanged");
@@ -277,9 +306,6 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             if (!UpdateHealthHandshake.WaitForConfirmation(expected, launched, startTicks, environment.HealthTimeout, out var error))
                 throw new IOException(error);
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.HealthConfirmed, $"PID {launched.Id} confirmed startup health for {t.TargetVersion}.");
-            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.Committed, "Update committed. Prior backup retained as the one known-good version.");
-            PurgeOlderBackups(t.TransactionId);
-            return CoordinatorOutcome.Committed;
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
@@ -293,6 +319,13 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
             return RollBack(t, snapshot, failure.Message);
         }
         finally { launched?.Dispose(); }
+
+        // Health is proven and recorded: from here a bookkeeping failure must never undo a good update.
+        // An unrecorded Committed leaves HealthConfirmed, which the next start simply confirms again.
+        t = TryTransition(t, InstallerUpdateState.Committed, "Update committed. Prior backup retained as the one known-good version.");
+        Quietly("release the restart block", () => InstallerUpdateBlock.ResolveRestart(t.TransactionId));
+        Quietly("remove older backups", () => PurgeOlderBackups(t.TransactionId));
+        return CoordinatorOutcome.Committed;
     }
 
     private CoordinatorOutcome RollBack(InstallerUpdateTransaction t, InstallationSnapshot? snapshot, string cause)
@@ -301,87 +334,122 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         try { t = InstallerTransactionStore.Read(t.TransactionFile, t.InstallRoot, requireFresh: false); }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         { Record("Using in-memory journal for rollback: " + exception.Message); }
+        if (!WaitForSetupQuiescence(t, out var active)) return Defer(t, active);
         t = TryTransition(t, InstallerUpdateState.RollingBack, "Restoring the complete prior installation. Cause: " + cause);
         try
         {
             if (snapshot is null) throw new InvalidDataException("No verified backup snapshot exists for this transaction.");
-            WaitForRecordedSetupExit(t);
             StopRecordedLaunch(t);
-            WaitForAllInstalledApplicationsToExit(t.InstalledExecutable);
-            var owned = SetupOwnedReceipt(t, snapshot.InstallRoot);
-            var kept = snapshot.Restore(t.BackupRoot, environment.Registration, owned);
+            if (!InstalledApplicationsExited(t.InstalledExecutable)) return Defer(t, "Cadence Studio is still running");
+            var owned = SetupOwnership.From(t.TargetVersion, t.SetupLogPath, snapshot.InstallRoot);
+            var kept = snapshot.Restore(t.BackupRoot, environment.Registration, owned.Receipt, owned.Shortcuts);
             InnoInstallationClassifier.Classify(environment.Registration, snapshot.InstallRoot, t.CurrentVersion);
-            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RolledBack,
-                $"Prior files, uninstall log, registration and shortcuts restored and verified; {kept.Count} foreign file(s) preserved{DescribeKept(kept)}. No automatic retry. Cause: {cause}");
+            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RollbackHealthPending,
+                $"Prior files, uninstall log, registration and shortcuts restored and verified; {kept.Count} item(s) not proven to be Setup's preserved{DescribeKept(kept)}. Waiting for {t.CurrentVersion} to confirm startup health. Cause: {cause}",
+                x => x with { LaunchedProcessId = null, LaunchedProcessStartUtcTicks = null });
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
-            TryTransition(t, InstallerUpdateState.RollbackFailed, "Backup and transaction retained for manual repair. " + failure.Message);
-            TryBlock(t.TransactionId, "The last update could not be rolled back. Reinstall Cadence Studio with Setup.");
-            return CoordinatorOutcome.RollbackFailed;
+            return FailRollback(t, "Backup and transaction retained for manual repair. " + failure.Message,
+                "The last update could not be rolled back. Reinstall Cadence Studio with Setup.");
         }
 
-        // Prove the restored version starts. Its own health handshake targets its own version.
+        // Prove the restored version starts. Its own health handshake targets its own version. The journal
+        // stays non-terminal until then, so an interruption here is always reconciled by the next start.
         Process? relaunched = null;
         try
         {
             var marker = t.HealthMarkerPath;
             if (File.Exists(marker)) File.Move(marker, Path.Combine(t.StagingRoot, $"health-target-{Guid.NewGuid():N}.json"));
             relaunched = LaunchForHealth(t, t.CurrentVersion, out var ticks);
+            t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RollbackHealthPending,
+                $"Launched restored {t.CurrentVersion} as PID {relaunched.Id}; waiting for transaction-bound health confirmation.",
+                x => x with { LaunchedProcessId = relaunched.Id, LaunchedProcessStartUtcTicks = ticks });
             var expected = new UpdateHealthHandshake.HealthExpectation(t.TransactionId, t.CurrentVersion, marker,
                 t.HealthToken, t.CreatedUtc, t.InstalledExecutable);
             if (!UpdateHealthHandshake.WaitForConfirmation(expected, relaunched, ticks, environment.HealthTimeout, out var error))
                 throw new IOException(error);
-            InstallerTransactionStore.Log(t, $"Restored {t.CurrentVersion} confirmed startup health as PID {relaunched.Id}.");
-            return CoordinatorOutcome.RolledBack;
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
-            TryTransition(t, InstallerUpdateState.RollbackFailed, "Files were restored but the prior version did not confirm health: " + failure.Message);
-            TryBlock(t.TransactionId, "Cadence Studio was restored but did not start correctly. Reinstall it with Setup.");
-            return CoordinatorOutcome.RollbackFailed;
+            return FailRollback(t, "Files were restored but the prior version did not confirm health: " + failure.Message,
+                "Cadence Studio was restored but did not start correctly. Reinstall it with Setup.");
         }
         finally { relaunched?.Dispose(); }
+
+        t = TryTransition(t, InstallerUpdateState.RolledBack,
+            $"Restored {t.CurrentVersion} confirmed startup health as PID {t.LaunchedProcessId}. No automatic retry. Cause: {cause}");
+        Quietly("release the restart block", () => InstallerUpdateBlock.ResolveRestart(t.TransactionId));
+        return CoordinatorOutcome.RolledBack;
+    }
+
+    /// <summary>
+    /// The block is written before the terminal state: an interruption between the two leaves a journal that
+    /// is reconciled (and blocked) again, never a terminal failure without a block.
+    /// </summary>
+    private CoordinatorOutcome FailRollback(InstallerUpdateTransaction t, string reason, string userMessage)
+    {
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            try
+            {
+                InstallerUpdateBlock.Write(t.TransactionId, InstallerUpdateBlockKind.RollbackFailed, userMessage, t.InstallRoot, environment.BootIdentity());
+                break;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                Record($"Could not write update block (attempt {attempt}): {exception.Message}");
+                Thread.Sleep(200);
+            }
+        }
+        TryTransition(t, InstallerUpdateState.RollbackFailed, reason);
+        return CoordinatorOutcome.RollbackFailed;
+    }
+
+    private CoordinatorOutcome Defer(InstallerUpdateTransaction t, string why)
+    {
+        Record($"Deferred in state {t.State}: {why}. The next application start reconciles.");
+        Quietly("log the deferral", () => InstallerTransactionStore.Log(t, "Deferred: " + why));
+        return CoordinatorOutcome.Deferred;
+    }
+
+    private void RetireObsoleteFiles(InstallerUpdateTransaction t)
+    {
+        var target = InstallReceipt.Read(t.InstallRoot);
+        if (target.Retired.Count == 0) return;
+        var outcome = PayloadRetirement.Apply(t.InstallRoot, target, InstallerUpdateHandoff.PriorReleaseReceipt(t));
+        InstallerTransactionStore.Log(t, $"Retired {outcome.Retired.Count} obsolete file(s){DescribeKept(outcome.Retired)}; kept {outcome.Kept.Count}{DescribeKept(outcome.Kept)}.");
+    }
+
+    /// <summary>
+    /// The version of a complete installation that is neither side of this transaction: only a Setup the
+    /// user ran afterwards can have produced it, and restoring the backup would undo that repair.
+    /// </summary>
+    private string? SupersededByManualSetup(InstallerUpdateTransaction t, string installRoot)
+    {
+        var registered = environment.Registration.ReadUserRegistration()?
+            .FirstOrDefault(v => string.Equals(v.Name, "DisplayVersion", StringComparison.OrdinalIgnoreCase))?.Data;
+        if (string.IsNullOrEmpty(registered) || registered == t.CurrentVersion || registered == t.TargetVersion) return null;
+        try { return InnoInstallationClassifier.Classify(environment.Registration, installRoot, registered).Version; }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException) { return null; }
+    }
+
+    private bool InstallationUnchanged(InstallerUpdateTransaction t, InstallationSnapshot snapshot)
+    {
+        try
+        {
+            return snapshot.InstallationUnchanged(SetupOwnership.From(t.TargetVersion, t.SetupLogPath, t.InstallRoot).Receipt) &&
+                   InstallationSnapshot.SameRegistration(environment.Registration.ReadUserRegistration() ?? [], snapshot.Registration);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Record("The installation could not be compared with the backup: " + exception.Message);
+            return false;
+        }
     }
 
     private static string DescribeKept(IReadOnlyList<string> kept) =>
         kept.Count == 0 ? string.Empty : " (" + string.Join(", ", kept.Take(20)) + (kept.Count > 20 ? ", ..." : string.Empty) + ")";
-
-    /// <summary>Ownership evidence for files the newer Setup introduced: its receipt (if it landed) plus every
-    /// destination Setup itself logged, plus Inno temporary files.</summary>
-    private static InstallReceipt SetupOwnedReceipt(InstallerUpdateTransaction t, string installRoot)
-    {
-        var owned = new InstallReceipt { FormatVersion = 1, Version = t.TargetVersion };
-        var receipt = ReadReceiptOrNull(installRoot);
-        if (receipt is not null && receipt.Version == t.TargetVersion)
-            foreach (var key in receipt.Files.Keys) owned.Files[key] = string.Empty;
-        if (File.Exists(t.SetupLogPath))
-        {
-            foreach (var line in File.ReadLines(t.SetupLogPath).Take(200_000))
-            {
-                var index = line.IndexOf("Dest filename: ", StringComparison.Ordinal);
-                if (index < 0) continue;
-                var path = line[(index + "Dest filename: ".Length)..].Trim();
-                try
-                {
-                    var full = UpdateTransactionPaths.Canonical(path);
-                    if (UpdateTransactionPaths.Within(full, installRoot))
-                        owned.Files[Path.GetRelativePath(installRoot, full).Replace('\\', '/')] = string.Empty;
-                }
-                catch (Exception exception) when (exception is InvalidDataException or ArgumentException or IOException) { }
-            }
-        }
-        foreach (var file in Directory.EnumerateFiles(installRoot, "is-*.tmp", SearchOption.AllDirectories))
-            if (InnoTemporary.IsMatch(Path.GetFileName(file)))
-                owned.Files[Path.GetRelativePath(installRoot, file).Replace('\\', '/')] = string.Empty;
-        return owned;
-    }
-
-    private static InstallReceipt? ReadReceiptOrNull(string installRoot)
-    {
-        try { return InstallReceipt.Read(installRoot); }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException) { return null; }
-    }
 
     private Process LaunchForHealth(InstallerUpdateTransaction t, string version, out long startTicks)
     {
@@ -424,34 +492,29 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         }
     }
 
-    private void WaitForAllInstalledApplicationsToExit(string executable)
+    private bool InstalledApplicationsExited(string executable)
     {
         var deadline = DateTime.UtcNow + environment.ApplicationExitTimeout;
         while (AnyInstalledApplicationRunning(executable))
         {
-            if (DateTime.UtcNow >= deadline) throw new IOException("Cadence Studio is still running; recovery will not race it.");
+            if (DateTime.UtcNow >= deadline) return false;
             Thread.Sleep(200);
         }
+        return true;
     }
 
-    private void WaitForRecordedSetupExit(InstallerUpdateTransaction t)
+    /// <summary>
+    /// Bounded wait until every part of Setup is affirmatively gone. "Could not tell" counts as running.
+    /// </summary>
+    private bool WaitForSetupQuiescence(InstallerUpdateTransaction t, out string active)
     {
-        if (t.SetupProcessId is not int pid || t.SetupProcessStartUtcTicks is not long ticks) return;
         var deadline = DateTime.UtcNow + environment.SetupTimeout;
         while (true)
         {
-            Process process;
-            try { process = Process.GetProcessById(pid); }
-            catch (ArgumentException) { return; }
-            using (process)
-            {
-                try
-                {
-                    if (process.HasExited || process.StartTime.ToUniversalTime().Ticks != ticks) return;
-                }
-                catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception) { return; }
-            }
-            if (DateTime.UtcNow >= deadline) throw new IOException("Setup from the interrupted transaction is still running.");
+            var observed = environment.ObserveSetup(t);
+            active = observed.Activity == SetupActivity.Unknown ? "Setup state cannot be established: " + observed.Detail : "Setup is still active: " + observed.Detail;
+            if (observed.Activity == SetupActivity.Quiet) return true;
+            if (DateTime.UtcNow >= deadline) return false;
             Thread.Sleep(250);
         }
     }
@@ -505,10 +568,26 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
                 {
                     if (!process.HasExited && UpdateTransactionPaths.Same(ProcessImage.PathOf(process), executable)) return true;
                 }
-                catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or InvalidDataException) { }
+                catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException) { }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    // Unreadable but alive in this session: it may be the installed copy, so assume it is.
+                    if (IsLiveInThisSession(process)) return true;
+                }
             }
         }
         return false;
+    }
+
+    private static bool IsLiveInThisSession(Process process)
+    {
+        try
+        {
+            using var self = Process.GetCurrentProcess();
+            return process.SessionId == self.SessionId && !process.HasExited;
+        }
+        catch (InvalidOperationException) { return false; }
+        catch (System.ComponentModel.Win32Exception) { return true; }
     }
 
     private string RegisteredInstallRoot()
@@ -520,11 +599,21 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         return UpdateTransactionPaths.Canonical(Path.TrimEndingDirectorySeparator(appPath));
     }
 
-    private static void RequireFreeSpace(string path, long bytes, string label)
+    /// <summary>
+    /// Free space needed per volume. The backup and Setup's new copies exist at the same time, so their
+    /// needs add up when both live on one volume, which is the default layout.
+    /// </summary>
+    public static IReadOnlyDictionary<string, long> RequiredSpace(string stagingRoot, string installRoot, long installedBytes, long installerBytes, long marginBytes)
     {
-        var drive = new DriveInfo(Path.GetPathRoot(path)!);
-        if (drive.AvailableFreeSpace < bytes)
-            throw new IOException($"Not enough free space for the {label} ({bytes / (1024 * 1024)} MiB required).");
+        var needs = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        void Need(string path, long bytes)
+        {
+            var volume = Path.GetPathRoot(path)!;
+            needs[volume] = checked(needs.GetValueOrDefault(volume, marginBytes) + bytes);
+        }
+        Need(stagingRoot, installedBytes);
+        Need(installRoot, checked(installedBytes + installerBytes));
+        return needs;
     }
 
     private void PurgeOlderBackups(string keepTransactionId)
@@ -559,9 +648,9 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         return bytes;
     }
 
-    private static IDisposable AcquireCoordinatorMutex()
+    private IDisposable AcquireCoordinatorMutex()
     {
-        var mutex = new Mutex(false, InstallerUpdateProtocol.CoordinatorMutexName);
+        var mutex = new Mutex(false, environment.CoordinatorMutexName);
         try
         {
             if (!mutex.WaitOne(TimeSpan.FromSeconds(5)))
@@ -593,10 +682,10 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         }
     }
 
-    private void TryBlock(string transactionId, string reason)
+    private void Quietly(string what, Action action)
     {
-        try { InstallerUpdateBlock.Write(transactionId, reason); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { Record("Could not write update block: " + exception.Message); }
+        try { action(); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException) { Record($"Could not {what}: {exception.Message}"); }
     }
 
     private void Record(string message)
@@ -626,19 +715,5 @@ public static class SafeDelete
             foreach (var child in Directory.GetDirectories(path)) Remove(child);
             Directory.Delete(path, recursive: false);
         }
-    }
-}
-
-/// <summary>Reads Windows' pending rename list (readable by standard users).</summary>
-[SupportedOSPlatform("windows")]
-public static class PendingRenames
-{
-    public static bool Mentions(string installRoot)
-    {
-        using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager", false);
-        if (key?.GetValue("PendingFileRenameOperations") is not string[] entries) return false;
-        var prefix = installRoot.TrimEnd('\\') + "\\";
-        return entries.Any(e => e.Replace(@"\??\", string.Empty, StringComparison.Ordinal)
-            .StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 }

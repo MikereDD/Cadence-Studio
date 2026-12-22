@@ -9,7 +9,7 @@ var root = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
 var version = File.ReadAllText(Path.Combine(root, "fake-version.txt")).Trim();
 File.AppendAllText(Path.Combine(root, "launches.log"), $"{DateTime.UtcNow:O} {version} {string.Join(' ', args)}{Environment.NewLine}");
 if (File.Exists(Path.Combine(root, "fake-unhealthy"))) return 3;
-if (args.Length == 0) { Thread.Sleep(1500); return 0; }
+if (args.Length == 0) { Thread.Sleep(300); return 0; }
 if (args.Length != 7 || args[0] != "--update-health" || args[1] != "--transaction-id" || args[3] != "--target-version" || args[5] != "--health-marker")
     return 13;
 var token = Environment.GetEnvironmentVariable("CADENCE_UPDATE_HEALTH_TOKEN");
@@ -30,5 +30,5 @@ var receipt = JsonSerializer.Serialize(new
 var temporary = expectedMarker + "." + Guid.NewGuid().ToString("N") + ".tmp";
 File.WriteAllText(temporary, receipt);
 File.Move(temporary, expectedMarker);
-Thread.Sleep(3000);
+Thread.Sleep(1200);
 return 0;

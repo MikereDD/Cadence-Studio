@@ -1,0 +1,5 @@
+{
+  "formatVersion": 1,
+  "comment": "Files earlier installer-managed releases shipped that later releases no longer do. Cumulative: keep an entry for as long as an installation that has the file can still update. See docs/UPDATER-INSTALLER-BRIDGE.md, 'Obsolete-file retirement'.",
+  "retired": []
+}

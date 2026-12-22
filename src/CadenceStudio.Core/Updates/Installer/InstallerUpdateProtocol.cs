@@ -46,6 +46,13 @@ public static class InstallerUpdateProtocol
     /// <summary>Only one coordinator may service an installation at a time.</summary>
     public const string CoordinatorMutexName = @"Local\CadenceStudio.InstallerUpdateCoordinator";
 
+    /// <summary>
+    /// SetupMutex names declared in installer/CadenceStudio.iss. Inno creates them for the whole Setup run
+    /// (including its worker process), so their existence means a Cadence Setup is active.
+    /// </summary>
+    public static IReadOnlyList<string> SetupMutexNames { get; } =
+        ["CadenceStudioSetup_B63B1A23", @"Global\CadenceStudioSetup_B63B1A23"];
+
     public const long MaximumInstallerBytes = 1024L * 1024 * 1024;
     public const int MaximumManifestBytes = 256 * 1024;
     public const int MaximumReceiptBytes = 4 * 1024 * 1024;

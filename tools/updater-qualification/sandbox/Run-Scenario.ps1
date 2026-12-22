@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidateSet('S1', 'S2', 'S3')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('S1', 'S2', 'S3', 'S4')][string]$Scenario)
 # Guest entry point (Windows Sandbox LogonCommand). Inputs (read-only):
 #   C:\Qual    qualification set from Build-QualificationSet.ps1 (artifacts\*, feeds\*)
 #   C:\Inputs  released v1.7.0 / v1.8.0 Setups, the bridge Setup + test signature, Verify-CadenceRelease.ps1,
@@ -58,11 +58,15 @@ try {
             Stop-Cadence
             Compare-Snapshot $snap (Get-TreeSnapshot $DefaultRoot) 'tampered installer changed nothing'
 
-            # Automatic update 1.8.1 -> 1.8.2 through the bridge
+            # Automatic update 1.8.1 -> 1.8.2 through the bridge. 1.8.2 retires one file 1.8.1 installed.
+            Check (Test-Path (Join-Path $DefaultRoot $RetiredFile)) 'file to be retired is installed by 1.8.1' $RetiredFile
+            Set-Content -LiteralPath (Join-Path $DefaultRoot 'user-plugin.dll') -Value 'undeclared foreign library'
             $t = Invoke-AutomaticUpdate 'seq202-1.8.2' 'auto 1.8.1->1.8.2' $TerminalStates
             Check ($t -and $t.State -eq 'Committed') 'auto 1.8.1->1.8.2 committed' $(if ($t) { $t.State })
             Test-Installation '1.8.2' -label 'after auto 1.8.2' -Desktop
             Test-Sentinels 'after auto 1.8.2'
+            Check (-not (Test-Path (Join-Path $DefaultRoot $RetiredFile))) 'declared, owned, unmodified obsolete file retired' $RetiredFile
+            Check (Test-Path (Join-Path $DefaultRoot 'user-plugin.dll')) 'undeclared library left alone'
             Test-RunningVersion '1.8.2' 'auto 1.8.2'
 
             # Authenticated but unhealthy 1.8.3: real Inno install, failed health, rollback to exact 1.8.2 state.
@@ -70,6 +74,7 @@ try {
             $snap = Get-TreeSnapshot $DefaultRoot
             $t = Invoke-AutomaticUpdate 'seq203-1.8.3-unhealthy' 'unhealthy 1.8.3' $TerminalStates
             Check ($t -and $t.State -eq 'RolledBack') 'unhealthy 1.8.3 rolled back' $(if ($t) { $t.State })
+            if ($t -and $t.State -eq 'RolledBack') { Test-RollbackOrder $t 'unhealthy 1.8.3' }
             Test-RunningVersion '1.8.2' 'after rollback'
             Stop-Cadence
             $after = Get-TreeSnapshot $DefaultRoot
@@ -147,6 +152,17 @@ try {
             Stop-Cadence
             Compare-Snapshot $snap (Get-TreeSnapshot $root) 'portable attempt changed nothing in the registered install'
 
+            # A junction inside the installation: refused before Setup, its target untouched.
+            $external = 'C:\External'; New-Item -ItemType Directory -Force $external | Out-Null
+            Set-Content (Join-Path $external 'is-EXTRN12345.tmp') 'external'
+            & cmd.exe /c mklink /J "$root\linked" $external | Out-Null
+            $t = Invoke-AutomaticUpdate 'seq202-1.8.2' 'junction' $TerminalStates
+            Check ($t -and $t.State -eq 'Failed') 'installation containing a junction refused unchanged' $(if ($t) { "$($t.State): $($t.Json.reason)" })
+            Check ((Get-Content (Join-Path $external 'is-EXTRN12345.tmp')) -eq 'external') 'junction target untouched'
+            Stop-Cadence
+            [IO.Directory]::Delete("$root\linked")
+            Compare-Snapshot $snap (Get-TreeSnapshot $root) 'junction attempt changed nothing in the installation'
+
             # Locked file during Setup: Setup fails or aborts; the coordinator restores the exact prior state.
             $locked = [IO.File]::Open((Join-Path $root 'CadenceStudio.dll'), 'Open', 'Read', 'Read')
             try {
@@ -155,7 +171,8 @@ try {
             Check ($t -and $t.State -in 'RolledBack', 'RebootPending') 'locked-file update did not commit a partial install' $(if ($t) { $t.State })
             Stop-Cadence
             if ($t -and $t.State -eq 'RolledBack') {
-                Compare-Snapshot $snap (Get-TreeSnapshot $root) 'locked-file rollback restored the exact prior state'
+                Test-RollbackOrder $t 'locked file'
+                Compare-Snapshot $snap (Get-TreeSnapshot $root) 'locked-file rollback restored the exact prior state' $t
                 Test-Installation '1.8.1' -root $root -label 'after locked-file rollback'
             }
 
@@ -184,7 +201,10 @@ try {
             Stop-Cadence
             $v = if ($t.State -eq 'Committed') { '1.8.2' } else { '1.8.1' }
             Test-Installation $v -root $root -label "after recovery ($($t.State))"
-            if ($t.State -eq 'RolledBack') { Compare-Snapshot $snap (Get-TreeSnapshot $root) 'interrupted rollback restored the exact prior state' }
+            if ($t.State -eq 'RolledBack') {
+                Test-RollbackOrder $t 'interrupted'
+                Compare-Snapshot $snap (Get-TreeSnapshot $root) 'interrupted rollback restored the exact prior state' $t
+            }
             Test-Sentinels 'after recovery' $root
 
             # Subsequent update completes normally after recovery.
@@ -196,6 +216,124 @@ try {
             Check (-not (Get-ChildItem -Recurse -Force -Filter 'installer-update-blocked.json' $ProfileRoot -ErrorAction SilentlyContinue)) 'no update block remains'
             Invoke-Uninstall $root 'S3'
             Test-Sentinels 'S3 after uninstall' -ProfileOnly
+        }
+        'S4' {
+            # ---- orphaned Setup worker; failed rollback, block and manual repair; small volume
+            $root = $DefaultRoot
+            Invoke-Setup $bridgeQual @() 'fresh qualification v1.8.1'
+            Test-Installation '1.8.1' -label 'S4 start'
+            Write-Sentinels
+            $exe = Join-Path $root 'CadenceStudio.exe'
+
+            function Start-Interrupted([string]$feed, [string]$label) {
+                Stop-Cadence
+                Set-Feed $feed
+                $before = Get-LatestTransaction
+                Start-Process $exe | Out-Null
+                $w = Open-Updates
+                $status = Invoke-UpdateCheck $w $label
+                Check ($status -like '*is available*') "$label update offered" $status
+                Invoke-UpdateInstall $w
+                Wait-TransactionState @('InstallerRunning') $(if ($before) { $before.Id }) 600
+            }
+            function Get-SetupWorker { @(Get-Process | Where-Object { $_.Name -like 'CadenceStudio-*-Setup.tmp' }) }
+
+            # The coordinator and Setup's stub die; the stub's worker keeps installing. Recovery must wait for it.
+            $t = Start-Interrupted 'seq202-1.8.2' 'orphan worker'
+            $deadline = (Get-Date).AddSeconds(60)
+            while (-not ($worker = Get-SetupWorker | Select-Object -First 1) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
+            Get-Process -Name CadenceStudio.Updater -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+            Get-Process | Where-Object { $_.Name -like 'CadenceStudio-*-Setup' } | ForEach-Object { $_.Kill() }
+            Check ($worker -and -not $worker.HasExited) 'Setup worker outlived its stub and the coordinator' $(if ($worker) { "PID $($worker.Id)" })
+            $null = $worker.Handle
+            Start-Process $exe | Out-Null
+            $worker.WaitForExit(600000) | Out-Null
+            $workerExit = $worker.ExitTime.ToUniversalTime()
+            Log "Setup worker exited $($workerExit.ToString('o')) with $($worker.ExitCode)"
+            # If the bounded wait deferred, the next start continues.
+            for ($i = 0; $i -lt 4; $i++) {
+                try { $t = Wait-TransactionState $TerminalStates '' 180; break } catch { Log "$_"; Stop-Cadence; Start-Process $exe | Out-Null }
+            }
+            Wait-NoCadenceUpdater
+            Save-Transaction $t 'orphan-worker'
+            Check ($t.State -in 'Committed', 'RolledBack') 'orphaned worker: reconciled after the worker ended' $t.State
+            $early = @(Get-Journal $t | Where-Object { $_ -match ' (RollingBack|InstalledVerified|HealthPending|RollbackHealthPending|RolledBack|Committed):' } |
+                Where-Object { ([DateTimeOffset]::Parse(($_ -split ' ')[0])).UtcDateTime -lt $workerExit })
+            Check ($early.Count -eq 0) 'orphaned worker: nothing was restored or judged while the worker was alive' ($early -join ' | ')
+            Stop-Cadence
+            Test-Installation $(if ($t.State -eq 'Committed') { '1.8.2' } else { '1.8.1' }) -label "orphaned worker ($($t.State))"
+            Test-Sentinels 'orphaned worker'
+            Check ($null -eq (Get-Block)) 'orphaned worker: updates not blocked'
+
+            # Back to 1.8.1, then an interruption whose backup is damaged: rollback must fail closed and block.
+            Invoke-Uninstall $root 'S4 reset'
+            Invoke-Setup $bridgeQual @() 'S4 reinstall v1.8.1'
+            Write-Sentinels
+            $t = Start-Interrupted 'seq204-1.8.2' 'damaged backup'
+            Start-Sleep -Milliseconds 2500
+            Get-Process -Name CadenceStudio.Updater -ErrorAction SilentlyContinue | ForEach-Object { & taskkill.exe /F /T /PID $_.Id | Out-Null }
+            Get-Process | Where-Object { $_.Name -like 'CadenceStudio-*-Setup*' } | ForEach-Object { try { $_.Kill() } catch {} }
+            Start-Sleep 2
+            $damaged = Join-Path (Split-Path -Parent $t.File) 'backup\files\CadenceStudio.Core.dll'
+            Check (Test-Path $damaged) 'damaged backup: snapshot holds the prior files'
+            Set-Content -LiteralPath $damaged -Value 'damaged'
+            $runner = Join-Path (Split-Path -Parent $t.File) 'runner\CadenceStudio.Updater.exe'
+            $p = Start-Process $runner -ArgumentList '--recover', '--transaction', "`"$($t.File)`"" -PassThru -Wait
+            $t = Get-LatestTransaction
+            Save-Transaction $t 'damaged-backup'
+            $block = Get-Block
+            if ($t.State -eq 'Committed') { Check $false 'damaged backup: Setup had already finished, scenario did not exercise a rollback' }
+            Check ($t.State -eq 'RollbackFailed' -and $block) 'damaged backup: rollback failed and automatic updates are blocked' "$($t.State), exit $($p.ExitCode): $($t.Json.reason)"
+            Stop-Cadence
+            Test-Sentinels 'damaged backup'
+
+            # Manual repair, then the repaired application: the only evidence that clears this block.
+            Start-Process $exe -ErrorAction SilentlyContinue | Out-Null; Start-Sleep 8; Stop-Cadence
+            Check ($null -ne (Get-Block)) 'block survives starting the damaged installation'
+            Invoke-Setup $bridgeQual @() 'manual repair with v1.8.1 Setup'
+            Test-Installation '1.8.1' -label 'manual repair'
+            Test-Sentinels 'manual repair'
+            Check ($null -ne (Get-Block)) 'block stays until the repaired application has started'
+            $t = Invoke-AutomaticUpdate 'seq205-1.8.2' 'after repair' $TerminalStates
+            Check ($t -and $t.State -eq 'Committed') 'automatic updates work again after the repair' $(if ($t) { $t.State })
+            Check ($null -eq (Get-Block)) 'block cleared by the repair'
+            Test-Installation '1.8.2' -label 'after repair'
+            Stop-Cadence
+            Invoke-Uninstall $root 'S4'
+
+            # A real volume that cannot hold the backup and the new files together: refused before Setup.
+            $disk = 'C:\small.vhdx'; $script = Join-Path $env:TEMP 'small.txt'
+            Set-Content $script "create vdisk file=$disk maximum=900 type=expandable`nselect vdisk file=$disk`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick`nassign letter=V"
+            Log ((& diskpart.exe /s $script | Out-String).Trim())
+            if (-not (Test-Path 'V:\')) { Log 'NOT RUN: this sandbox cannot attach a virtual disk; small-volume checks skipped' }
+            else {
+                $small = 'V:\Cadence Studio'
+                Invoke-Setup $bridgeQual @(('/DIR="{0}"' -f $small)) 'v1.8.1 on a small volume'
+                $free = (Get-PSDrive V).Free
+                if ($free -gt 200MB) { & fsutil.exe file createnew 'V:\filler.bin' ($free - 200MB) | Out-Null }
+                Log "V: free $((Get-PSDrive V).Free) of 900 MB"
+                $snap = Get-TreeSnapshot $small
+                $t = Invoke-AutomaticUpdate 'seq206-1.8.2' 'small volume' $TerminalStates
+                Check ($t -and $t.State -eq 'Failed' -and $t.Json.reason -like '*free space*') 'small volume: refused before Setup for lack of space' $(if ($t) { "$($t.State): $($t.Json.reason)" })
+                Stop-Cadence
+                Compare-Snapshot $snap (Get-TreeSnapshot $small) 'small volume: installation unchanged'
+
+                # Space disappears while Setup runs. Never a silent partial install: either restored, or failed and blocked.
+                Remove-Item 'V:\filler.bin' -ErrorAction SilentlyContinue
+                $exe = Join-Path $small 'CadenceStudio.exe'
+                $t = Start-Interrupted 'seq206-1.8.2' 'disk full'
+                & fsutil.exe file createnew 'V:\filler.bin' ((Get-PSDrive V).Free - 1MB) | Out-Null
+                Log "V: free $((Get-PSDrive V).Free) during Setup"
+                $t = Wait-TransactionState $TerminalStates '' 900
+                Wait-NoCadenceUpdater
+                Save-Transaction $t 'disk-full'
+                Remove-Item 'V:\filler.bin' -ErrorAction SilentlyContinue
+                Stop-Cadence
+                Log "disk full outcome: $($t.State): $($t.Json.reason)"
+                if ($t.State -eq 'RolledBack') { Compare-Snapshot $snap (Get-TreeSnapshot $small) 'disk full: prior state restored' $t }
+                elseif ($t.State -eq 'Committed') { Test-Installation '1.8.2' -root $small -label 'disk full (Setup had finished writing)' }
+                else { Check ($t.State -eq 'RollbackFailed' -and (Get-Block)) 'disk full: failure reported and updates blocked' $t.State }
+            }
         }
     }
 } catch {

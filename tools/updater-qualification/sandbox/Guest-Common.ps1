@@ -46,15 +46,32 @@ function Get-TreeSnapshot([string]$root) {
     $all = ($lines -join "`n") + "`n--reg--`n" + $regText
     [pscustomobject]@{ Files = $lines.Count; Lines = @($lines) + @('--reg--') + @($regText -split "`n"); Hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($all))).Replace('-', '') }
 }
-function Compare-Snapshot($before, $after, [string]$label) {
+# With -Transaction (a rollback after Setup was killed), the one permitted difference is a partly written
+# Inno temporary file: nothing proves who wrote it, so it must be preserved, and updater.log must name it.
+function Compare-Snapshot($before, $after, [string]$label, $Transaction) {
     $same = $before.Hash -eq $after.Hash
+    $residue = @()
+    if (-not $same -and $Transaction) {
+        $journal = Get-Content -Raw -LiteralPath (Join-Path (Split-Path -Parent $Transaction.File) 'updater.log')
+        $diff = @(Compare-Object $before.Lines $after.Lines)
+        $residue = @($diff | Where-Object { $_.SideIndicator -eq '=>' -and $_.InputObject -match '(^|\\)(is-[A-Z0-9]+\.tmp)\|' -and $journal.Contains($Matches[2]) })
+        $same = $diff.Count -gt 0 -and $residue.Count -eq $diff.Count
+    }
     if (-not $same) {
         $name = $label -replace '[^A-Za-z0-9.-]', '_'
         Compare-Object $before.Lines $after.Lines | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" } |
             Set-Content (Join-Path $Out "snapshot-diff-$name.txt")
     }
-    Check $same $label "$($before.Files) files"
+    Check $same $label "$($before.Files) files$(if ($residue.Count) { "; preserved and reported: " + (($residue.InputObject) -join ', ') })"
 }
+function Get-Journal($t) { @(Get-Content -LiteralPath (Join-Path (Split-Path -Parent $t.File) 'updater.log')) }
+function Test-RollbackOrder($t, [string]$label) {
+    $states = @(Get-Journal $t | ForEach-Object { if ($_ -match ' -> \S+ (\w+):') { $Matches[1] } })
+    $restored = [array]::IndexOf($states, 'RollbackHealthPending'); $done = [array]::IndexOf($states, 'RolledBack')
+    Check ($restored -ge 0 -and $done -gt $restored) "$label recorded RolledBack only after restored health was confirmed" ($states -join ' > ')
+}
+function Get-Block { Get-ChildItem -Recurse -Force -Filter 'installer-update-blocked.json' $ProfileRoot -ErrorAction SilentlyContinue | Select-Object -First 1 }
+$RetiredFile = 'Microsoft.Web.WebView2.Wpf.xml'
 function Test-Installation([string]$version, [string]$root = $DefaultRoot, [string]$label, [switch]$Desktop) {
     $reg = Get-Registration
     Check ($null -ne $reg -and $reg.DisplayVersion -eq $version) "$label registration DisplayVersion $version" $(if ($reg) { $reg.DisplayVersion })

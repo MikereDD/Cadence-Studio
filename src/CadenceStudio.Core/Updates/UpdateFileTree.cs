@@ -45,7 +45,39 @@ internal sealed class UpdateFileTree : IDisposable
         Pin(parent);
     }
 
-    public Dictionary<string, string> Inventory(string root, bool installed = false)
+    /// <summary>
+    /// Every file and directory below <paramref name="root"/> without following any reparse point.
+    /// With <paramref name="onReparsePoint"/> null, encountering one is an error.
+    /// </summary>
+    public static (List<string> Files, List<string> Directories) Enumerate(string root, Action<string>? onReparsePoint = null)
+    {
+        UpdateTransactionPaths.Canonical(root);
+        var files = new List<string>();
+        var directories = new List<string>();
+        Walk(root);
+        return (files, directories);
+        void Walk(string dir)
+        {
+            foreach (var path in Directory.EnumerateFileSystemEntries(dir))
+            {
+                var attributes = File.GetAttributes(path);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    if (onReparsePoint is null)
+                        throw new InvalidDataException("Reparse points are not permitted in update paths.");
+                    onReparsePoint(Path.GetRelativePath(root, path).Replace('\\', '/'));
+                }
+                else if ((attributes & FileAttributes.Directory) != 0)
+                {
+                    directories.Add(path);
+                    Walk(path);
+                }
+                else files.Add(path);
+            }
+        }
+    }
+
+    public Dictionary<string, string> Inventory(string root, bool installed = false, Action<string>? onReparsePoint = null)
     {
         Pin(root);
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -58,12 +90,18 @@ internal sealed class UpdateFileTree : IDisposable
             {
                 var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
                 if (installed && (relative.Equals(".cadence-previous", StringComparison.OrdinalIgnoreCase) || relative.Equals(".cadence-update.lock", StringComparison.OrdinalIgnoreCase))) continue;
+                if (onReparsePoint is not null && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                {
+                    onReparsePoint(relative);
+                    continue;
+                }
                 UpdateTransactionPaths.Canonical(path);
                 if (Directory.Exists(path)) Walk(path);
                 else
                 {
                     using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    result.Add(relative, UpdateMaterials.Hash(source));
+                    if (!result.TryAdd(relative, UpdateMaterials.Hash(source)))
+                        throw new InvalidDataException("Files differ only by letter case: " + relative);
                     if (result.Count > 20000) throw new InvalidDataException("Too many installed files.");
                 }
             }

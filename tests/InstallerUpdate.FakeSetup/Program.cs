@@ -8,6 +8,26 @@ var plan = JsonDocument.Parse(File.ReadAllText(planPath)).RootElement;
 string S(string name) => plan.GetProperty(name).GetString()!;
 var expected = new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCANCEL", "/SP-", "/NOCLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS" };
 if (args.Length != 8 || !args.Take(7).SequenceEqual(expected) || !args[7].StartsWith("/LOG=", StringComparison.Ordinal)) return 90;
+// Inno's real shape: the stub starts a worker extracted to %TEMP%\is-*.tmp\<name>.tmp that does the work.
+// "orphanWorker" lets the stub die at once while the worker lives on for the given milliseconds first;
+// "workerName" gives the worker another name, as for a helper process.
+if (plan.TryGetProperty("orphanWorker", out var orphan) && orphan.GetInt32() > 0)
+{
+    if (Environment.GetEnvironmentVariable("CADENCE_FAKE_SETUP_WORKER") is null)
+    {
+        var self = Environment.ProcessPath!;
+        var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "is-" + Convert.ToHexString(Guid.NewGuid().ToByteArray())[..10] + ".tmp")).FullName;
+        var name = plan.TryGetProperty("workerName", out var n) && n.GetString() is { Length: > 0 } custom ? custom : Path.ChangeExtension(Path.GetFileName(self), ".tmp");
+        var worker = Path.Combine(directory, name);
+        File.Copy(self, worker);
+        var start = new System.Diagnostics.ProcessStartInfo(worker) { UseShellExecute = false };
+        foreach (var argument in args) start.ArgumentList.Add(argument);
+        start.Environment["CADENCE_FAKE_SETUP_WORKER"] = "1";
+        System.Diagnostics.Process.Start(start)!.Dispose();
+        return 1;
+    }
+    Thread.Sleep(orphan.GetInt32());
+}
 var log = args[7][5..];
 File.WriteAllText(S("ranMarker"), string.Join(' ', args));
 using var writer = new StreamWriter(log) { AutoFlush = true };
@@ -41,6 +61,11 @@ foreach (var value in values)
 values.Add(new() { ["Name"] = "Inno Setup: Setup Version", ["Kind"] = "String", ["Data"] = "fake-6.7.3" });
 values = values.GroupBy(v => v["Name"]).Select(g => g.Last()).ToList();
 File.WriteAllText(registration, JsonSerializer.Serialize(values));
-File.WriteAllText(Path.Combine(S("groupDirectory"), "Cadence Studio.lnk"), "shortcut-" + S("version"));
+foreach (var shortcut in new[] { "Cadence Studio.lnk" }.Concat(plan.TryGetProperty("extraShortcut", out var extra) && extra.GetString() is { Length: > 0 } e ? [e] : []))
+{
+    writer.WriteLine("-- Icon entry --");
+    writer.WriteLine("Dest filename: " + Path.Combine(S("groupDirectory"), shortcut));
+    File.WriteAllText(Path.Combine(S("groupDirectory"), shortcut), "shortcut-" + S("version"));
+}
 writer.WriteLine("Installation process succeeded.");
 return plan.GetProperty("exitCode").GetInt32();

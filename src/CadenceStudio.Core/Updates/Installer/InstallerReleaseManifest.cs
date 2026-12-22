@@ -41,7 +41,10 @@ public sealed class InstallerReleaseManifest
         try
         {
             using (var document = JsonDocument.Parse(authenticatedBytes.ToArray(), new JsonDocumentOptions { MaxDepth = 16 }))
+            {
                 JsonGuards.RejectDuplicates(document.RootElement);
+                JsonGuards.RejectNulls(document.RootElement, "mandatoryReason", "authenticodeSignerThumbprint");
+            }
             return JsonSerializer.Deserialize<InstallerReleaseManifest>(authenticatedBytes, Json)
                 ?? throw new InvalidDataException("Installer manifest is empty.");
         }
@@ -67,6 +70,31 @@ public sealed class InstallerPackage
 
 internal static class JsonGuards
 {
+    /// <summary>
+    /// An explicit null bypasses a property's default value and would surface later as a null reference.
+    /// Only the named properties may be null.
+    /// </summary>
+    public static void RejectNulls(JsonElement value, params string[] nullable)
+    {
+        if (value.ValueKind == JsonValueKind.Null) throw new InvalidDataException("JSON document or array element is null.");
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in value.EnumerateObject())
+            {
+                if (property.Value.ValueKind == JsonValueKind.Null)
+                {
+                    if (nullable.Contains(property.Name, StringComparer.Ordinal)) continue;
+                    throw new InvalidDataException("Required JSON property is null: " + property.Name);
+                }
+                RejectNulls(property.Value, nullable);
+            }
+        }
+        else if (value.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in value.EnumerateArray()) RejectNulls(item, nullable);
+        }
+    }
+
     public static void RejectDuplicates(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Object)

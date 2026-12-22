@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The production HttpsInstallerUpdateFeed over real TLS against a loopback server that stands in for
+       GitHub. Qualification credentials only; this is not production HTTPS verification.
+       See docs/UPDATER-PRODUCTION-HTTPS-VERIFICATION.md. -->
+  <PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><OutputType>Exe</OutputType><AssemblyName>CadenceStudio.InstallerFeed.Tests</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/UpdateIsolationHarness.cs" Link="UpdateIsolationHarness.cs" />
+    <ProjectReference Include="../SigningFixture.Core/SigningFixture.Core.csproj" />
+    <None Include="../SigningFixture.Core/test-only-private.pem" Link="test-only-private.pem" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -48,7 +48,9 @@ public sealed class InstallerUpdateDiscovery(IInstallerUpdateFeed feed, Manifest
             var authorization = ReleaseManifestAuthentication.VerifyExact(manifestBytes, signature);
             var manifest = InstallerReleaseManifest.Parse(manifestBytes);
             var selection = InstallerManifestValidator.Validate(manifest, UpdateMaterials.Architecture, installedVersion);
-            replayStore.Observe(manifest.ManifestSequence, ReleaseManifestAuthentication.ComputeSha256(manifestBytes), manifest.PublishedAt);
+            // May wait briefly for another process; keep that off the caller's (UI) thread.
+            await Task.Run(() => replayStore.Observe(manifest.ManifestSequence,
+                ReleaseManifestAuthentication.ComputeSha256(manifestBytes), manifest.PublishedAt), cancellationToken);
             return selection.Eligibility switch
             {
                 InstallerEligibility.Eligible => new(InstallerCheckState.UpdateAvailable,
@@ -67,6 +69,11 @@ public sealed class InstallerUpdateDiscovery(IInstallerUpdateFeed feed, Manifest
         catch (InvalidDataException exception)
         {
             return new(InstallerCheckState.Rejected, "Update metadata was rejected: " + exception.Message);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Nothing was recorded as trusted, so nothing is offered.
+            return new(InstallerCheckState.Failed, "Update check could not record trusted state: " + exception.Message);
         }
     }
 }

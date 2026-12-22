@@ -30,6 +30,14 @@ public static class InstallerUpdateService
         {
             var interrupted = InstallerUpdateRecovery.Find(InstallRoot);
             if (interrupted is null) return false;
+            if (interrupted.State == InstallerUpdateState.RebootPending && !interrupted.RestartedSince)
+            {
+                // The files Windows will replace at restart are still the old ones; do not run a mixed installation.
+                log("An installer update is waiting for a Windows restart.");
+                System.Windows.MessageBox.Show("Restart Windows to finish the Cadence Studio update.", "Cadence Studio",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                return true;
+            }
             log($"Interrupted installer update found in state {interrupted.State}; handing it to its staged coordinator for one recovery attempt.");
             StartRunner(interrupted.RunnerExecutable, "--recover", interrupted.TransactionFile);
             return true;
@@ -41,7 +49,10 @@ public static class InstallerUpdateService
         }
     }
 
-    /// <summary>Returns the active block reason, clearing it first if the running installation verifies completely.</summary>
+    /// <summary>
+    /// Returns the active block reason. The block is cleared first only when there is affirmative evidence of
+    /// recovery (Setup was run again, or Windows restarted and the update finished) and the installation verifies.
+    /// </summary>
     public static string? RefreshBlock()
     {
         InstallerUpdateBlock.TryClear(() =>
@@ -55,7 +66,7 @@ public static class InstallerUpdateService
             {
                 return false;
             }
-        });
+        }, InstallRoot);
         return InstallerUpdateBlock.Read();
     }
 

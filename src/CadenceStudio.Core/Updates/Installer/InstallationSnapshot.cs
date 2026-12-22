@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 
 namespace CadenceStudio.Core.Updates.Installer;
 
@@ -30,12 +29,18 @@ public sealed class ShortcutRecord
 /// </summary>
 public sealed class InstallationSnapshot
 {
-    private static readonly Regex InnoUninstallerFile = new(@"^unins[0-9]{3}\.(exe|dat|msg)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
     public required int FormatVersion { get; init; }
     public required string InstallRoot { get; init; }
-    public required Dictionary<string, string> Files { get; init; }
+
+    /// <summary>Relative path → SHA-256, always with Windows path identity, including after deserialization.</summary>
+    public required Dictionary<string, string> Files
+    {
+        get => _files;
+        init => _files = WindowsPathIdentity.Map(value, "Backup file list");
+    }
+    private readonly Dictionary<string, string> _files = new(WindowsPathIdentity.Comparer);
     public required List<string> Directories { get; init; }
     public required List<RegistryValueSnapshot> Registration { get; init; }
     public required string GroupDirectory { get; init; }
@@ -48,10 +53,11 @@ public sealed class InstallationSnapshot
     private static string ShortcutBackup(string backupRoot, string location, string name) =>
         Path.Combine(backupRoot, "shortcuts", location, name);
 
+    /// <summary>Size of the installation tree. A reparse point anywhere inside it is refused, never followed.</summary>
     public static long MeasureBytes(string installRoot)
     {
         long total = 0;
-        foreach (var file in Directory.EnumerateFiles(installRoot, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
+        foreach (var file in UpdateFileTree.Enumerate(installRoot).Files)
             total = checked(total + new FileInfo(file).Length);
         return total;
     }
@@ -67,8 +73,8 @@ public sealed class InstallationSnapshot
         tree.Pin(installRoot);
         tree.Pin(FilesRoot(backupRoot));
         var files = tree.Inventory(installRoot);
-        var directories = Directory.EnumerateDirectories(installRoot, "*", SearchOption.AllDirectories)
-            .Select(d => Path.GetRelativePath(installRoot, UpdateTransactionPaths.Canonical(d)).Replace('\\', '/'))
+        var directories = UpdateFileTree.Enumerate(installRoot).Directories
+            .Select(d => Path.GetRelativePath(installRoot, d).Replace('\\', '/'))
             .OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var (relative, hash) in files)
             tree.Copy(tree.Resolve(installRoot, relative), tree.Resolve(FilesRoot(backupRoot), relative), hash);
@@ -80,6 +86,7 @@ public sealed class InstallationSnapshot
         if (groupExisted)
         {
             UpdateTransactionPaths.Canonical(shortcuts.GroupDirectory);
+            tree.Pin(shortcuts.GroupDirectory);
             foreach (var link in Directory.GetFiles(shortcuts.GroupDirectory, "*.lnk", SearchOption.TopDirectoryOnly))
                 records.Add(BackupShortcut(backupRoot, "group", link));
         }
@@ -112,7 +119,21 @@ public sealed class InstallationSnapshot
         var path = UpdateTransactionPaths.Canonical(SnapshotPath(backupRoot));
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length is <= 0 or > 16 * 1024 * 1024) throw new InvalidDataException("Backup snapshot size is invalid.");
-        var snapshot = JsonSerializer.Deserialize<InstallationSnapshot>(stream, Json) ?? throw new InvalidDataException("Backup snapshot is empty.");
+        InstallationSnapshot snapshot;
+        try
+        {
+            using (var document = JsonDocument.Parse(stream))
+            {
+                JsonGuards.RejectDuplicates(document.RootElement);
+                JsonGuards.RejectNulls(document.RootElement);
+            }
+            stream.Position = 0;
+            snapshot = JsonSerializer.Deserialize<InstallationSnapshot>(stream, Json) ?? throw new InvalidDataException("Backup snapshot is empty.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException("Backup snapshot JSON is invalid.", exception);
+        }
         if (snapshot.FormatVersion != 1 || !UpdateTransactionPaths.Same(snapshot.InstallRoot, expectedInstallRoot))
             throw new InvalidDataException("Backup snapshot does not describe this installation.");
         foreach (var relative in snapshot.Files.Keys.Concat(snapshot.Directories)) InstallReceipt.ValidateRelative(relative);
@@ -124,37 +145,41 @@ public sealed class InstallationSnapshot
     }
 
     /// <summary>True when the installation is byte-identical to the snapshot for every prior file and no file
-    /// owned by <paramref name="newReceipt"/> was added (i.e. Setup changed nothing).</summary>
-    public bool InstallationUnchanged(InstallReceipt? newReceipt)
+    /// owned by <paramref name="setupOwned"/> was added (i.e. Setup changed nothing).</summary>
+    public bool InstallationUnchanged(InstallReceipt? setupOwned)
     {
         using var tree = new UpdateFileTree();
-        var current = tree.Inventory(InstallRoot);
+        var current = tree.Inventory(InstallRoot, onReparsePoint: _ => { });
         foreach (var (relative, hash) in Files)
             if (!current.TryGetValue(relative, out var now) || !string.Equals(now, hash, StringComparison.OrdinalIgnoreCase)) return false;
-        return current.Keys.All(relative => Files.ContainsKey(relative) || !IsSetupOwned(relative, newReceipt));
+        return current.All(file => Files.ContainsKey(file.Key) || !IsSetupOwned(file.Key, file.Value, setupOwned));
     }
 
-    private bool IsSetupOwned(string relative, InstallReceipt? newReceipt) =>
-        (newReceipt?.Files.ContainsKey(relative) ?? false) ||
-        (!relative.Contains('/') && (InnoUninstallerFile.IsMatch(relative) ||
-            string.Equals(relative, InstallerUpdateProtocol.ReceiptFileName, StringComparison.OrdinalIgnoreCase)));
+    /// <summary>
+    /// A path Setup logged is Setup's whatever it holds; a path known only from the new receipt is Setup's
+    /// only when it holds exactly the receipt's bytes. Nothing is inferred from a file's name.
+    /// </summary>
+    private static bool IsSetupOwned(string relative, string hash, InstallReceipt? setupOwned) =>
+        setupOwned is not null && setupOwned.Files.TryGetValue(relative, out var required) &&
+        (required.Length == 0 || string.Equals(required, hash, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// Restores the complete prior Inno state. Files added by the newer Setup (per its receipt, or Inno's
-    /// own uninstaller files) are removed; foreign files are never removed. Returns foreign files that
-    /// appeared during the transaction and were deliberately kept.
+    /// Restores the complete prior Inno state. Files and shortcuts the newer Setup is proven to have added
+    /// (<see cref="SetupOwnership"/>) are removed. Everything else that appeared during the transaction,
+    /// including reparse points, which are never followed, is foreign: it is kept and returned.
     /// </summary>
-    public IReadOnlyList<string> Restore(string backupRoot, IInnoRegistrationStore registrationStore, InstallReceipt? newReceipt)
+    public IReadOnlyList<string> Restore(string backupRoot, IInnoRegistrationStore registrationStore, InstallReceipt? setupOwned,
+        IReadOnlySet<string>? setupShortcuts = null)
     {
         var kept = new List<string>();
         using (var tree = new UpdateFileTree())
         {
             tree.Pin(InstallRoot);
             tree.Pin(FilesRoot(backupRoot));
-            var current = tree.Inventory(InstallRoot);
+            var current = tree.Inventory(InstallRoot, onReparsePoint: kept.Add);
             foreach (var relative in current.Keys.Where(r => !Files.ContainsKey(r)).ToList())
             {
-                if (IsSetupOwned(relative, newReceipt))
+                if (IsSetupOwned(relative, current[relative], setupOwned))
                 {
                     var path = tree.Resolve(InstallRoot, relative);
                     File.SetAttributes(path, FileAttributes.Normal);
@@ -170,21 +195,17 @@ public sealed class InstallationSnapshot
             foreach (var (relative, hash) in Files) UpdateFileTree.Verify(tree.Resolve(InstallRoot, relative), hash);
         }
 
-        var priorDirectories = new HashSet<string>(Directories, StringComparer.OrdinalIgnoreCase);
-        foreach (var directory in Directory.EnumerateDirectories(InstallRoot, "*", SearchOption.AllDirectories)
-                     .OrderByDescending(d => d.Length).ToList())
-        {
-            var relative = Path.GetRelativePath(InstallRoot, directory).Replace('\\', '/');
-            UpdateTransactionPaths.Canonical(directory);
-            if (!priorDirectories.Contains(relative) && !Directory.EnumerateFileSystemEntries(directory).Any())
-                Directory.Delete(directory, recursive: false);
-        }
+        if (setupOwned is not null)
+            PayloadRetirement.RemoveEmptyParents(InstallRoot, setupOwned.Files.Keys.Where(k => !Files.ContainsKey(k)),
+                new HashSet<string>(Directories, WindowsPathIdentity.Comparer));
+        foreach (var directory in Directories)
+            Directory.CreateDirectory(InstallReceipt.Resolve(InstallRoot, directory));
 
         registrationStore.RestoreUserRegistration(Registration);
         var restored = registrationStore.ReadUserRegistration() ?? throw new IOException("Registration disappeared during restore.");
         if (!SameRegistration(restored, Registration)) throw new IOException("Restored registration does not match the snapshot.");
 
-        RestoreShortcuts(backupRoot);
+        RestoreShortcuts(backupRoot, setupShortcuts, kept);
         return kept;
     }
 
@@ -195,24 +216,30 @@ public sealed class InstallationSnapshot
             .All(p => string.Equals(p.First.Name, p.Second.Name, StringComparison.OrdinalIgnoreCase) &&
                       p.First.Kind == p.Second.Kind && p.First.Data == p.Second.Data);
 
-    private void RestoreShortcuts(string backupRoot)
+    private void RestoreShortcuts(string backupRoot, IReadOnlySet<string>? setupShortcuts, List<string> kept)
     {
+        using var tree = new UpdateFileTree();
+        void RemoveIfSetupOwned(string link)
+        {
+            if ((setupShortcuts?.Contains(link) ?? false) && (File.GetAttributes(link) & FileAttributes.ReparsePoint) == 0) File.Delete(link);
+            else kept.Add(link);
+        }
         var groupRecords = Shortcuts.Where(s => s.Location == "group").ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
         if (Directory.Exists(GroupDirectory))
         {
-            UpdateTransactionPaths.Canonical(GroupDirectory);
+            tree.Pin(GroupDirectory);
             foreach (var link in Directory.GetFiles(GroupDirectory, "*.lnk", SearchOption.TopDirectoryOnly))
-                if (!groupRecords.ContainsKey(Path.GetFileName(link))) File.Delete(link);
+                if (!groupRecords.ContainsKey(Path.GetFileName(link))) RemoveIfSetupOwned(link);
         }
-        if (groupRecords.Count > 0) Directory.CreateDirectory(GroupDirectory);
         foreach (var record in groupRecords.Values)
-            RestoreShortcut(ShortcutBackup(backupRoot, "group", record.Name), Path.Combine(GroupDirectory, record.Name), record.Sha256);
+            RestoreShortcut(tree, ShortcutBackup(backupRoot, "group", record.Name), Path.Combine(GroupDirectory, record.Name), record.Sha256);
+        tree.Dispose(); // releases the directory so that an empty one can be removed
         if (!GroupDirectoryExisted && Directory.Exists(GroupDirectory) && !Directory.EnumerateFileSystemEntries(GroupDirectory).Any())
             Directory.Delete(GroupDirectory);
 
         var desktop = Shortcuts.FirstOrDefault(s => s.Location == "desktop");
-        if (desktop is not null) RestoreShortcut(ShortcutBackup(backupRoot, "desktop", desktop.Name), DesktopShortcut, desktop.Sha256);
-        else if (File.Exists(DesktopShortcut)) File.Delete(DesktopShortcut);
+        if (desktop is not null) RestoreShortcut(tree, ShortcutBackup(backupRoot, "desktop", desktop.Name), DesktopShortcut, desktop.Sha256);
+        else if (File.Exists(DesktopShortcut)) RemoveIfSetupOwned(DesktopShortcut);
     }
 
     private static ShortcutRecord BackupShortcut(string backupRoot, string location, string path)
@@ -228,11 +255,14 @@ public sealed class InstallationSnapshot
         return new ShortcutRecord { Location = location, Name = name, Sha256 = hash };
     }
 
-    private static void RestoreShortcut(string source, string destination, string hash)
+    /// <summary>
+    /// Refuses a destination that is, or lies below, a reparse point. The verified copy is written to a new
+    /// file and swapped in with the directory pinned, so no existing link target is ever written through.
+    /// </summary>
+    private static void RestoreShortcut(UpdateFileTree tree, string source, string destination, string hash)
     {
+        UpdateTransactionPaths.Canonical(destination);
         if (File.Exists(destination) && InstallerMaterials.Sha256File(destination) == hash) return;
-        if (InstallerMaterials.Sha256File(source) != hash) throw new InvalidDataException("Shortcut backup changed.");
-        File.Copy(source, destination, overwrite: true);
-        if (InstallerMaterials.Sha256File(destination) != hash) throw new IOException("Shortcut restore verification failed.");
+        tree.Copy(source, destination, hash);
     }
 }

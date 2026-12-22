@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('S1', 'S2', 'S3')][string]$Scenario,
+    [Parameter(Mandatory)][ValidateSet('S1', 'S2', 'S3', 'S4')][string]$Scenario,
     [Parameter(Mandatory)][string]$QualRoot,          # output of Build-QualificationSet.ps1
     [Parameter(Mandatory)][string]$EvidenceRoot,
     [Parameter(Mandatory)][string]$Released170Setup,

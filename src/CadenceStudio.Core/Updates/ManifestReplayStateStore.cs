@@ -7,6 +7,7 @@ public sealed class ManifestReplayStateStore
 {
     private const int StateFormatVersion = 1;
     private const int MaximumStateBytes = 8 * 1024;
+    private const int LockTimeoutMilliseconds = 2000;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -42,7 +43,7 @@ public sealed class ManifestReplayStateStore
         UpdateTransactionPaths.RejectReparsePoints(_root);
         UpdateTransactionPaths.Canonical(StatePath);
         var lockPath = UpdateTransactionPaths.Canonical(Path.Combine(_root, "manifest-state.lock"));
-        using var lease = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var lease = AcquireLease(lockPath);
 
         ManifestReplayState? current = null;
         if (File.Exists(StatePath)) current = ReadState();
@@ -85,6 +86,25 @@ public sealed class ManifestReplayStateStore
         if (!File.Exists(StatePath)) return null;
         var state = ReadState();
         return (state.HighestManifestSequence, state.ManifestSha256);
+    }
+
+    /// <summary>
+    /// Another Cadence process may be recording a manifest at the same moment. Contention is waited out
+    /// for a bounded time; a lock that stays held is reported as busy and never treated as success.
+    /// </summary>
+    private static FileStream AcquireLease(string lockPath)
+    {
+        var deadline = Environment.TickCount64 + LockTimeoutMilliseconds;
+        while (true)
+        {
+            try { return new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException exception) when ((exception.HResult & 0xFFFF) is 32 or 33)
+            {
+                if (Environment.TickCount64 >= deadline)
+                    throw new IOException("Update trust state is in use by another Cadence Studio process.", exception);
+                Thread.Sleep(50);
+            }
+        }
     }
 
     private ManifestReplayState ReadState()
