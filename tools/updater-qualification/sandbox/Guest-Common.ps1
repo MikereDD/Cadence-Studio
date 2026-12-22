@@ -255,8 +255,9 @@ function Set-Feed([string]$feedName) {
 }
 function Get-LatestTransaction {
     if (-not (Test-Path $UpdatesRoot)) { return $null }
-    $f = Get-ChildItem -LiteralPath $UpdatesRoot -Directory | ForEach-Object { Join-Path $_.FullName 'transaction.json' } |
-        Where-Object { Test-Path $_ } | Sort-Object { (Get-Item $_).CreationTimeUtc } | Select-Object -Last 1
+    # By directory: the journal itself is a new file after every write.
+    $f = Get-ChildItem -LiteralPath $UpdatesRoot -Directory | Sort-Object CreationTimeUtc | ForEach-Object { Join-Path $_.FullName 'transaction.json' } |
+        Where-Object { Test-Path $_ } | Select-Object -Last 1
     if (-not $f) { return $null }
     $json = $null
     for ($i = 0; $i -lt 10 -and -not $json; $i++) { try { $json = Get-Content -Raw -LiteralPath $f | ConvertFrom-Json } catch { Start-Sleep -Milliseconds 200 } }

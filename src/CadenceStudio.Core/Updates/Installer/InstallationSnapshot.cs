@@ -114,6 +114,18 @@ public sealed class InstallationSnapshot
         return snapshot;
     }
 
+    /// <summary>The installation a backup was taken from, or null when that cannot be read. Not a validation.</summary>
+    internal static string? RecordedInstallRoot(string backupRoot)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(File.ReadAllBytes(UpdateTransactionPaths.Canonical(SnapshotPath(backupRoot))));
+            return document.RootElement.GetProperty(nameof(InstallRoot)).GetString();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or
+            JsonException or InvalidOperationException or KeyNotFoundException) { return null; }
+    }
+
     public static InstallationSnapshot Load(string backupRoot, string expectedInstallRoot)
     {
         var path = UpdateTransactionPaths.Canonical(SnapshotPath(backupRoot));

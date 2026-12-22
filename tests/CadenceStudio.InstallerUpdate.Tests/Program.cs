@@ -11,6 +11,13 @@ using CadenceStudio.Core.Updates.Installer;
 // Usage: CadenceStudio.InstallerUpdate.Tests [<fake-setup.exe> <fake-cadence-build-dir> [evidence.json]]
 // Without arguments every check runs, with the fixtures the build placed beside this executable.
 if (args.Length == 3 && args[0] == "--coordinate") return CrashingCoordinator.Run(args[1], args[2]);
+if (args.Length == 2 && args[0] == "--replace-forever")
+    for (var n = 0; ; n++)
+    {
+        var next = args[1] + "." + n + ".tmp";
+        File.WriteAllText(next, "complete-" + n);
+        DurableFile.Replace(next, args[1]);
+    }
 if (args.Length is 1 or > 3) { Console.Error.WriteLine("Usage: [<fake-setup.exe> <fake-cadence-dir> [evidence.json]]"); return 2; }
 var fixtures = Path.Combine(AppContext.BaseDirectory, "fixtures");
 var fakeSetup = Path.GetFullPath(args.Length > 1 ? args[0] : Path.Combine(fixtures, "fake-setup", "FakeSetup.exe"));
@@ -891,6 +898,91 @@ Check("FR202.missing-fixtures-are-reported", () =>
         Require(run.ExitCode == 2 && (arguments.Length == 1 ? error.Contains("Usage") : error.Contains("Required fixture not found")), run.ExitCode + " " + error);
     }
     return "exit 2 with the missing path";
+});
+Check("N01.journal-name-survives-a-kill", () =>
+{
+    var random = new Random(181);
+    var replaced = 0;
+    for (var i = 0; i < 40; i++)
+    {
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(work, "n01-kill-" + i)).FullName, "transaction.json");
+        File.WriteAllText(file, "complete-first");
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "--replace-forever", file } };
+        using var child = Process.Start(start)!;
+        for (var waited = 0; waited < 10_000 && ReadShared(file) is null or "complete-first"; waited += 5) Thread.Sleep(5);
+        Thread.Sleep(random.Next(30));
+        child.Kill();
+        child.WaitForExit();
+        Require(File.Exists(file), $"the journal is missing after kill {i}");
+        var text = File.ReadAllText(file);
+        Require(text.StartsWith("complete-", StringComparison.Ordinal), "the journal is incomplete: " + text);
+        if (text != "complete-first") replaced++;
+    }
+    Require(replaced >= 35, $"only {replaced} of 40 processes were killed while replacing");
+    return $"40 kills, {replaced} during replacement, journal always complete";
+
+    static string? ReadShared(string path)
+    {
+        try { using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)); return reader.ReadToEnd(); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
+    }
+});
+Check("N01.journal-write-waits-for-a-reader-and-fails-closed", () =>
+{
+    var (t, _, _) = Stage(NewInstallation("n01-reader"), "n01-reader");
+    using var lease = InstallerTransactionStore.AcquireLock(t);
+    var reader = new FileStream(t.TransactionFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+    var release = Task.Delay(400).ContinueWith(_ => reader.Dispose(), TaskScheduler.Default);
+    t = InstallerTransactionStore.Transition(t, InstallerUpdateState.Preflighted, "while read");
+    release.Wait();
+    Require(Reload(t).State == InstallerUpdateState.Preflighted, "the write did not wait for the reader");
+    var log = File.ReadAllText(t.LogPath);
+    using (new FileStream(t.TransactionFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+        try { InstallerTransactionStore.Transition(t, InstallerUpdateState.BackupReady, "never written"); throw new InvalidOperationException("a held journal was replaced"); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+    Require(Reload(t).State == InstallerUpdateState.Preflighted && File.ReadAllText(t.LogPath) == log, "a failed write must leave journal and log unchanged");
+    Require(Directory.GetFiles(t.StagingRoot, "transaction-*.tmp").Length == 0, "temporary journal left behind");
+    return "waited 400 ms; a permanent reader fails the write and keeps the old journal";
+});
+Check("N01.missing-journal-blocks-until-repair", () =>
+{
+    Unblock();
+    var f = NewInstallation("n01-missing");
+    InstallerUpdateTransaction Lost(InstallerUpdateState state, string? root = null)
+    {
+        var (t, _, _) = Stage(f, "n01-missing");
+        using (InstallerTransactionStore.AcquireLock(t))
+        {
+            InstallationSnapshot.Capture(f.Install, t.BackupRoot, f.Registration.ReadUserRegistration()!, new ShortcutLocations(f.Group, f.Desktop));
+            if (root is not null)
+                File.WriteAllText(Path.Combine(t.BackupRoot, "snapshot.json"), JsonSerializer.Serialize(new { InstallRoot = root }));
+            t = InstallerTransactionStore.Transition(t, state, "interrupted");
+        }
+        File.Delete(t.TransactionFile);
+        return t;
+    }
+    foreach (var harmless in new[] { InstallerUpdateState.Preflighted, InstallerUpdateState.BackupReady, InstallerUpdateState.Committed, InstallerUpdateState.RolledBack, InstallerUpdateState.Failed })
+    {
+        Lost(harmless);
+        Require(InstallerUpdateRecovery.Find(f.Install) is null && InstallerUpdateBlock.Read() is null, harmless + " must not block");
+    }
+    Lost(InstallerUpdateState.InstallerRunning, @"C:\Another\Cadence Studio");
+    Require(InstallerUpdateRecovery.Find(f.Install) is null && InstallerUpdateBlock.Read() is null, "another installation's update must not block this one");
+    foreach (var unsafeState in Enum.GetValues<InstallerUpdateState>().Where(InstallerUpdateStates.MayHaveMutated))
+    {
+        var t = Lost(unsafeState);
+        var before = Directory.GetFiles(f.Install, "*", SearchOption.AllDirectories).ToDictionary(x => x, InstallerMaterials.Sha256File);
+        using (InstallerTransactionStore.AcquireLock(t))
+            Require(InstallerUpdateRecovery.Find(f.Install) is null && InstallerUpdateBlock.Read() is null, "an update in progress must be left alone");
+        Require(InstallerUpdateRecovery.Find(f.Install) is null, "nothing may be executed without a journal");
+        Require(InstallerUpdateBlock.ReadRecord() is { Kind: InstallerUpdateBlockKind.RollbackFailed } record && record.TransactionId == t.TransactionId, unsafeState + " must block");
+        Require(Directory.Exists(t.BackupRoot), "backup evidence removed");
+        Require(before.All(x => InstallerMaterials.Sha256File(x.Key) == x.Value), "installation changed");
+        // Once the repair released the block, the same leftover must not block again.
+        Unblock();
+        Require(InstallerUpdateRecovery.Find(f.Install) is null && InstallerUpdateBlock.Read() is null, "blocked twice for one lost journal");
+    }
+    return "blocked for every state after Setup started, once; earlier, ended, foreign and active transactions ignored";
 });
 // A real coordinator process is killed immediately after each durable journal write, then recovered.
 var interruptions = new (string At, int ExitCode, CoordinatorOutcome Expected, string Version)[]

@@ -161,7 +161,12 @@ public static class InstallerUpdateRecovery
             {
                 if (!Guid.TryParseExact(Path.GetFileName(directory), "N", out _)) continue;
                 var file = Path.Combine(directory, "transaction.json");
-                if (!File.Exists(file)) continue;
+                if (!File.Exists(file))
+                {
+                    // A held lock throws and is skipped: a coordinator is servicing it.
+                    InstallerTransactionStore.CloseWithoutJournal(directory, installRoot);
+                    continue;
+                }
                 var (format, recordedRoot) = InstallerTransactionStore.Peek(file);
                 if (format != InstallerUpdateTransaction.CurrentFormatVersion || recordedRoot is null ||
                     !UpdateTransactionPaths.Same(recordedRoot, installRoot)) continue;

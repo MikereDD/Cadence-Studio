@@ -153,10 +153,7 @@ public sealed class ManifestReplayStateStore
             }
 
             UpdateTransactionPaths.Canonical(StatePath);
-            if (File.Exists(StatePath))
-                File.Replace(temporary, StatePath, destinationBackupFileName: null);
-            else
-                File.Move(temporary, StatePath);
+            DurableFile.Replace(temporary, StatePath);
         }
         finally
         {

@@ -423,7 +423,29 @@ try {
             Stop-Cadence
             Compare-Snapshot $snap (Get-TreeSnapshot $root) 'recovery left the exact prior state' $t
             Test-Sentinels 'after recovery'
-            $t = Invoke-AutomaticUpdate 'seq204-1.8.2' 'update after recovery' $TerminalStates
+
+            # An update that had started Setup loses its journal: blocked, nothing executed, repaired by Setup.
+            $t = Start-Interrupted 'seq204-1.8.2' 'lost journal'
+            Get-Process -Name CadenceStudio.Updater -ErrorAction SilentlyContinue | ForEach-Object { & taskkill.exe /F /T /PID $_.Id | Out-Null }
+            Get-Process | Where-Object { $_.Name -like 'CadenceStudio-*-Setup*' } | ForEach-Object { try { $_.Kill() } catch {} }
+            Start-Sleep 2
+            Check ((Get-LatestTransaction).State -eq 'InstallerRunning') 'lost journal: interrupted while Setup was running'
+            Save-Transaction $t 'lost-journal-before'
+            Remove-Item -LiteralPath $t.File
+            Start-Process $exe | Out-Null
+            $deadline = (Get-Date).AddSeconds(60)
+            while (-not (Get-Block) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+            $block = Get-Block
+            Check ($block -and (Get-Content -Raw $block.FullName | ConvertFrom-Json).kind -eq 'RollbackFailed') 'lost journal: automatic updates are blocked'
+            Check (@(Get-Process -Name CadenceStudio.Updater -ErrorAction SilentlyContinue).Count -eq 0) 'lost journal: no coordinator was started'
+            Copy-Item (Join-Path (Split-Path -Parent $t.File) 'updater.log') (Join-Path $Out 'lost-journal-updater.log')
+            Check ((Get-Content (Join-Path $Out 'lost-journal-updater.log') | Select-Object -Last 1) -like '*RollbackFailed: The journal is missing after InstallerRunning*') 'lost journal: recorded in the log'
+            Stop-Cadence
+            Invoke-Setup $bridgeQual @() 'lost journal repair with v1.8.1 Setup'
+            Test-Installation '1.8.1' -label 'lost journal repair'
+            Test-Sentinels 'lost journal repair'
+            $t = Invoke-AutomaticUpdate 'seq205-1.8.2' 'update after recovery' $TerminalStates
+            Check ($null -eq (Get-Block)) 'lost journal: block cleared by the repair and not set again'
             Check ($t -and $t.State -eq 'Committed') 'automatic updates work again' $(if ($t) { $t.State })
             Test-Installation '1.8.2' -label 'S5 final'
             Invoke-Uninstall $root 'S5'

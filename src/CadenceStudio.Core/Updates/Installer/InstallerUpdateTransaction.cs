@@ -260,7 +260,7 @@ public static class InstallerTransactionStore
     /// <summary>Test seam: called after a transition is durable, where interruption tests end the process.</summary>
     internal static Action<InstallerUpdateTransaction>? TransitionPersisted { get; set; }
 
-    /// <summary>Caller owns active.lock. Persist first (flushed, atomic replace), then append the log line.</summary>
+    /// <summary>Caller owns active.lock. Persist first (flushed, replaced by one rename), then append the log line.</summary>
     public static InstallerUpdateTransaction Transition(InstallerUpdateTransaction t, InstallerUpdateState state, string reason,
         Func<InstallerUpdateTransaction, InstallerUpdateTransaction>? change = null)
     {
@@ -275,7 +275,7 @@ public static class InstallerTransactionStore
                 JsonSerializer.Serialize(stream, next, Json);
                 stream.Flush(flushToDisk: true);
             }
-            File.Replace(temporary, next.TransactionFile, destinationBackupFileName: null);
+            DurableFile.Replace(temporary, next.TransactionFile);
         }
         finally
         {
@@ -286,16 +286,48 @@ public static class InstallerTransactionStore
         return next;
     }
 
-    public static void Log(InstallerUpdateTransaction t, string message)
+    public static void Log(InstallerUpdateTransaction t, string message) =>
+        AppendLog(t.LogPath, $"{t.TransactionId} {t.CurrentVersion} -> {t.TargetVersion}", t.State, message);
+
+    private static void AppendLog(string logPath, string transaction, InstallerUpdateState state, string message)
     {
-        var path = UpdateTransactionPaths.Canonical(t.LogPath);
+        var path = UpdateTransactionPaths.Canonical(logPath);
         using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
         if (stream.Length > 256 * 1024) return;
         using var writer = new StreamWriter(stream);
-        writer.WriteLine($"{DateTimeOffset.UtcNow:O} {t.TransactionId} {t.CurrentVersion} -> {t.TargetVersion} {t.State}: {Truncate(message)}");
+        writer.WriteLine($"{DateTimeOffset.UtcNow:O} {transaction} {state}: {Truncate(message)}");
         writer.Flush();
         stream.Flush(true);
     }
+
+    /// <summary>
+    /// A transaction directory without its journal cannot be recovered. If its log shows that Setup may have
+    /// changed this installation, automatic updates stop until the user repairs it with Setup. The log then
+    /// records the end, so a repaired installation is not blocked again. Nothing in the directory is trusted
+    /// enough to be executed or restored.
+    /// </summary>
+    internal static void CloseWithoutJournal(string directory, string installRoot)
+    {
+        var logPath = Path.Combine(directory, "updater.log");
+        if (!File.Exists(logPath) || File.Exists(Path.Combine(directory, "transaction.json"))) return;
+        using var lease = new FileStream(UpdateTransactionPaths.Canonical(Path.Combine(directory, "active.lock")),
+            FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        InstallerUpdateState? last = null;
+        foreach (var line in File.ReadLines(UpdateTransactionPaths.Canonical(logPath)))
+            if (LoggedState.Match(line) is { Success: true } match && Enum.TryParse<InstallerUpdateState>(match.Groups[1].Value, out var state))
+                last = state;
+        if (last is not { } reached || !InstallerUpdateStates.MayHaveMutated(reached)) return;
+        if (InstallationSnapshot.RecordedInstallRoot(Path.Combine(directory, "backup")) is { } recorded &&
+            !string.Equals(recorded, installRoot, StringComparison.OrdinalIgnoreCase)) return;
+        var id = Path.GetFileName(directory);
+        InstallerUpdateBlock.Write(id, InstallerUpdateBlockKind.RollbackFailed,
+            "The record of an interrupted update is missing. Reinstall Cadence Studio with Setup.", installRoot);
+        AppendLog(logPath, $"{id} ? -> ?", InstallerUpdateState.RollbackFailed,
+            $"The journal is missing after {reached}; manual repair required.");
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex LoggedState =
+        new(@"^\S+ [0-9a-f]{32} \S+ -> \S+ (\w+): ", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     public static FileStream AcquireLock(InstallerUpdateTransaction t)
     {
