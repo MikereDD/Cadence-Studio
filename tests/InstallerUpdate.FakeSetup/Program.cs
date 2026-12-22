@@ -51,7 +51,17 @@ foreach (var source in Directory.GetFiles(payload, "*", SearchOption.AllDirector
     writer.WriteLine("-- File entry --");
     writer.WriteLine("Dest filename: " + destination);
     Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-    File.Copy(source, destination, overwrite: true);
+    // Inno retries a file in use four times, one second apart, then fails. A program that has just
+    // exited can keep its files busy for a moment.
+    for (var retries = 4; ; retries--)
+    {
+        try { File.Copy(source, destination, overwrite: true); break; }
+        catch (Exception exception) when (retries > 0 && exception is IOException or UnauthorizedAccessException)
+        {
+            writer.WriteLine($"The existing file appears to be in use ({exception.HResult & 0xFFFF}). Retrying.");
+            Thread.Sleep(1000);
+        }
+    }
 }
 File.AppendAllText(Path.Combine(install, "unins000.dat"), "appended-by-" + S("version") + Environment.NewLine);
 var registration = S("registrationFile");
