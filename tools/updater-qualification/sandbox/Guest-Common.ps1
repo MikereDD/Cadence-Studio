@@ -150,6 +150,7 @@ public static class GuestInput {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr process);
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2,0,0,0,UIntPtr.Zero); mouse_event(4,0,0,0,UIntPtr.Zero); }
 }
 '@
@@ -227,6 +228,15 @@ function Invoke-UpdateInstall($w) {
     $b = Find-Element $w.Element 'InstallButton'
     if (-not $b.Current.IsEnabled) { throw 'Install button is not enabled.' }
     $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Save-Screenshot($element, [string]$name) {
+    try {
+        Add-Type -AssemblyName System.Drawing
+        $r = $element.Current.BoundingRectangle
+        $image = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+        [System.Drawing.Graphics]::FromImage($image).CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $image.Size)
+        $image.Save((Join-Path $Out "$name.png"))
+    } catch { Log "Screenshot failed: $_" }
 }
 function Save-UiDump([string]$name) {
     try {

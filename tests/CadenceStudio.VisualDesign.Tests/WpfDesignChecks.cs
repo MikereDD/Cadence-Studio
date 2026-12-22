@@ -357,6 +357,7 @@ internal static class WpfDesignChecks
         V15NowPlayingChecks.Run(check, SourceRoot());
         V16ImmersiveChecks.Run(check, SourceRoot());
         V17AmazonChecks.Run(check);
+        UpdateRestartDialogChecks.Run(check);
     }
 
     // ---------- V1.1 shared design system ----------

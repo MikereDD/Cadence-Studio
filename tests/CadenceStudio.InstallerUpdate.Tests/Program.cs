@@ -8,11 +8,15 @@ using CadenceStudio.Core.Updates;
 using CadenceStudio.Core.Updates.Installer;
 
 // Protocol-4 installer-managed updater qualification (host, offline, disposable roots only).
-// Usage: CadenceStudio.InstallerUpdate.Tests <fake-setup.exe> <fake-cadence-build-dir> [evidence.json]
+// Usage: CadenceStudio.InstallerUpdate.Tests [<fake-setup.exe> <fake-cadence-build-dir> [evidence.json]]
+// Without arguments every check runs, with the fixtures the build placed beside this executable.
 if (args.Length == 3 && args[0] == "--coordinate") return CrashingCoordinator.Run(args[1], args[2]);
-if (args.Length < 2) { Console.Error.WriteLine("Usage: <fake-setup.exe> <fake-cadence-dir> [evidence.json]"); return 2; }
-var fakeSetup = Path.GetFullPath(args[0]);
-var fakeCadence = Path.GetFullPath(args[1]);
+if (args.Length is 1 or > 3) { Console.Error.WriteLine("Usage: [<fake-setup.exe> <fake-cadence-dir> [evidence.json]]"); return 2; }
+var fixtures = Path.Combine(AppContext.BaseDirectory, "fixtures");
+var fakeSetup = Path.GetFullPath(args.Length > 1 ? args[0] : Path.Combine(fixtures, "fake-setup", "FakeSetup.exe"));
+var fakeCadence = Path.GetFullPath(args.Length > 1 ? args[1] : Path.Combine(fixtures, "fake-cadence"));
+foreach (var required in new[] { fakeSetup, Path.Combine(fakeCadence, "CadenceStudio.exe") })
+    if (!File.Exists(required)) { Console.Error.WriteLine("Required fixture not found: " + required + ". Build this test project, or pass both fixture paths."); return 2; }
 var evidencePath = args.Length > 2 ? Path.GetFullPath(args[2]) : null;
 
 var location = UpdateIsolationHarness.BindOrInherit("installer-update-tests");
@@ -325,7 +329,7 @@ Fixture NewInstallation(string label)
 (InstallerUpdateTransaction T, CoordinatorEnvironment Env, string Plan) Stage(Fixture f, string label, int exitCode = 0,
     int copyLimit = int.MaxValue, string? payload = null, bool hang = false, Func<string, bool>? reboot = null, TimeSpan? setupTimeout = null,
     Func<string>? boot = null, Func<InstallerUpdateTransaction, SetupObservation>? observe = null, Func<string, long>? freeSpace = null,
-    int orphanWorker = 0, string workerName = "", string extraShortcut = "")
+    int orphanWorker = 0, string workerName = "", string extraShortcut = "", TimeSpan? healthTimeout = null)
 {
     // Any previously relaunched instance (e.g. after a rollback) exits first, as a user would close it.
     for (var i = 0; i < 100 && InstallerUpdateCoordinator.AnyInstalledApplicationRunning(Path.Combine(f.Install, "CadenceStudio.exe")); i++) Thread.Sleep(100);
@@ -358,7 +362,7 @@ Fixture NewInstallation(string label)
             RebootPendingFor = reboot ?? (_ => false),
             ApplicationExitTimeout = TimeSpan.FromSeconds(10),
             SetupTimeout = setupTimeout ?? TimeSpan.FromSeconds(60),
-            HealthTimeout = TimeSpan.FromSeconds(20),
+            HealthTimeout = healthTimeout ?? TimeSpan.FromSeconds(20),
             FreeSpaceMarginBytes = 1024 * 1024,
             CoordinatorMutexName = coordinatorMutex,
             BootIdentity = boot ?? WindowsBootSession.Identity,
@@ -779,6 +783,114 @@ Check("F02.unhealthy-prior-never-records-rolled-back", () =>
     Require(InstallerUpdateBlock.ReadRecord() is { Kind: InstallerUpdateBlockKind.RollbackFailed } r && r.TransactionId == t.TransactionId, "block");
     Unblock();
     return Journal(t);
+});
+
+// ---- F-R2-03: a restored version that hangs is stopped, and nothing is concluded from stopping it
+bool Alive(InstallerUpdateTransaction t)
+{
+    try
+    {
+        using var p = Process.GetProcessById(t.LaunchedProcessId!.Value);
+        return !p.HasExited && p.StartTime.ToUniversalTime().Ticks == t.LaunchedProcessStartUtcTicks;
+    }
+    catch (ArgumentException) { return false; }
+}
+string MakePriorHang(Fixture f, string label)
+{
+    // The installed file only names a control file outside the installation, so a restore cannot change the behaviour.
+    var control = Path.Combine(work, "hang-" + label);
+    File.WriteAllText(control, "hang");
+    File.WriteAllText(Path.Combine(f.Install, "fake-hang"), control);
+    return control;
+}
+Check("FR203.hung-restored-version-is-stopped-blocked-and-recoverable", () =>
+{
+    var f = NewInstallation("hang-once");
+    var control = MakePriorHang(f, "once");
+    var before = State(f);
+    // Another CadenceStudio.exe that this transaction did not launch.
+    var other = NewInstallation("hang-bystander");
+    File.WriteAllText(Path.Combine(other.Install, "fake-hang"), control);
+    using var bystander = Process.Start(new ProcessStartInfo(Path.Combine(other.Install, "CadenceStudio.exe"), "--update-health") { UseShellExecute = false })!;
+    try
+    {
+        var (t, env, _) = Stage(f, "hang-once", exitCode: 4, copyLimit: 6, healthTimeout: TimeSpan.FromSeconds(3));
+        var outcome = new InstallerUpdateCoordinator(env).Install(t.TransactionFile);
+        t = Reload(t);
+        Require(!Alive(t), "hung restored process left running");
+        Require(!bystander.HasExited, "a process of another installation was stopped");
+        Require(outcome == CoordinatorOutcome.Deferred && t.State == InstallerUpdateState.RollbackHealthPending, $"{outcome} {t.State}");
+        Require(!Journal(t).Contains("RolledBack"), Journal(t));
+        Require(InstallerUpdateBlock.ReadRecord() is { Kind: InstallerUpdateBlockKind.RollbackHealthUnconfirmed } r && r.TransactionId == t.TransactionId, "block");
+        Require(!InstallerUpdateBlock.TryClear(() => Verifies(f), f.Install, Facts("101")), "verified files and a restart cleared the block");
+        RequireRestored(before, f, t);
+        InstallationSnapshot.Load(t.BackupRoot, f.Install);
+        Require(File.Exists(t.LogPath) && File.ReadAllText(t.LogPath).Contains("Stopped the hung process"), "evidence");
+
+        File.Delete(control); // the next start works
+        outcome = new InstallerUpdateCoordinator(env).Recover(t.TransactionFile);
+        t = Reload(t);
+        Require(outcome == CoordinatorOutcome.RolledBack && t.State == InstallerUpdateState.RolledBack, $"{outcome} {t.State} {t.Reason}");
+        Require(InstallerUpdateBlock.Read() is null, "confirmed health must release this transaction's block");
+        RequireRestored(before, f, t);
+        return Journal(t);
+    }
+    finally { if (!bystander.HasExited) bystander.Kill(); bystander.WaitForExit(); }
+});
+Check("FR203.repeated-hang-ends-in-manual-repair", () =>
+{
+    var f = NewInstallation("hang-twice");
+    MakePriorHang(f, "twice");
+    var before = State(f);
+    var (t, env, _) = Stage(f, "hang-twice", exitCode: 4, copyLimit: 6, healthTimeout: TimeSpan.FromSeconds(3));
+    foreach (var run in new[] { "install", "recover" })
+    {
+        var coordinator = new InstallerUpdateCoordinator(env);
+        var outcome = run == "install" ? coordinator.Install(t.TransactionFile) : coordinator.Recover(t.TransactionFile);
+        t = Reload(t);
+        Require(outcome == CoordinatorOutcome.Deferred && t.State == InstallerUpdateState.RollbackHealthPending && !Alive(t), $"{run}: {outcome} {t.State}");
+        Require(InstallerUpdateBlock.Read() is not null, run + ": not blocked");
+    }
+    Require(new InstallerUpdateCoordinator(env).Recover(t.TransactionFile) == CoordinatorOutcome.RollbackFailed, "recovery must be bounded");
+    Require(InstallerUpdateBlock.ReadRecord() is { Kind: InstallerUpdateBlockKind.RollbackFailed }, "final block");
+    Require(!Journal(Reload(t)).Contains("RolledBack") && Directory.Exists(t.BackupRoot), "evidence");
+    RequireRestored(before, f, t);
+    Unblock();
+    return Journal(t);
+});
+Check("FR203.unconfirmed-health-block-needs-proof", () =>
+{
+    var f = NewInstallation("hang-block");
+    var (t, _, _) = Stage(f, "hang-block");
+    void Block(InstallerUpdateBlockKind kind) => InstallerUpdateBlock.Write(t.TransactionId, kind, "hung", f.Install, "100");
+    Block(InstallerUpdateBlockKind.RollbackHealthUnconfirmed);
+    InstallerUpdateBlock.ResolveConfirmed(Guid.NewGuid().ToString("N"));
+    Require(InstallerUpdateBlock.Read() is not null, "released by another transaction");
+    Require(!InstallerUpdateBlock.TryClear(() => Verifies(f), f.Install, Facts("101")), "cleared without confirmed health");
+    using (InstallerTransactionStore.AcquireLock(t)) t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RolledBack, "health confirmed");
+    Require(!InstallerUpdateBlock.TryClear(() => false, f.Install, Facts()), "cleared although the installation does not verify");
+    Require(InstallerUpdateBlock.TryClear(() => Verifies(f), f.Install, Facts()), "confirmed recovery not recognised");
+    Block(InstallerUpdateBlockKind.RollbackFailed);
+    InstallerUpdateBlock.ResolveConfirmed(t.TransactionId);
+    Require(!InstallerUpdateBlock.TryClear(() => Verifies(f), f.Install, Facts("101")) && InstallerUpdateBlock.Read() is not null, "RollbackFailed released without a repair");
+    File.WriteAllText(InstallerUpdateBlock.PathFor(), File.ReadAllText(InstallerUpdateBlock.PathFor()).Replace("RollbackFailed", "SomethingNewer"));
+    Require(InstallerUpdateBlock.ReadRecord() is { Kind: InstallerUpdateBlockKind.RollbackFailed }, "an unknown kind must be the strictest");
+    Unblock();
+    return "only this transaction's confirmed health or a Setup repair";
+});
+Check("FR202.missing-fixtures-are-reported", () =>
+{
+    foreach (var arguments in new[] { new[] { Path.Combine(work, "no-setup.exe"), fakeCadence }, [fakeSetup, Path.Combine(work, "no-cadence")], ["one-argument"] })
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
+        foreach (var a in arguments) start.ArgumentList.Add(a);
+        using var run = Process.Start(start)!;
+        _ = run.StandardOutput.ReadToEndAsync();
+        var error = run.StandardError.ReadToEnd();
+        run.WaitForExit();
+        Require(run.ExitCode == 2 && (arguments.Length == 1 ? error.Contains("Usage") : error.Contains("Required fixture not found")), run.ExitCode + " " + error);
+    }
+    return "exit 2 with the missing path";
 });
 // A real coordinator process is killed immediately after each durable journal write, then recovered.
 var interruptions = new (string At, int ExitCode, CoordinatorOutcome Expected, string Version)[]

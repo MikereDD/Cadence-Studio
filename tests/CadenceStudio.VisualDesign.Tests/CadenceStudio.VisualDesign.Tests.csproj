@@ -8,6 +8,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="System.IO" />
+    <Compile Include="../Shared/UpdateIsolationHarness.cs" Link="UpdateIsolationHarness.cs" />
     <ProjectReference Include="../../src/CadenceStudio.App/CadenceStudio.App.csproj" />
   </ItemGroup>
 </Project>

@@ -26,6 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CadenceStudio.VisualDesign.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\CadenceStudio.Core\CadenceStudio.Core.csproj" />
     <ProjectReference Include="..\CadenceStudio.Infrastructure\CadenceStudio.Infrastructure.csproj" />
   </ItemGroup>

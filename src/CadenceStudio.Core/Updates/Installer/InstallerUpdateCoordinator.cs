@@ -323,7 +323,7 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         // Health is proven and recorded: from here a bookkeeping failure must never undo a good update.
         // An unrecorded Committed leaves HealthConfirmed, which the next start simply confirms again.
         t = TryTransition(t, InstallerUpdateState.Committed, "Update committed. Prior backup retained as the one known-good version.");
-        Quietly("release the restart block", () => InstallerUpdateBlock.ResolveRestart(t.TransactionId));
+        Quietly("release the block of this transaction", () => InstallerUpdateBlock.ResolveConfirmed(t.TransactionId));
         Quietly("remove older backups", () => PurgeOlderBackups(t.TransactionId));
         return CoordinatorOutcome.Committed;
     }
@@ -357,11 +357,12 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         // Prove the restored version starts. Its own health handshake targets its own version. The journal
         // stays non-terminal until then, so an interruption here is always reconciled by the next start.
         Process? relaunched = null;
+        long ticks = 0;
         try
         {
             var marker = t.HealthMarkerPath;
             if (File.Exists(marker)) File.Move(marker, Path.Combine(t.StagingRoot, $"health-target-{Guid.NewGuid():N}.json"));
-            relaunched = LaunchForHealth(t, t.CurrentVersion, out var ticks);
+            relaunched = LaunchForHealth(t, t.CurrentVersion, out ticks);
             t = InstallerTransactionStore.Transition(t, InstallerUpdateState.RollbackHealthPending,
                 $"Launched restored {t.CurrentVersion} as PID {relaunched.Id}; waiting for transaction-bound health confirmation.",
                 x => x with { LaunchedProcessId = relaunched.Id, LaunchedProcessStartUtcTicks = ticks });
@@ -372,6 +373,8 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
+            if (relaunched is not null && IsRunning(relaunched))
+                return StopHungRestoredVersion(t, relaunched, ticks, failure.Message);
             return FailRollback(t, "Files were restored but the prior version did not confirm health: " + failure.Message,
                 "Cadence Studio was restored but did not start correctly. Reinstall it with Setup.");
         }
@@ -379,8 +382,35 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
 
         t = TryTransition(t, InstallerUpdateState.RolledBack,
             $"Restored {t.CurrentVersion} confirmed startup health as PID {t.LaunchedProcessId}. No automatic retry. Cause: {cause}");
-        Quietly("release the restart block", () => InstallerUpdateBlock.ResolveRestart(t.TransactionId));
+        Quietly("release the block of this transaction", () => InstallerUpdateBlock.ResolveConfirmed(t.TransactionId));
         return CoordinatorOutcome.RolledBack;
+    }
+
+    private static bool IsRunning(Process process)
+    {
+        try { return !process.HasExited; }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception) { return true; }
+    }
+
+    /// <summary>
+    /// The restored version is running but never confirmed its health. Its files are restored and verified, so
+    /// only the process launched for this transaction is stopped, to release its locks. Stopping it proves
+    /// nothing: updates are blocked, the journal stays RollbackHealthPending, and the next application start
+    /// makes the one bounded recovery attempt from the retained backup.
+    /// </summary>
+    private CoordinatorOutcome StopHungRestoredVersion(InstallerUpdateTransaction t, Process relaunched, long startTicks, string failure)
+    {
+        WriteBlock(t, InstallerUpdateBlockKind.RollbackHealthUnconfirmed,
+            "The previous version was restored but did not finish starting. Start Cadence Studio again; if it still does not start, reinstall it with Setup.");
+        string stopped;
+        try
+        {
+            UpdateHealthHandshake.StopForRollback(relaunched, t.InstalledExecutable, startTicks);
+            stopped = $"Stopped the hung process PID {relaunched.Id} (identity matched).";
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        { stopped = $"PID {relaunched.Id} could not be stopped: {exception.Message}"; }
+        return Defer(t, $"restored {t.CurrentVersion} did not confirm health: {failure} {stopped}");
     }
 
     /// <summary>
@@ -389,11 +419,18 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
     /// </summary>
     private CoordinatorOutcome FailRollback(InstallerUpdateTransaction t, string reason, string userMessage)
     {
+        WriteBlock(t, InstallerUpdateBlockKind.RollbackFailed, userMessage);
+        TryTransition(t, InstallerUpdateState.RollbackFailed, reason);
+        return CoordinatorOutcome.RollbackFailed;
+    }
+
+    private void WriteBlock(InstallerUpdateTransaction t, InstallerUpdateBlockKind kind, string userMessage)
+    {
         for (var attempt = 1; attempt <= 3; attempt++)
         {
             try
             {
-                InstallerUpdateBlock.Write(t.TransactionId, InstallerUpdateBlockKind.RollbackFailed, userMessage, t.InstallRoot, environment.BootIdentity());
+                InstallerUpdateBlock.Write(t.TransactionId, kind, userMessage, t.InstallRoot, environment.BootIdentity());
                 break;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -402,8 +439,6 @@ public sealed class InstallerUpdateCoordinator(CoordinatorEnvironment environmen
                 Thread.Sleep(200);
             }
         }
-        TryTransition(t, InstallerUpdateState.RollbackFailed, reason);
-        return CoordinatorOutcome.RollbackFailed;
     }
 
     private CoordinatorOutcome Defer(InstallerUpdateTransaction t, string why)

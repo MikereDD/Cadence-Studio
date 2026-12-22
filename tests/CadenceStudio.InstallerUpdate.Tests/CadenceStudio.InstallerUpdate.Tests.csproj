@@ -1,10 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Protocol-4 installer-managed updater: offline controls (G1) and coordinator lifecycle with fakes.
-       Run through scripts/Test-InstallerUpdate.ps1, which builds the fake Setup and fake application. -->
+       Building this project also builds the fake Setup and fake application into fixtures/ beside the test, so it
+       runs with no arguments; scripts/Test-InstallerUpdate.ps1 runs the same checks in parallel shards. -->
   <PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><OutputType>Exe</OutputType><AssemblyName>CadenceStudio.InstallerUpdate.Tests</AssemblyName></PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/UpdateIsolationHarness.cs" Link="UpdateIsolationHarness.cs" />
     <ProjectReference Include="../SigningFixture.Core/SigningFixture.Core.csproj" />
+    <ProjectReference Include="../InstallerUpdate.FakeSetup/InstallerUpdate.FakeSetup.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../InstallerUpdate.FakeCadence/InstallerUpdate.FakeCadence.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <None Include="../SigningFixture.Core/test-only-private.pem" Link="test-only-private.pem" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="BuildFixtures" AfterTargets="Build">
+    <RemoveDir Directories="$(TargetDir)fixtures" />
+    <MSBuild Projects="../InstallerUpdate.FakeSetup/InstallerUpdate.FakeSetup.csproj" Targets="Publish" Properties="Configuration=$(Configuration);NoBuild=true;PublishDir=$(TargetDir)fixtures/fake-setup/" />
+    <ItemGroup><FakeCadenceFile Include="../InstallerUpdate.FakeCadence/bin/$(Configuration)/net8.0/*" /></ItemGroup>
+    <Copy SourceFiles="@(FakeCadenceFile)" DestinationFolder="$(TargetDir)fixtures/fake-cadence" />
+  </Target>
 </Project>

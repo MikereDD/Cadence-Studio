@@ -34,7 +34,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.AmazonCoordination.Tests/CadenceStudio.AmazonCoordination.Tests.csproj",
       "result": "pass-markers",
-      "reference": 84
+      "reference": 95
     },
     {
       "id": "CadenceStudio.AmazonNowPlaying.Tests",
@@ -48,7 +48,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.Audio.Tests/CadenceStudio.Audio.Tests.csproj",
       "result": "pass-markers",
-      "reference": 33
+      "reference": 41
     },
     {
       "id": "CadenceStudio.Library.M3.Tests",
@@ -69,7 +69,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.Library.UI.Tests/CadenceStudio.Library.UI.Tests.csproj",
       "result": "pass-markers",
-      "reference": 42
+      "reference": 53
     },
     {
       "id": "CadenceStudio.Library.V2.Tests",
@@ -97,7 +97,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.SignedInstall.Tests/CadenceStudio.SignedInstall.Tests.csproj",
       "result": "pass-markers",
-      "reference": 103
+      "reference": 124
     },
     {
       "id": "CadenceStudio.StartupIsolation.Tests",
@@ -111,14 +111,14 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.Updater.Tests/CadenceStudio.Updater.Tests.csproj",
       "result": "pass-markers",
-      "reference": 160
+      "reference": 181
     },
     {
       "id": "CadenceStudio.VisualDesign.Tests",
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.VisualDesign.Tests/CadenceStudio.VisualDesign.Tests.csproj",
       "result": "pass-markers",
-      "reference": 40
+      "reference": 76
     },
     {
       "id": "CadenceStudio.VisualizerAutoOpen.Tests",
@@ -132,7 +132,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.VisualizerMotion.Tests/CadenceStudio.VisualizerMotion.Tests.csproj",
       "result": "pass-markers",
-      "reference": 43
+      "reference": 47
     },
     {
       "id": "pause-bridge.test.cjs",
@@ -154,6 +154,20 @@
       "path": "tests/VisualizerFocus",
       "result": "unittest",
       "reference": 19
+    },
+    {
+      "id": "CadenceStudio.InstallerFeed.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.InstallerFeed.Tests/CadenceStudio.InstallerFeed.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 43
+    },
+    {
+      "id": "CadenceStudio.InstallerUpdate.Tests",
+      "kind": "dotnet-console",
+      "path": "tests/CadenceStudio.InstallerUpdate.Tests/CadenceStudio.InstallerUpdate.Tests.csproj",
+      "result": "pass-markers",
+      "reference": 117
     }
   ],
   "referenceHistory": [
@@ -210,6 +224,87 @@
       "to": 42,
       "reason": "c4 adds transport dock directional/Tab navigation and active versus inactive Library selection checks; retains all 40 existing checks.",
       "approvedBy": "owner (c4 C1 and C2 focused coverage)"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.SignedInstall.Tests",
+      "from": 103,
+      "to": 124,
+      "reason": "v1.8.1 retired legacy ZIP --install mode across 30 protocol-3 scenarios with 4 refusal checks each (124 total PASS markers; 0 failures).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.Updater.Tests",
+      "from": 160,
+      "to": 181,
+      "reason": "v1.8.1 updater bridge added 21 updater contract and safety checks (181 total PASS markers; 0 failures).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.AmazonCoordination.Tests",
+      "from": 84,
+      "to": 95,
+      "reason": "Baseline v1.8.0 (3ad8334) added 11 Amazon coordination checks (95 total PASS markers; 0 failures).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.Audio.Tests",
+      "from": 33,
+      "to": 41,
+      "reason": "Baseline v1.8.0 (3ad8334) added 8 audio engine checks (41 total PASS markers; 0 failures).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.Library.UI.Tests",
+      "from": 42,
+      "to": 53,
+      "reason": "Baseline v1.8.0 (3ad8334) added 11 Library UI checks (53 total PASS markers; 0 failures).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.VisualizerMotion.Tests",
+      "from": 43,
+      "to": 47,
+      "reason": "Baseline v1.8.0 (3ad8334) added 4 visualizer motion checks (47 total PASS markers; 0 failures).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "update",
+      "suite": "CadenceStudio.VisualDesign.Tests",
+      "from": 40,
+      "to": 76,
+      "reason": "v1.8.0 (3ad8334) grew the suite to 74 checks; F-R2-01 adds 2 for the themed restart notice: every theme and text size through the startup path, and no dismissal or display failure lets the start continue.",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "add",
+      "suite": "CadenceStudio.InstallerFeed.Tests",
+      "from": null,
+      "to": 43,
+      "reason": "v1.8.1 adds 43 loopback-TLS tests covering the shipped HttpsInstallerUpdateFeed transport.",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
+    },
+    {
+      "date": "2026-12-21",
+      "change": "add",
+      "suite": "CadenceStudio.InstallerUpdate.Tests",
+      "from": null,
+      "to": 117,
+      "reason": "v1.8.1 installer-managed updater: the 113 checks reviewed in R2 plus 3 for F-R2-03 (hung restored version) and 1 for F-R2-02 (missing fixtures are reported).",
+      "approvedBy": "Owner and CD (Verity) — R2 closure assignment, section 4 F-R2-02"
     }
   ]
 }

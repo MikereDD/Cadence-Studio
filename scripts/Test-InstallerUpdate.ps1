@@ -8,17 +8,16 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $out = Join-Path $root 'artifacts\test\installer-update'
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
-& dotnet publish (Join-Path $root 'tests\InstallerUpdate.FakeSetup\InstallerUpdate.FakeSetup.csproj') -c Release -o (Join-Path $out 'fake-setup') -nologo -v q
-if ($LASTEXITCODE) { throw 'Fake Setup publish failed.' }
-& dotnet build (Join-Path $root 'tests\InstallerUpdate.FakeCadence\InstallerUpdate.FakeCadence.csproj') -c Release -o (Join-Path $out 'fake-cadence') -nologo -v q
-if ($LASTEXITCODE) { throw 'Fake application build failed.' }
-& dotnet build (Join-Path $root 'tests\CadenceStudio.InstallerUpdate.Tests\CadenceStudio.InstallerUpdate.Tests.csproj') -c Debug -o (Join-Path $out 'runner') -nologo -v q
-if ($LASTEXITCODE) { throw 'Test runner build failed.' }
+[void](New-Item -ItemType Directory -Path $out)
+# The build also places the fake Setup and fake application in fixtures\ beside the test executable.
+& dotnet build (Join-Path $root 'tests\CadenceStudio.InstallerUpdate.Tests\CadenceStudio.InstallerUpdate.Tests.csproj') -c Release -nologo -v q
+if ($LASTEXITCODE) { throw 'Test build failed.' }
 # Most of the time is spent waiting for real processes, so the checks run in parallel shards, each with its
 # own disposable root and target version. Checks that hold the machine-wide Setup mutex would make every
 # other shard see a running Setup, so they run alone afterwards. Every defined check must run exactly once.
-$runner = Join-Path $out 'runner\CadenceStudio.InstallerUpdate.Tests.exe'
-$fakes = @((Join-Path $out 'fake-setup\FakeSetup.exe'), (Join-Path $out 'fake-cadence'))
+$bin = Join-Path $root 'tests\CadenceStudio.InstallerUpdate.Tests\bin\Release\net8.0-windows'
+$runner = Join-Path $bin 'CadenceStudio.InstallerUpdate.Tests.exe'
+$fakes = @((Join-Path $bin 'fixtures\fake-setup\FakeSetup.exe'), (Join-Path $bin 'fixtures\fake-cadence'))
 $count = [Math]::Max(1, [Math]::Min(6, [int]([Environment]::ProcessorCount / 3)))
 $failed = $false
 $merged = @()

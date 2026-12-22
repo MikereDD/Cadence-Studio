@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidateSet('S1', 'S2', 'S3', 'S4')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('S1', 'S2', 'S3', 'S4', 'S5')][string]$Scenario)
 # Guest entry point (Windows Sandbox LogonCommand). Inputs (read-only):
 #   C:\Qual    qualification set from Build-QualificationSet.ps1 (artifacts\*, feeds\*)
 #   C:\Inputs  released v1.7.0 / v1.8.0 Setups, the bridge Setup + test signature, Verify-CadenceRelease.ps1,
@@ -17,6 +17,19 @@ function Invoke-Verify([string]$path, [string]$label, [bool]$expectOk) {
     $code = $LASTEXITCODE
     Log (($out | Out-String).Trim())
     Check (($code -eq 0) -eq $expectOk) "$label manual Verify-CadenceRelease $(if ($expectOk) { 'VERIFIED' } else { 'NOT VERIFIED' })" "exit $code"
+}
+
+# Starts an automatic update of $exe and returns once Setup is running.
+function Start-Interrupted([string]$feed, [string]$label) {
+    Stop-Cadence
+    Set-Feed $feed
+    $before = Get-LatestTransaction
+    Start-Process $exe | Out-Null
+    $w = Open-Updates
+    $status = Invoke-UpdateCheck $w $label
+    Check ($status -like '*is available*') "$label update offered" $status
+    Invoke-UpdateInstall $w
+    Wait-TransactionState @('InstallerRunning') $(if ($before) { $before.Id }) 600
 }
 
 try {
@@ -225,17 +238,6 @@ try {
             Write-Sentinels
             $exe = Join-Path $root 'CadenceStudio.exe'
 
-            function Start-Interrupted([string]$feed, [string]$label) {
-                Stop-Cadence
-                Set-Feed $feed
-                $before = Get-LatestTransaction
-                Start-Process $exe | Out-Null
-                $w = Open-Updates
-                $status = Invoke-UpdateCheck $w $label
-                Check ($status -like '*is available*') "$label update offered" $status
-                Invoke-UpdateInstall $w
-                Wait-TransactionState @('InstallerRunning') $(if ($before) { $before.Id }) 600
-            }
             function Get-SetupWorker { @(Get-Process | Where-Object { $_.Name -like 'CadenceStudio-*-Setup.tmp' }) }
 
             # The coordinator and Setup's stub die; the stub's worker keeps installing. Recovery must wait for it.
@@ -334,6 +336,98 @@ try {
                 elseif ($t.State -eq 'Committed') { Test-Installation '1.8.2' -root $small -label 'disk full (Setup had finished writing)' }
                 else { Check ($t.State -eq 'RollbackFailed' -and (Get-Block)) 'disk full: failure reported and updates blocked' $t.State }
             }
+        }
+        'S5' {
+            # ---- waiting for a Windows restart: the themed notice; a restored version that hangs
+            $root = $DefaultRoot
+            $exe = Join-Path $root 'CadenceStudio.exe'
+            Invoke-Setup $bridgeQual @() 'fresh qualification v1.8.1'
+            Test-Installation '1.8.1' -label 'S5 start'
+            Write-Sentinels
+
+            # Windows is told, while Setup runs, that a file of the installation is replaced at the next restart.
+            $t = Start-Interrupted 'seq202-1.8.2' 'restart pending'
+            Start-Sleep 3
+            $sessionManager = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+            $pending = @((Get-ItemProperty $sessionManager).PSObject.Properties | Where-Object Name -eq 'PendingFileRenameOperations' | ForEach-Object { $_.Value })
+            Set-ItemProperty $sessionManager PendingFileRenameOperations ([string[]]($pending + "\??\$root\pending-file.dll" + '')) -Type MultiString
+            $t = Wait-TransactionState $TerminalStates '' 600
+            Wait-NoCadenceUpdater
+            Save-Transaction $t 'restart-pending'
+            Check ($t.State -eq 'RebootPending' -and (Get-Block)) 'pending operations stop the update until a restart' $t.State
+            Stop-Cadence
+            $blockText = Get-Content -Raw (Get-Block).FullName
+            $journalText = Get-Content -Raw $t.File
+            foreach ($dismiss in 'OkButton', 'CloseButton', 'after the operations are gone') {
+                # Without a restart, the disappearance of the pending operations proves nothing.
+                if ($dismiss -like 'after*') { Set-ItemProperty $sessionManager PendingFileRenameOperations ([string[]]$pending) -Type MultiString }
+                $p = Start-Process $exe -PassThru
+                $dialog = $null; $deadline = (Get-Date).AddSeconds(90)
+                while (-not $dialog -and (Get-Date) -lt $deadline) {
+                    Start-Sleep -Milliseconds 500; $p.Refresh()
+                    if ($p.HasExited) { break }
+                    if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $dialog = $UIA::FromHandle($p.MainWindowHandle) }
+                }
+                Check ($null -ne $dialog) "restart notice shown ($dismiss)"
+                if (-not $dialog) { continue }
+                $message = (Find-Element $dialog 'MessageText' -seconds 15).Current.Name
+                Check ($message -eq 'Restart Windows to finish the Cadence Studio update.' -and $dialog.Current.ClassName -ne '#32770') "restart notice is Cadence's own window with the warning ($dismiss)" "$($dialog.Current.ClassName): $message"
+                Save-Screenshot $dialog "restart-notice-$($dismiss -replace ' ', '-')"
+                $button = Find-Element $dialog $(if ($dismiss -like 'after*') { 'OkButton' } else { $dismiss }) -seconds 15
+                $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Check ($p.WaitForExit(20000)) "dismissing the notice ends the start ($dismiss)"
+                Start-Sleep 2
+                Check ((Get-CadenceProcesses).Count -eq 0) "nothing else was started ($dismiss)"
+                Check ((Get-Content -Raw (Get-Block).FullName) -eq $blockText -and (Get-Content -Raw $t.File) -eq $journalText) "block and journal unchanged ($dismiss)"
+            }
+            Log 'NOT RUN: completion after a real Windows restart (this sandbox does not survive one)'
+
+            # Fresh start for the second half; only this sandbox's own update state is discarded.
+            Invoke-Uninstall $root 'S5 reset'
+            Remove-Item -Recurse -Force $UpdatesRoot
+            Remove-Item -Force (Get-Block).FullName
+            Invoke-Setup $bridgeQual @() 'S5 reinstall v1.8.1'
+            Write-Sentinels
+            $snap = Get-TreeSnapshot $root
+
+            # 1.8.3 cannot start, so 1.8.1 is restored; its health launch is frozen before it can confirm.
+            $t = Start-Interrupted 'seq203-1.8.3-unhealthy' 'hung restored version'
+            $frozen = $null; $deadline = (Get-Date).AddMinutes(5)
+            while (-not $frozen -and (Get-Date) -lt $deadline) {
+                Start-Sleep -Milliseconds 30
+                if ((Get-LatestTransaction).State -ne 'RollbackHealthPending') { continue }
+                $frozen = Get-Process -Name CadenceStudio -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($frozen) { $null = $frozen.Handle; [GuestInput]::NtSuspendProcess($frozen.Handle) | Out-Null; Log "froze restored version PID $($frozen.Id)" }
+            }
+            Check ($null -ne $frozen) 'restored version frozen during its health check'
+            Wait-NoCadenceUpdater
+            $t = Get-LatestTransaction
+            Save-Transaction $t 'hung-restored'
+            Check ($frozen.WaitForExit(5000)) 'hung restored version was stopped' "PID $($frozen.Id)"
+            Check ((Get-CadenceProcesses).Count -eq 0) 'no Cadence process is left holding files'
+            $states = (Get-Journal $t | ForEach-Object { if ($_ -match ' -> \S+ (\w+):') { $Matches[1] } }) -join ' > '
+            Check ($t.State -eq 'RollbackHealthPending' -and $states -notlike '*RolledBack*') 'stopping it is not recorded as a rollback' $states
+            $block = Get-Block
+            Check ($block -and (Get-Content -Raw $block.FullName | ConvertFrom-Json).kind -eq 'RollbackHealthUnconfirmed') 'automatic updates are blocked'
+            Check (Test-Path (Join-Path (Split-Path -Parent $t.File) 'backup\snapshot.json')) 'backup retained'
+            Compare-Snapshot $snap (Get-TreeSnapshot $root) 'prior files and registration are restored' $t
+
+            # The next start makes the one recovery attempt, and this time the version starts.
+            Start-Process $exe | Out-Null
+            $t = Wait-TransactionState $TerminalStates '' 300
+            Wait-NoCadenceUpdater
+            Save-Transaction $t 'hung-restored-recovered'
+            Check ($t.State -eq 'RolledBack') 'next start recovers with confirmed health' "$($t.State): $($t.Json.reason)"
+            Check ($null -eq (Get-Block)) 'confirmed health releases the block'
+            Test-RunningVersion '1.8.1' 'after recovery'
+            Stop-Cadence
+            Compare-Snapshot $snap (Get-TreeSnapshot $root) 'recovery left the exact prior state' $t
+            Test-Sentinels 'after recovery'
+            $t = Invoke-AutomaticUpdate 'seq204-1.8.2' 'update after recovery' $TerminalStates
+            Check ($t -and $t.State -eq 'Committed') 'automatic updates work again' $(if ($t) { $t.State })
+            Test-Installation '1.8.2' -label 'S5 final'
+            Invoke-Uninstall $root 'S5'
+            Test-Sentinels 'S5 after uninstall' -ProfileOnly
         }
     }
 } catch {

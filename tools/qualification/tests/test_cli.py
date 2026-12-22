@@ -131,7 +131,7 @@ class RegistryCheckTests(TempDirTestCase):
     def test_repository_registry_check_passes(self):
         result = cli("registry-check", "--registry", PACKAGE / "suites.json", "--source", REPO)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("19 suites", result.stdout)
+        self.assertIn("21 suites", result.stdout)
 
     def test_membership_mismatch_is_refused(self):
         value = synthetic_registry()

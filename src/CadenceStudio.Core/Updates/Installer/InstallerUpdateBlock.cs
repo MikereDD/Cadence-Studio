@@ -9,7 +9,9 @@ public enum InstallerUpdateBlockKind
     /// <summary>The installation could not be returned to a proven state; only a manual Setup run repairs it.</summary>
     RollbackFailed,
     /// <summary>Windows holds pending file operations for the installation; only a restart completes them.</summary>
-    RebootPending
+    RebootPending,
+    /// <summary>The prior version was restored completely but hung before confirming health; recovery may prove it.</summary>
+    RollbackHealthUnconfirmed
 }
 
 /// <summary>What was recorded when automatic updates were stopped.</summary>
@@ -53,6 +55,8 @@ public sealed class BlockClearanceFacts
 /// application asking was started from that repaired installation.</item>
 /// <item><b>RebootPending</b>: Windows really restarted, no pending operation names the installation, and
 /// the transaction then ended in proven health, or Setup was run manually as above.</item>
+/// <item><b>RollbackHealthUnconfirmed</b>: recovery of the same transaction ended in proven health, or Setup
+/// was run manually as above.</item>
 /// </list>
 /// Missing, unreadable or inconclusive evidence leaves the block in place.
 /// </summary>
@@ -108,7 +112,13 @@ public static class InstallerUpdateBlock
             using var document = JsonDocument.Parse(File.ReadAllBytes(path));
             var root = document.RootElement;
             string Text(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : string.Empty;
-            var kind = Text("kind") == nameof(InstallerUpdateBlockKind.RebootPending) ? InstallerUpdateBlockKind.RebootPending : InstallerUpdateBlockKind.RollbackFailed;
+            // Anything unknown is the strictest kind.
+            var kind = Text("kind") switch
+            {
+                nameof(InstallerUpdateBlockKind.RebootPending) => InstallerUpdateBlockKind.RebootPending,
+                nameof(InstallerUpdateBlockKind.RollbackHealthUnconfirmed) => InstallerUpdateBlockKind.RollbackHealthUnconfirmed,
+                _ => InstallerUpdateBlockKind.RollbackFailed
+            };
             var reason = Text("reason");
             return new(Text("transactionId"), kind, reason.Length == 0 ? "Blocked." : reason,
                 DateTimeOffset.TryParse(Text("blockedUtc"), System.Globalization.CultureInfo.InvariantCulture,
@@ -141,6 +151,7 @@ public static class InstallerUpdateBlock
             InstallerUpdateBlockKind.RebootPending =>
                 WindowsBootSession.Restarted(record.BootIdentity, facts.BootIdentity) && !facts.RebootPendingFor(root) &&
                 (repaired || TransactionEndedHealthy(record.TransactionId, root)),
+            InstallerUpdateBlockKind.RollbackHealthUnconfirmed => repaired || TransactionEndedHealthy(record.TransactionId, root),
             _ => repaired
         };
         if (!recovered || !installationVerifies()) return false;
@@ -150,11 +161,12 @@ public static class InstallerUpdateBlock
 
     /// <summary>
     /// Called by the coordinator once <paramref name="transactionId"/> ended in confirmed startup health,
-    /// which is the affirmative completion a restart-dependent block was waiting for.
+    /// which is the affirmative completion a restart- or health-dependent block of that transaction was
+    /// waiting for. A RollbackFailed block is never released here.
     /// </summary>
-    internal static void ResolveRestart(string transactionId)
+    internal static void ResolveConfirmed(string transactionId)
     {
-        if (ReadRecord() is { Kind: InstallerUpdateBlockKind.RebootPending } record && record.TransactionId == transactionId) Delete();
+        if (ReadRecord() is { Kind: not InstallerUpdateBlockKind.RollbackFailed } record && record.TransactionId == transactionId) Delete();
     }
 
     private static void Delete()

@@ -211,11 +211,20 @@ class CheckedInRegistryTests(unittest.TestCase):
         self.reg = registry.load(Path(registry.__file__).with_name("suites.json"))
 
     def test_initial_reference_matches_td01_matrix(self):
-        dotnet = [s for s in self.reg.suites if s.kind == "dotnet-console"]
+        # The initial entry is history: later approved entries change the current references, never this one.
+        initial = self.reg.raw["referenceHistory"][0]["values"]
+        kinds = {s.id: s.kind for s in self.reg.suites}
+        dotnet = [v for k, v in initial.items() if kinds[k] == "dotnet-console"]
         self.assertEqual(len(dotnet), 16)
-        self.assertEqual(sum(s.reference for s in dotnet), 1091)
-        self.assertEqual(sum(s.reference for s in self.reg.suites if s.kind == "node"), 56)
-        self.assertEqual(self.reg.suite("VisualizerFocus").reference, 19)
+        self.assertEqual(sum(dotnet), 1091)
+        self.assertEqual(sum(v for k, v in initial.items() if kinds[k] == "node"), 56)
+        self.assertEqual(initial["VisualizerFocus"], 19)
+
+    def test_current_registry_keeps_every_initial_suite_and_never_lowers_a_reference(self):
+        initial = self.reg.raw["referenceHistory"][0]["values"]
+        self.assertEqual(len(self.reg.suites), 21)
+        for suite, value in initial.items():
+            self.assertGreaterEqual(self.reg.suite(suite).reference, value, suite)
         self.assertEqual(self.reg.suites[0].id, "CadenceStudio.UpdaterIsolation.Tests")
         self.assertEqual(self.reg.production_checks_after,
                          ["CadenceStudio.UpdaterIsolation.Tests", "CadenceStudio.Updater.Tests",

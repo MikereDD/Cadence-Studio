@@ -121,6 +121,9 @@ disappears or is renamed on disk makes every run `REFUSED` until the registry is
 The initial reference (2026-12-07) is the TD-01 r3 qualified matrix: 16 console suites, 1,091 C# PASS markers,
 56 JavaScript PASS markers (2 scripts) and 19 Python unittest tests. It is a starting point, not a limit.
 
+Use a real Python interpreter. The Microsoft Store alias (`WindowsApps\python.exe`) starts a process with another image
+name, which the runner's process-identity validation rejects; pass `-Python <path to python.exe>` to `Test-Matrix.ps1`.
+
 ### Changing the registry
 When you intentionally add, remove, rename or change tests:
 

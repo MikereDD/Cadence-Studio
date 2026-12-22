@@ -24,18 +24,22 @@ public static class InstallerUpdateService
     /// Startup reconciliation. Returns true when an interrupted transaction was handed to its staged
     /// coordinator, in which case the application must exit without starting.
     /// </summary>
-    public static bool TryStartRecovery(Action<string> log)
+    public static bool TryStartRecovery(Action<string> log, Action showRestartRequired) =>
+        TryStartRecovery(InstallRoot, log, showRestartRequired);
+
+    internal static bool TryStartRecovery(string installRoot, Action<string> log, Action showRestartRequired)
     {
         try
         {
-            var interrupted = InstallerUpdateRecovery.Find(InstallRoot);
+            var interrupted = InstallerUpdateRecovery.Find(installRoot);
             if (interrupted is null) return false;
             if (interrupted.State == InstallerUpdateState.RebootPending && !interrupted.RestartedSince)
             {
                 // The files Windows will replace at restart are still the old ones; do not run a mixed installation.
                 log("An installer update is waiting for a Windows restart.");
-                System.Windows.MessageBox.Show("Restart Windows to finish the Cadence Studio update.", "Cadence Studio",
-                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                // The dialog only informs. However it ends, including by failing, this start must not continue.
+                try { showRestartRequired(); }
+                catch (Exception exception) { log("The restart notice could not be shown: " + exception.Message); }
                 return true;
             }
             log($"Interrupted installer update found in state {interrupted.State}; handing it to its staged coordinator for one recovery attempt.");
