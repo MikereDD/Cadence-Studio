@@ -177,6 +177,9 @@ internal static class TitleBarHeaderChecks
             if (InstallerUpdateFeedConfiguration.IsQualificationBuild)
                 Require(!current.IsProductionBuild && current.ShowHeaderBuildBadge && current.Kind == ProductBuildKind.Qualification,
                     $"qualification Release build must classify as Qualification: {current}");
+            else if (ProductInfo.UpdateChannel == "development")
+                Require(!current.IsProductionBuild && current.ShowHeaderBuildBadge && current.Kind == ProductBuildKind.Development,
+                    $"development Release build must classify as Development: {current}");
             else if (ProductInfo.UpdateChannel == "stable")
                 Require(current.IsProductionBuild && !current.ShowHeaderBuildBadge && current.Kind == ProductBuildKind.Production,
                     $"stable Release build must classify as Production: {current}");
@@ -273,6 +276,9 @@ internal static class TitleBarHeaderChecks
                 window = new Window { Content = about, ShowActivated = false };
                 Layout(about, 760, 560);
 
+                var iconImage = FindNamed<Image>(about, "AboutAppIconImage");
+                Require(iconImage.Source is BitmapSource { PixelWidth: > 0, PixelHeight: > 0 },
+                    $"About application icon failed to load (source={iconImage.Source?.ToString() ?? "null"})");
                 var versionBlock = FindNamed<TextBlock>(about, "AboutVersionText");
                 var stageBlock = FindNamed<TextBlock>(about, "ReleaseStageText");
                 Require(versionBlock.Text == ProductInfo.DisplayVersion, $"About version '{versionBlock.Text}' != '{ProductInfo.DisplayVersion}'");

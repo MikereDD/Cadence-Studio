@@ -165,13 +165,15 @@ internal static class UpdateRestartDialogChecks
             }
         }));
 
-        const string target = "1.99.0";
+        var target = string.Equals(ProductInfo.UpdateChannel, "development", StringComparison.Ordinal)
+            ? "1.99.0-dev.1"
+            : "1.99.0";
         var name = InstallerUpdateProtocol.ExpectedInstallerFileName(target, UpdateMaterials.Architecture);
         var url = InstallerUpdateProtocol.ExpectedDownloadUrl(target, name);
         var manifest = Encoding.UTF8.GetBytes(new JsonObject
         {
             ["schemaVersion"] = 4, ["manifestSequence"] = 1, ["appId"] = ProductInfo.AppId, ["displayName"] = "Cadence Studio",
-            ["platform"] = "windows", ["architecture"] = UpdateMaterials.Architecture, ["channel"] = "stable", ["version"] = target,
+            ["platform"] = "windows", ["architecture"] = UpdateMaterials.Architecture, ["channel"] = ProductInfo.UpdateChannel, ["version"] = target,
             ["publishedAt"] = "2026-12-21T12:00:00Z", ["minimumVersion"] = "1.8.1", ["updaterProtocolVersion"] = 4,
             ["minimumUpdaterProtocolVersion"] = 4, ["mandatory"] = false, ["mandatoryReason"] = null,
             ["releaseNotesUrl"] = "docs/releases/v" + target + ".md", ["changelogUrl"] = "CHANGELOG.md",

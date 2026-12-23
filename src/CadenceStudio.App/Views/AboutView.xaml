@@ -16,7 +16,7 @@
                         </Grid.ColumnDefinitions>
                         <Border Width="96" Height="96" CornerRadius="26" Background="{DynamicResource SurfaceRaisedBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top">
-                            <Image Source="/Assets/cadence-studio-icon-256.png" Margin="10" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Image x:Name="AboutAppIconImage" Source="/CadenceStudio;component/Assets/cadence-studio-icon-256.png" Margin="10" RenderOptions.BitmapScalingMode="HighQuality" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="Cadence Studio" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppDialogHeroFontSize}" FontWeight="Bold" />

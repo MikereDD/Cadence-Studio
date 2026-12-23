@@ -118,7 +118,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.VisualDesign.Tests/CadenceStudio.VisualDesign.Tests.csproj",
       "result": "pass-markers",
-      "reference": 76
+      "reference": 79
     },
     {
       "id": "CadenceStudio.VisualizerAutoOpen.Tests",
@@ -314,6 +314,15 @@
       "to": 120,
       "reason": "N-01: 3 checks for the journal: its name survives a kill during replacement, a concurrent reader delays or fails the write without loss, and a missing journal blocks updates until a Setup repair.",
       "approvedBy": "Owner — approval of the N-01 fix, 2026-12-22"
+    },
+    {
+      "date": "2026-12-22",
+      "change": "update",
+      "suite": "CadenceStudio.VisualDesign.Tests",
+      "from": 76,
+      "to": 79,
+      "reason": "v1.9.0-dev.1 title-bar header refinement and reliable build classification adds 3 checks: build classification matrix, real MainWindow title-bar geometry/theme/visibility across production and non-production builds, and About version/stage/icon verification.",
+      "approvedBy": "Owner and CD (Verity) — v1.9.0-dev.1 Chameleon implementation authorization, section 3"
     }
   ]
 }
