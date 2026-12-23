@@ -370,6 +370,7 @@ internal static class WpfDesignChecks
         V17AmazonChecks.Run(check);
         UpdateRestartDialogChecks.Run(check);
         TitleBarHeaderChecks.Run(check, SourceRoot());
+        ChameleonListeningChecks.Run(check, SourceRoot());
     }
 
     // ---------- V1.1 shared design system ----------

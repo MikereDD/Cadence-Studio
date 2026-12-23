@@ -141,6 +141,9 @@ internal sealed class AmazonNowPlayingPopupViewModel
 
     public bool CanSeek => false;
 
+    public string SeekSliderToolTip =>
+        "Playback position (seeking is unavailable for Amazon Music streams)";
+
     public double PositionSeconds
     {
         get => _snapshot.PositionSeconds;

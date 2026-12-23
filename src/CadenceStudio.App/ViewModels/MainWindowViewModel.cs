@@ -442,6 +442,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ResetImmersiveSource(interrupted);
         OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
         OnPropertyChanged(nameof(IsLocalPlaybackSource));
+        OnPropertyChanged(nameof(ActiveVolumePercentText));
+        OnPropertyChanged(nameof(ActiveVolumeToolTip));
         RefreshLocalOnlyPlaybackCommands();
         ReevaluateAmazonVisualizer();
         ReevaluateWindowVisualizerAutoOpen();
@@ -536,12 +538,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 }
 
                 OnPropertyChanged(nameof(VolumePercentText));
+                OnPropertyChanged(nameof(ActiveVolumePercentText));
                 OnPropertyChanged(nameof(VolumeGlyph));
             }
         }
     }
 
     public string VolumePercentText => $"{Math.Round(Volume * 100):0}%";
+    public string ActiveVolumePercentText => IsLocalPlaybackSource ? VolumePercentText : "—";
+    public string ActiveVolumeToolTip => IsLocalPlaybackSource
+        ? "Player volume: 100% preserves the EQ output level. Windows Volume mixer is a separate control."
+        : "Local player volume is unavailable during Amazon Music playback. Use Amazon Music's mute control or Windows Volume mixer.";
+    public string SeekSliderToolTip => CanSeek
+        ? "Seek within the current local track"
+        : "Seek unavailable";
 
     public bool IsMuted
     {

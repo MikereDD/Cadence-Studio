@@ -566,7 +566,9 @@ internal static class ChameleonListeningChecks
 
                 var statusSub = FindNamed<TextBlock>(nowPlayingCard, "NowPlayingStatusSubtitle");
                 var shareBtn = FindNamed<Button>(nowPlayingCard, "ShareCurrentTrackButton");
+                var compactHeroHost = FindNamed<Grid>(nowPlayingCard, "CompactNowPlayingHeroHost");
                 var compactTitle = FindNamed<TextBlock>(nowPlayingCard, "CompactHeroTitleText");
+                var compactArtist = FindNamed<TextBlock>(nowPlayingCard, "CompactHeroArtistText");
                 var compactRefresh = FindNamed<Button>(nowPlayingCard, "CompactRefreshEnrichmentButton");
                 var expandedRefresh = FindNamed<Button>(nowPlayingCard, "ExpandedRefreshEnrichmentButton");
                 var expandedBadge = FindNamed<TextBlock>(nowPlayingCard, "ExpandedNowPlayingBadgeText");
@@ -576,7 +578,9 @@ internal static class ChameleonListeningChecks
                 var dockPrev = FindNamed<Button>(playerDock, "DockPreviousButton");
                 var dockPlay = FindNamed<Button>(playerDock, "DockTogglePlaybackButton");
                 var dockNext = FindNamed<Button>(playerDock, "DockNextButton");
+                var dockSeek = FindNamed<Slider>(playerDock, "DockSeekSlider");
                 var dockVolume = FindNamed<Grid>(playerDock, "PlayerDockVolumeGrid");
+                var dockVolumeText = FindNamed<TextBlock>(playerDock, "DockVolumePercentText");
 
                 void LayoutNow()
                 {
@@ -590,8 +594,13 @@ internal static class ChameleonListeningChecks
                 LayoutNow();
                 Require(compactTitle.Text == "Local Reverie" && expandedBadge.Text == "NOW PLAYING", $"Local XAML binding mismatch: {compactTitle.Text}/{expandedBadge.Text}");
                 Require(shareBtn.IsEnabled && compactRefresh.IsEnabled && expandedRefresh.IsEnabled &&
-                        dockStop.IsEnabled && dockRepeat.IsEnabled && dockShuffle.IsEnabled && dockVolume.IsEnabled,
+                        dockStop.IsEnabled && dockRepeat.IsEnabled && dockShuffle.IsEnabled && dockVolume.IsEnabled && dockSeek.IsEnabled,
                     "Local controls must be enabled in Local mode");
+                Require(dockVolumeText.Text == vm.VolumePercentText && dockVolume.Opacity == 1.0 && compactRefresh.Opacity == 1.0,
+                    $"Local volume/refresh visual state unexpected: text='{dockVolumeText.Text}', volOpacity={dockVolume.Opacity}, refreshOpacity={compactRefresh.Opacity}");
+                var localArtistRect = compactArtist.TransformToAncestor(compactHeroHost).TransformBounds(new Rect(compactArtist.RenderSize));
+                Require(localArtistRect.Bottom <= compactHeroHost.ActualHeight + 0.5,
+                    $"CH-V01: Local compact artist clipped ({localArtistRect.Bottom:0.0} > {compactHeroHost.ActualHeight:0.0})");
 
                 // 2. Switch to Amazon Music with live artwork & spectrum
                 vm.SetCompactVisualizerHeight(140);
@@ -622,10 +631,17 @@ internal static class ChameleonListeningChecks
                     Require(statusSub.Text == "Amazon Music · Playing", $"{theme}: NowPlayingStatusSubtitle='{statusSub.Text}'");
                     Require(expandedBadge.Text == "AMAZON MUSIC", $"{theme}: ExpandedNowPlayingBadgeText='{expandedBadge.Text}'");
                     Require(!shareBtn.IsEnabled && !compactRefresh.IsEnabled && !expandedRefresh.IsEnabled &&
-                            !dockStop.IsEnabled && !dockRepeat.IsEnabled && !dockShuffle.IsEnabled && !dockVolume.IsEnabled,
+                            !dockStop.IsEnabled && !dockRepeat.IsEnabled && !dockShuffle.IsEnabled && !dockVolume.IsEnabled && !dockSeek.IsEnabled,
                         $"{theme}: Local-only controls not gated during Amazon playback");
                     Require(dockPrev.IsEnabled && dockPlay.IsEnabled && dockNext.IsEnabled,
                         $"{theme}: Amazon dock transport (Prev/Play/Next) must stay enabled");
+                    Require(dockVolumeText.Text == "—" && dockVolume.Opacity < 0.6 && compactRefresh.Opacity < 0.6,
+                        $"{theme}: CH-V02 volume/refresh must visually dim and not display local volume % (text='{dockVolumeText.Text}', volOpacity={dockVolume.Opacity}, refreshOpacity={compactRefresh.Opacity})");
+                    var amazonArtistRect = compactArtist.TransformToAncestor(compactHeroHost).TransformBounds(new Rect(compactArtist.RenderSize));
+                    Require(amazonArtistRect.Bottom <= compactHeroHost.ActualHeight + 0.5,
+                        $"{theme}: CH-V01 Amazon compact artist clipped ({amazonArtistRect.Bottom:0.0} > {compactHeroHost.ActualHeight:0.0})");
+                    Require(Math.Abs(dockSeek.Value - 64.0) < 0.1 && Math.Abs(dockSeek.Maximum - 243.0) < 0.1,
+                        $"{theme}: CH-V02 dock progress must reflect Amazon playback position ({dockSeek.Value}/{dockSeek.Maximum})");
 
                     if (evidenceDir is { Length: > 0 } && theme is AppTheme.DarkMonochrome or AppTheme.OledBlack or AppTheme.AuroraPulse)
                     {
@@ -634,19 +650,28 @@ internal static class ChameleonListeningChecks
                     }
                 }
 
-                // Render Expanded Now Playing + Dock in DarkMonochrome if evidence requested
+                // Restore Local state and verify CH-V02 controls/volume restore completely
+                vm.SetPlaybackSource(false);
+                LayoutNow();
+                Require(dockVolume.IsEnabled && dockVolume.Opacity == 1.0 && dockVolumeText.Text == vm.VolumePercentText &&
+                        dockSeek.IsEnabled && compactRefresh.IsEnabled && compactRefresh.Opacity == 1.0,
+                    $"CH-V02: Local controls did not restore cleanly (volText='{dockVolumeText.Text}', volOpacity={dockVolume.Opacity})");
+
+                // Render Expanded Now Playing + Dock & Local restored evidence if requested
                 if (evidenceDir is { Length: > 0 })
                 {
                     ThemeManager.Apply(AppTheme.DarkMonochrome);
+                    LayoutNow();
+                    SavePng(rootPanel, Path.Combine(evidenceDir, "chameleon-local-restored-DarkMonochrome.png"));
+
+                    vm.SetPlaybackSource(true);
+                    vm.ObserveImmersiveAmazon(snap, (_, _, _) => Task.FromResult(true), () => true);
+                    ((AmazonNowPlayingPopupViewModel)vm.ImmersiveSource).SetArtwork(amazonArt);
                     vm.ToggleNowPlayingModeCommand.Execute(null);
                     LayoutNow();
                     SavePng(rootPanel, Path.Combine(evidenceDir, "chameleon-amazon-expanded-DarkMonochrome.png"));
-
-                    // Also render Local state after returning to Local to prove clean restoration
                     vm.ToggleNowPlayingModeCommand.Execute(null);
                     vm.SetPlaybackSource(false);
-                    LayoutNow();
-                    SavePng(rootPanel, Path.Combine(evidenceDir, "chameleon-local-restored-DarkMonochrome.png"));
                 }
             }
             finally

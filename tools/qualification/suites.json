@@ -118,7 +118,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.VisualDesign.Tests/CadenceStudio.VisualDesign.Tests.csproj",
       "result": "pass-markers",
-      "reference": 79
+      "reference": 85
     },
     {
       "id": "CadenceStudio.VisualizerAutoOpen.Tests",
@@ -323,6 +323,15 @@
       "to": 79,
       "reason": "v1.9.0-dev.1 title-bar header refinement and reliable build classification adds 3 checks: build classification matrix, real MainWindow title-bar geometry/theme/visibility across production and non-production builds, and About version/stage/icon verification.",
       "approvedBy": "Owner and CD (Verity) — v1.9.0-dev.1 Chameleon implementation authorization, section 3"
+    },
+    {
+      "date": "2026-12-23",
+      "change": "update",
+      "suite": "CadenceStudio.VisualDesign.Tests",
+      "from": 79,
+      "to": 85,
+      "reason": "v1.9.0-dev.1 Project Chameleon registers 6 native Amazon Music listening checks into default VisualDesign coverage: source transitions/ownership, metadata/artwork/insights isolation, dock/keyboard transport routing, genuine process-audio spectrum handoff, reload/interruption recovery, and real MainWindow XAML theme/layout/gating verification (including CH-V01 compact layout and CH-V02 disabled dock clarity).",
+      "approvedBy": "Owner and CD (Verity) — v1.9.0-dev.1 supervised live acceptance authorization, section 4"
     }
   ]
 }

@@ -848,7 +848,7 @@
                                     <Grid x:Name="CompactNowPlayingMainStage" Grid.Column="0" SizeChanged="CompactStage_SizeChanged">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="*" />
-                                            <RowDefinition x:Name="CompactVisualizerRow" Height="278" />
+                                            <RowDefinition x:Name="CompactVisualizerRow" Height="168" />
                                         </Grid.RowDefinitions>
 
                                         <Grid x:Name="CompactNowPlayingHeroHost" DataContext="{Binding ImmersiveSource}" VerticalAlignment="Stretch" ClipToBounds="True">
@@ -911,7 +911,7 @@
                                                      (panel-title role), album (body), then supporting metadata and artwork source (caption). -->
                                                 <TextBlock x:Name="CompactHeroTitleText" Text="{Binding NowPlayingTitle}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppCompactTrackTitleFontSize}" FontWeight="Bold"
                                                            TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
-                                                <TextBlock Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource AppPanelTitleFontSize}" FontWeight="SemiBold"
+                                                <TextBlock x:Name="CompactHeroArtistText" Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource AppPanelTitleFontSize}" FontWeight="SemiBold"
                                                            Margin="0,6,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingArtist}" />
                                                 <TextBlock Text="{Binding NowPlayingAlbum}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="SemiBold"
                                                            Margin="0,4,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingAlbum}" />
@@ -1063,7 +1063,17 @@
                                                 <Grid Grid.Row="1" Margin="0,7,0,0">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                     <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EnrichmentStatus}" />
-                                                    <Button x:Name="CompactRefreshEnrichmentButton" Grid.Column="1" Style="{StaticResource PillButtonStyle}" Padding="8,4" Content="Refresh" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding RefreshEnrichmentCommand}" Margin="8,0,0,0" ToolTip="Refresh MusicBrainz, lyrics, and artist biography" />
+                                                    <Button x:Name="CompactRefreshEnrichmentButton" Grid.Column="1" Padding="8,4" Content="Refresh" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding RefreshEnrichmentCommand}" Margin="8,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Refresh MusicBrainz, lyrics, and artist biography">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsEnabled" Value="False">
+                                                                        <Setter Property="Opacity" Value="{StaticResource CadenceDisabledOpacity}" />
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
                                                 </Grid>
                                             </Grid>
                                         </Grid>
@@ -1462,7 +1472,21 @@
                                                 <TextBlock TextTrimming="CharacterEllipsis">
                                                     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}"><Setter Property="Text" Value="{Binding ImmersiveSource.MusicBrainzStatus}" /><Style.Triggers><DataTrigger Binding="{Binding IsLyricsTabActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Text" Value="{Binding ImmersiveSource.BioSourceText}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
-                                                <Grid Grid.Row="1" Margin="0,9,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" /><Button x:Name="ExpandedRefreshEnrichmentButton" Grid.Column="1" Style="{StaticResource PillButtonStyle}" Padding="9,5" Content="Refresh" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding RefreshEnrichmentCommand}" Margin="9,0,0,0" /></Grid>
+                                                <Grid Grid.Row="1" Margin="0,9,0,0">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" />
+                                                    <Button x:Name="ExpandedRefreshEnrichmentButton" Grid.Column="1" Padding="9,5" Content="Refresh" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding RefreshEnrichmentCommand}" Margin="9,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Refresh MusicBrainz, lyrics, and artist biography">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsEnabled" Value="False">
+                                                                        <Setter Property="Opacity" Value="{StaticResource CadenceDisabledOpacity}" />
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                </Grid>
                                             </Grid>
                                         </Grid>
                                     </Border>
@@ -2228,16 +2252,30 @@
                                         <ColumnDefinition Width="42" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding PositionText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
-                                    <Slider Grid.Column="1" Minimum="0" Maximum="{Binding DurationSeconds}"
+                                    <Slider x:Name="DockSeekSlider" Grid.Column="1" Minimum="0" Maximum="{Binding DurationSeconds}"
                                             Value="{Binding PositionSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                             IsEnabled="{Binding CanSeek}" IsMoveToPointEnabled="True"
+                                            ToolTipService.ShowOnDisabled="True" ToolTip="{Binding SeekSliderToolTip}"
                                             SmallChange="1" LargeChange="10"
                                             Style="{StaticResource PlayerSliderStyle}" Margin="8,0" />
                                     <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                 </Grid>
                             </Grid>
 
-                            <Grid x:Name="PlayerDockVolumeGrid" Grid.Column="2" VerticalAlignment="Center" IsEnabled="{Binding IsLocalPlaybackSource}">
+                            <Grid x:Name="PlayerDockVolumeGrid" Grid.Column="2" VerticalAlignment="Center"
+                                  IsEnabled="{Binding IsLocalPlaybackSource}"
+                                  ToolTipService.ShowOnDisabled="True"
+                                  ToolTip="{Binding ActiveVolumeToolTip}">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLocalPlaybackSource}" Value="False">
+                                                <Setter Property="Opacity" Value="{StaticResource CadenceDisabledOpacity}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="36" />
                                     <ColumnDefinition Width="*" />
@@ -2250,10 +2288,10 @@
                                     <ContentControl Style="{StaticResource CadenceVolumeIconStyle}" />
                                 </Button>
                                 <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        ToolTip="Player volume: 100% preserves the EQ output level. Windows Volume mixer is a separate control."
+                                        ToolTip="{Binding ActiveVolumeToolTip}"
                                         IsMoveToPointEnabled="True" SmallChange="0.01" LargeChange="0.05"
                                         Style="{StaticResource PlayerSliderStyle}" Margin="4,0,8,0" />
-                                <TextBlock Grid.Column="2" Text="{Binding VolumePercentText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                <TextBlock x:Name="DockVolumePercentText" Grid.Column="2" Text="{Binding ActiveVolumePercentText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                             </Grid>
                         </Grid>
                     </Border>

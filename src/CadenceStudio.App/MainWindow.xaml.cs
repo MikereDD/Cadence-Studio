@@ -1025,6 +1025,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.PropertyName == nameof(MainWindowViewModel.ImmersiveSource))
+        {
+            ScheduleCompactStageHeightUpdate();
+            return;
+        }
+
         if (e.PropertyName == nameof(MainWindowViewModel.SelectedNowPlayingTab))
         {
             _ = Dispatcher.BeginInvoke(new Action(AnimateInsightTab));
