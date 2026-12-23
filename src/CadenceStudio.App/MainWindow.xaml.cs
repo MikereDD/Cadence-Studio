@@ -838,7 +838,7 @@ public partial class MainWindow : Window
 
         if (_viewModel.AmazonOwnsMediaKeys)
             _viewModel.SetPlaybackSource(false, interrupted: true);
-        _viewModel.UpdateAmazonAudio(null, false);
+        _viewModel.UpdateAmazonAudio(null, false, explicitStop: true);
         RegisterMediaHotKeys();
 
         _viewModel.ReportAmazonPauseFailure(
@@ -884,6 +884,7 @@ public partial class MainWindow : Window
 
             _viewModel.SetPlaybackSource(true);
             UnregisterMediaHotKeys();
+            AmazonMusicWorkspace.RequestImmediateNowPlayingObservation();
         }
         catch (Exception ex)
         {
@@ -1498,42 +1499,57 @@ public partial class MainWindow : Window
         switch (e.Key)
         {
             case Key.Space:
-                ExecuteCommand(_viewModel.TogglePlaybackCommand);
+                _viewModel.ExecuteActiveTogglePlayback();
                 e.Handled = true;
                 break;
             case Key.Left:
-                if (_viewModel.CanSeek)
+                if (_viewModel.IsLocalPlaybackSource && _viewModel.CanSeek)
                 {
                     _viewModel.PositionSeconds -= 5;
                     e.Handled = true;
                 }
                 break;
             case Key.Right:
-                if (_viewModel.CanSeek)
+                if (_viewModel.IsLocalPlaybackSource && _viewModel.CanSeek)
                 {
                     _viewModel.PositionSeconds += 5;
                     e.Handled = true;
                 }
                 break;
             case Key.Up:
-                _viewModel.Volume += 0.05;
-                e.Handled = true;
+                if (_viewModel.IsLocalPlaybackSource)
+                {
+                    _viewModel.Volume += 0.05;
+                    e.Handled = true;
+                }
                 break;
             case Key.Down:
-                _viewModel.Volume -= 0.05;
-                e.Handled = true;
+                if (_viewModel.IsLocalPlaybackSource)
+                {
+                    _viewModel.Volume -= 0.05;
+                    e.Handled = true;
+                }
                 break;
             case Key.M:
-                ExecuteCommand(_viewModel.ToggleMuteCommand);
-                e.Handled = true;
+                if (_viewModel.IsLocalPlaybackSource)
+                {
+                    ExecuteCommand(_viewModel.ToggleMuteCommand);
+                    e.Handled = true;
+                }
                 break;
             case Key.S:
-                ExecuteCommand(_viewModel.ToggleShuffleCommand);
-                e.Handled = true;
+                if (_viewModel.IsLocalPlaybackSource)
+                {
+                    ExecuteCommand(_viewModel.ToggleShuffleCommand);
+                    e.Handled = true;
+                }
                 break;
             case Key.R:
-                ExecuteCommand(_viewModel.CycleRepeatCommand);
-                e.Handled = true;
+                if (_viewModel.IsLocalPlaybackSource)
+                {
+                    ExecuteCommand(_viewModel.CycleRepeatCommand);
+                    e.Handled = true;
+                }
                 break;
         }
     }

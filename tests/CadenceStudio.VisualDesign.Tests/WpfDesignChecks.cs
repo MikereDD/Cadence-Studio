@@ -121,6 +121,12 @@ internal static class WpfDesignChecks
                     TitleBarHeaderChecks.RenderEvidence(SourceRoot(), args[1]);
                     return;
                 }
+                if (args.Length >= 1 && args[0] == "--chameleon-validation")
+                {
+                    ChameleonListeningChecks.Run(check, SourceRoot(), args.Length >= 2 ? args[1] : null);
+                    application.Shutdown();
+                    return;
+                }
                 if (args.Length >= 2 && args[0] == "--dump-effective-resources")
                 {
                     File.WriteAllText(args[1], JsonSerializer.Serialize(DumpEffective(), new JsonSerializerOptions { WriteIndented = true }));

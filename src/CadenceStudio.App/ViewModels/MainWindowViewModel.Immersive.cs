@@ -5,16 +5,42 @@ namespace CadenceStudio.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
-    // Only the listening panel and transport change source. The stage and settings stay on the main VM.
+    // Shared active listening source for MainWindow (Compact/Expanded Now Playing, Insights, Dock)
+    // and WindowVisualizerWindow. Local-only controls remain explicitly gated via IsLocalPlaybackSource.
     private AmazonNowPlayingPopupViewModel? _immersiveAmazon;
     private CancellationTokenSource? _immersiveLoad;
     private bool _immersiveInterrupted;
     private static readonly AmazonNowPlayingPopupViewModel WaitingForAmazon = new(
         new AmazonNowPlayingSnapshot("Amazon Music", "", "", null, false, false, 0, 0),
-        _ => Task.FromResult(false), () => false, () => false);
+        _ => Task.FromResult(false), () => false, () => false, isPlaceholder: true);
 
     public object ImmersiveSource => AmazonOwnsMediaKeys || _immersiveInterrupted
         ? _immersiveAmazon ?? WaitingForAmazon : this;
+
+    public bool IsLocalPlaybackSource => !AmazonOwnsMediaKeys;
+
+    public bool IsAmazonListeningActive => AmazonOwnsMediaKeys || _immersiveInterrupted;
+
+    public string NowPlayingBadgeLabel => "NOW PLAYING";
+
+    public void ExecuteActiveTogglePlayback()
+    {
+        if (AmazonOwnsMediaKeys)
+        {
+            if (ImmersiveSource is AmazonNowPlayingPopupViewModel amazon &&
+                amazon.TogglePlaybackCommand.CanExecute(null))
+            {
+                amazon.TogglePlaybackCommand.Execute(null);
+            }
+
+            return;
+        }
+
+        if (TogglePlaybackCommand.CanExecute(null))
+        {
+            TogglePlaybackCommand.Execute(null);
+        }
+    }
 
     internal void ResetImmersiveSource(bool interrupted = false)
     {
@@ -22,6 +48,7 @@ public sealed partial class MainWindowViewModel
         _immersiveAmazon = null;
         CancelImmersiveArtwork();
         OnPropertyChanged(nameof(ImmersiveSource));
+        OnPropertyChanged(nameof(IsAmazonListeningActive));
     }
 
     internal void ObserveImmersiveAmazon(AmazonNowPlayingSnapshot? snapshot,

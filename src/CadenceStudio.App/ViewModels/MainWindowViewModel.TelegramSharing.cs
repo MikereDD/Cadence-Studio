@@ -12,7 +12,15 @@ public sealed partial class MainWindowViewModel
             new RelayCommand<Track>(ShareTrackToTelegram);
 
         ShareCurrentTrackToTelegramCommand =
-            new RelayCommand(() => ShareTrackToTelegram(CurrentTrack));
+            new RelayCommand(
+                () =>
+                {
+                    if (!IsLocalPlaybackSource)
+                        return;
+
+                    ShareTrackToTelegram(CurrentTrack);
+                },
+                () => IsLocalPlaybackSource);
     }
 
     private void ShareTrackToTelegram(Track? track)

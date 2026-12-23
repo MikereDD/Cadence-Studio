@@ -121,12 +121,17 @@ public sealed partial class MainWindowViewModel
         });
         RefreshEnrichmentCommand = new RelayCommand(() =>
         {
+            if (!IsLocalPlaybackSource)
+            {
+                return;
+            }
+
             var track = CurrentTrack;
             if (track is not null)
             {
                 _ = LoadTrackEnrichmentAsync(track, forceRefresh: true);
             }
-        });
+        }, () => IsLocalPlaybackSource);
     }
 
     private void EnsureTrackEnrichment(Track? track)

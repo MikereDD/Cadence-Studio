@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Windows.Input;
 using System.Threading.Tasks;
 using CadenceStudio.App.Services;
@@ -14,6 +15,7 @@ internal sealed class AmazonNowPlayingPopupViewModel
     private AmazonNowPlayingSnapshot _snapshot;
     private byte[]? _artwork;
     private bool _transportExecuting;
+    private readonly bool _isPlaceholder;
 
     public AmazonNowPlayingSnapshot Snapshot => _snapshot;
 
@@ -21,9 +23,11 @@ internal sealed class AmazonNowPlayingPopupViewModel
         AmazonNowPlayingSnapshot snapshot,
         Func<AmazonTransportAction, Task<bool>> executeTransport,
         Func<bool> authorized,
-        Func<bool> available)
+        Func<bool> available,
+        bool isPlaceholder = false)
     {
         _snapshot = snapshot;
+        _isPlaceholder = isPlaceholder;
 
         bool CanExecute() =>
             !_transportExecuting &&
@@ -68,6 +72,9 @@ internal sealed class AmazonNowPlayingPopupViewModel
     public string NowPlayingSourceLabel =>
         "AMAZON MUSIC - NOW PLAYING";
 
+    public string NowPlayingBadgeLabel =>
+        "AMAZON MUSIC";
+
     public string TrackIdentity =>
         _snapshot.TrackIdentity;
 
@@ -83,11 +90,65 @@ internal sealed class AmazonNowPlayingPopupViewModel
     public string NowPlayingAlbum =>
         _snapshot.Album;
 
+    public string PlaybackStatusText =>
+        _isPlaceholder
+            ? "Amazon Music · Waiting"
+            : _snapshot.IsMuted
+                ? "Amazon Music · Muted"
+                : _snapshot.IsPlaying
+                    ? "Amazon Music · Playing"
+                    : "Amazon Music · Paused";
+
+    public string NowPlayingMetadata =>
+        _isPlaceholder
+            ? "Amazon Music"
+            : _snapshot.IsMuted
+                ? "Amazon Music · Muted"
+                : "Amazon Music · Live stream";
+
+    public string NowPlayingFormat =>
+        "Browser audio stream";
+
+    public string NowPlayingArtworkSource =>
+        _artwork is { Length: > 0 }
+            ? "Amazon Music artwork"
+            : "Cadence fallback";
+
+    public string NowPlayingDetailsText => BuildDetailsText();
+
+    public string LyricsText =>
+        "Lyrics lookup is available for local library tracks.";
+
+    public string LyricsSourceText =>
+        string.Empty;
+
+    public string ArtistBioText =>
+        "Artist biography enrichment is available for local library tracks.";
+
+    public string BioSourceText =>
+        "Amazon Music playback";
+
+    public string MusicBrainzStatus =>
+        "Amazon Music stream (local enrichment unavailable)";
+
+    public string EnrichmentStatus =>
+        "Enrichment refresh applies to local library tracks.";
+
+    public bool IsEnrichmentLoading => false;
+
     public bool IsPlaybackPlaying =>
         _snapshot.IsPlaying;
 
-    public double PositionSeconds =>
-        _snapshot.PositionSeconds;
+    public bool CanSeek => false;
+
+    public double PositionSeconds
+    {
+        get => _snapshot.PositionSeconds;
+        set
+        {
+            // Amazon Music playback position is observed read-only; dock seeking is disabled.
+        }
+    }
 
     public double DurationSeconds =>
         _snapshot.DurationSeconds;
@@ -118,8 +179,16 @@ internal sealed class AmazonNowPlayingPopupViewModel
         var previous = _snapshot;
         _snapshot = snapshot;
 
+        var stateChanged = previous.IsPlaying != snapshot.IsPlaying || previous.IsMuted != snapshot.IsMuted;
         if (previous.IsPlaying != snapshot.IsPlaying)
             Notify(nameof(IsPlaybackPlaying));
+
+        if (stateChanged)
+        {
+            Notify(nameof(PlaybackStatusText));
+            Notify(nameof(NowPlayingMetadata));
+            Notify(nameof(NowPlayingDetailsText));
+        }
 
         if (previous.PositionSeconds != snapshot.PositionSeconds)
         {
@@ -131,6 +200,7 @@ internal sealed class AmazonNowPlayingPopupViewModel
         {
             Notify(nameof(DurationSeconds));
             Notify(nameof(DurationText));
+            Notify(nameof(NowPlayingDetailsText));
         }
 
         if (previous.ArtworkUri != snapshot.ArtworkUri)
@@ -138,10 +208,33 @@ internal sealed class AmazonNowPlayingPopupViewModel
             ResetArtworkAttempts();
             _artwork = null;
             Notify(nameof(NowPlayingArtwork));
+            Notify(nameof(NowPlayingArtworkSource));
             Notify(nameof(ArtworkUri));
         }
 
         return true;
+    }
+
+    private string BuildDetailsText()
+    {
+        if (_isPlaceholder)
+        {
+            return "Source: Amazon Music\n\nStart or resume playback in Amazon Music to display live track metadata and artwork here.";
+        }
+
+        var builder = new StringBuilder();
+        builder.AppendLine("Source: Amazon Music");
+        builder.AppendLine($"Title: {_snapshot.Title}");
+        if (!string.IsNullOrWhiteSpace(_snapshot.Artist))
+            builder.AppendLine($"Artist: {_snapshot.Artist}");
+        if (!string.IsNullOrWhiteSpace(_snapshot.Album))
+            builder.AppendLine($"Album: {_snapshot.Album}");
+        if (DurationSeconds > 0)
+            builder.AppendLine($"Duration: {DurationText}");
+        builder.AppendLine($"State: {(_snapshot.IsMuted ? "Muted" : _snapshot.IsPlaying ? "Playing" : "Paused")}");
+        builder.AppendLine();
+        builder.Append("Local file tags, MusicBrainz enrichment, lyrics, and local file actions are unavailable while streaming Amazon Music.");
+        return builder.ToString();
     }
 
     // Bounded artwork recovery for this popup's current artwork URI.
@@ -162,6 +255,7 @@ internal sealed class AmazonNowPlayingPopupViewModel
     {
         _artwork = artwork;
         Notify(nameof(NowPlayingArtwork));
+        Notify(nameof(NowPlayingArtworkSource));
     }
 
     private void Notify(

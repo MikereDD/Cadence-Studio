@@ -754,7 +754,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" ClipToBounds="True" MinWidth="0">
                                         <TextBlock Text="Now playing" Style="{StaticResource PanelTitleStyle}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding PlaybackStatusText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="NowPlayingStatusSubtitle" DataContext="{Binding ImmersiveSource}" Text="{Binding PlaybackStatusText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
                                     <Button x:Name="NowPlayingInsightsToggleButton" Grid.Column="1"
@@ -765,13 +765,14 @@
                                             Click="NowPlayingInsightsToggle_Click" />
                                     <!-- Universal v1.6: single icon instead of release badge and split text button.
                                          Existing visualizer modes and Compact/Expand command remain accessible. -->
-                                    <Button Grid.Column="2"
+                                    <Button x:Name="ShareCurrentTrackButton" Grid.Column="2"
         HorizontalAlignment="Right"
         VerticalAlignment="Center"
         Margin="0,0,8,0"
         Width="34" Height="34"
         Padding="0"
         Style="{StaticResource TreeActionButtonStyle}"
+        IsEnabled="{Binding IsLocalPlaybackSource}"
         Command="{Binding ShareCurrentTrackToTelegramCommand}"
         ToolTip="Share to Telegram"
         AutomationProperties.Name="Share to Telegram">
@@ -850,7 +851,7 @@
                                             <RowDefinition x:Name="CompactVisualizerRow" Height="278" />
                                         </Grid.RowDefinitions>
 
-                                        <Grid VerticalAlignment="Stretch" ClipToBounds="True">
+                                        <Grid x:Name="CompactNowPlayingHeroHost" DataContext="{Binding ImmersiveSource}" VerticalAlignment="Stretch" ClipToBounds="True">
                                             <!-- Compact album ambience fills the upper stage without competing with the track details. -->
                                             <Border Opacity="0.15" IsHitTestVisible="False" Margin="2" CornerRadius="{StaticResource CadenceCardCornerRadius}">
                                                 <Border.Background>
@@ -1022,13 +1023,12 @@
                                             </Grid>
                                             <Grid x:Name="CompactInsightContent" Grid.Row="2" Margin="0,6,0,8">
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                    <TextBlock Text="{Binding NowPlayingDetailsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="23" Padding="4,4,4,10">
-                                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsDetailsTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                    </TextBlock>
+                                                    <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsDetailsTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
+                                                    <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding NowPlayingDetailsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="23" Padding="4,4,4,10" />
                                                 </ScrollViewer>
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                     <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsLyricsTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
-                                                    <Border Style="{StaticResource LyricsPanelStyle}">
+                                                    <Border Style="{StaticResource LyricsPanelStyle}" DataContext="{Binding ImmersiveSource}">
                                                         <StackPanel>
                                                             <Grid Margin="0,0,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="LYRICS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" /><Border Grid.Column="1" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="7,2"><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding LyricsSourceText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding LyricsSourceText}" Style="{StaticResource CaptionStyle}" /></Border></Grid>
                                                             <TextBlock Text="{Binding LyricsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="{DynamicResource AppLyricsFontSize}" FontWeight="Medium" LineHeight="{DynamicResource AppLyricsLineHeight}" TextAlignment="Center" Padding="4,4" />
@@ -1037,9 +1037,9 @@
                                                 </ScrollViewer>
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                     <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
-                                                    <TextBlock Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="22" Padding="4,2" />
+                                                    <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="22" Padding="4,2" />
                                                 </ScrollViewer>
-                                                <Border Style="{StaticResource InsightLoadingOverlayStyle}" Panel.ZIndex="20">
+                                                <Border DataContext="{Binding ImmersiveSource}" Style="{StaticResource InsightLoadingOverlayStyle}" Panel.ZIndex="20">
                                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="180">
                                                         <TextBlock Text="Finding track insights…" FontWeight="SemiBold" TextAlignment="Center" />
                                                         <TextBlock Text="MusicBrainz, lyrics, and artist data" Style="{StaticResource CaptionStyle}" TextAlignment="Center" Margin="0,5,0,10" />
@@ -1052,18 +1052,18 @@
                                                 <TextBlock TextTrimming="CharacterEllipsis">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
-                                                            <Setter Property="Text" Value="{Binding MusicBrainzStatus}" />
+                                                            <Setter Property="Text" Value="{Binding ImmersiveSource.MusicBrainzStatus}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsLyricsTabActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                                                                <DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Text" Value="{Binding BioSourceText}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Text" Value="{Binding ImmersiveSource.BioSourceText}" /></DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
                                                 <Grid Grid.Row="1" Margin="0,7,0,0">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EnrichmentStatus}" />
-                                                    <Button Grid.Column="1" Style="{StaticResource PillButtonStyle}" Padding="8,4" Content="Refresh" Command="{Binding RefreshEnrichmentCommand}" Margin="8,0,0,0" ToolTip="Refresh MusicBrainz, lyrics, and artist biography" />
+                                                    <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EnrichmentStatus}" />
+                                                    <Button x:Name="CompactRefreshEnrichmentButton" Grid.Column="1" Style="{StaticResource PillButtonStyle}" Padding="8,4" Content="Refresh" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding RefreshEnrichmentCommand}" Margin="8,0,0,0" ToolTip="Refresh MusicBrainz, lyrics, and artist biography" />
                                                 </Grid>
                                             </Grid>
                                         </Grid>
@@ -1091,7 +1091,7 @@
                                     <Border x:Name="ExpandedNowPlayingMainStage" Grid.Column="0" VerticalAlignment="Stretch" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1" CornerRadius="{StaticResource CadenceCardCornerRadius}" Padding="18" ClipToBounds="True" SizeChanged="ExpandedNowPlayingMainStage_SizeChanged">
                                         <Grid>
                                             <!-- Album-art ambience turns the expanded workspace into a true Now Playing stage. -->
-                                            <Border Margin="0,0,0,360" CornerRadius="18,18,0,0" Opacity="0.30" IsHitTestVisible="False">
+                                            <Border DataContext="{Binding ImmersiveSource}" Margin="0,0,0,360" CornerRadius="18,18,0,0" Opacity="0.30" IsHitTestVisible="False">
                                                 <Border.Effect><BlurEffect Radius="72" /></Border.Effect>
                                                 <Border.Background>
                                                     <ImageBrush ImageSource="{Binding NowPlayingArtwork, Converter={StaticResource AlbumArtConverter}}" Stretch="UniformToFill" />
@@ -1100,7 +1100,7 @@
 
                                             <Grid>
                                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition x:Name="ExpandedHeroToVisualizerGapRow" Height="14" /><RowDefinition Height="Auto" /><RowDefinition Height="0" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                                                <Grid x:Name="ExpandedHeroGrid" MinHeight="318">
+                                                <Grid x:Name="ExpandedHeroGrid" DataContext="{Binding ImmersiveSource}" MinHeight="318">
                                                     <Grid.ColumnDefinitions><ColumnDefinition x:Name="ExpandedHeroArtColumn" Width="330" /><ColumnDefinition x:Name="ExpandedHeroGapColumn" Width="34" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                     <Border Grid.ColumnSpan="3" CornerRadius="16" IsHitTestVisible="False">
                                                         <Border.Background>
@@ -1125,7 +1125,7 @@
 
                                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" MaxWidth="760">
                                                         <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="12" Padding="11,5" HorizontalAlignment="Left">
-                                                            <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" /><TextBlock Text="NOW PLAYING" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" /></StackPanel>
+                                                            <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" /><TextBlock x:Name="ExpandedNowPlayingBadgeText" Text="{Binding NowPlayingBadgeLabel}" FontSize="{DynamicResource AppSmallFontSize}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" /></StackPanel>
                                                         </Border>
                                                         <TextBlock x:Name="ExpandedHeroTitleText" Text="{Binding NowPlayingTitle}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppExpandedTrackTitleFontSize}" FontWeight="Bold" Margin="0,20,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="190" ToolTip="{Binding NowPlayingTitle}" />
                                                         <TextBlock x:Name="ExpandedHeroArtistText" Text="{Binding NowPlayingArtist}" Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource AppPanelTitleFontSize}" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingArtist}" />
@@ -1432,13 +1432,12 @@
                                             </Grid>
                                             <Grid x:Name="ExpandedInsightContent" Grid.Row="2" Margin="2,0,2,8">
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                    <TextBlock Text="{Binding NowPlayingDetailsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="25" Padding="4,4,4,10">
-                                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsDetailsTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                    </TextBlock>
+                                                    <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsDetailsTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
+                                                    <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding NowPlayingDetailsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="25" Padding="4,4,4,10" />
                                                 </ScrollViewer>
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                     <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsLyricsTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
-                                                    <Border Style="{StaticResource LyricsPanelStyle}" Padding="16,14">
+                                                    <Border Style="{StaticResource LyricsPanelStyle}" DataContext="{Binding ImmersiveSource}" Padding="16,14">
                                                         <StackPanel>
                                                             <Border Height="2" Margin="0,0,0,12" CornerRadius="1" Background="{DynamicResource AccentBrush}" Opacity="0.70" />
                                                             <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="LYRICS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" /><Border Grid.Column="1" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,3"><Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding LyricsSourceText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding LyricsSourceText}" Style="{StaticResource CaptionStyle}" /></Border></Grid>
@@ -1448,9 +1447,9 @@
                                                 </ScrollViewer>
                                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                     <ScrollViewer.Style><Style TargetType="ScrollViewer"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></ScrollViewer.Style>
-                                                    <TextBlock Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="23" Padding="6,2" />
+                                                    <TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding ArtistBioText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" FontWeight="Medium" LineHeight="23" Padding="6,2" />
                                                 </ScrollViewer>
-                                                <Border Style="{StaticResource InsightLoadingOverlayStyle}" Panel.ZIndex="20">
+                                                <Border DataContext="{Binding ImmersiveSource}" Style="{StaticResource InsightLoadingOverlayStyle}" Panel.ZIndex="20">
                                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="230">
                                                         <TextBlock Text="Finding track insights…" FontWeight="SemiBold" FontSize="14" TextAlignment="Center" />
                                                         <TextBlock Text="MusicBrainz, lyrics, artwork, and artist biography" Style="{StaticResource CaptionStyle}" TextAlignment="Center" Margin="0,6,0,12" />
@@ -1461,9 +1460,9 @@
                                             <Grid Grid.Row="3">
                                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                                 <TextBlock TextTrimming="CharacterEllipsis">
-                                                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}"><Setter Property="Text" Value="{Binding MusicBrainzStatus}" /><Style.Triggers><DataTrigger Binding="{Binding IsLyricsTabActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Text" Value="{Binding BioSourceText}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}"><Setter Property="Text" Value="{Binding ImmersiveSource.MusicBrainzStatus}" /><Style.Triggers><DataTrigger Binding="{Binding IsLyricsTabActive}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsBioTabActive}" Value="True"><Setter Property="Text" Value="{Binding ImmersiveSource.BioSourceText}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                                 </TextBlock>
-                                                <Grid Grid.Row="1" Margin="0,9,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" /><Button Grid.Column="1" Style="{StaticResource PillButtonStyle}" Padding="9,5" Content="Refresh" Command="{Binding RefreshEnrichmentCommand}" Margin="9,0,0,0" /></Grid>
+                                                <Grid Grid.Row="1" Margin="0,9,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock DataContext="{Binding ImmersiveSource}" Text="{Binding EnrichmentStatus}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" /><Button x:Name="ExpandedRefreshEnrichmentButton" Grid.Column="1" Style="{StaticResource PillButtonStyle}" Padding="9,5" Content="Refresh" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding RefreshEnrichmentCommand}" Margin="9,0,0,0" /></Grid>
                                             </Grid>
                                         </Grid>
                                     </Border>
@@ -2144,7 +2143,7 @@
                                 <ColumnDefinition x:Name="PlayerDockVolumeColumn" Width="300" />
                             </Grid.ColumnDefinitions>
 
-                            <Grid VerticalAlignment="Center">
+                            <Grid x:Name="PlayerDockTrackInfo" DataContext="{Binding ImmersiveSource}" VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="78" />
                                     <ColumnDefinition Width="*" />
@@ -2172,23 +2171,24 @@
                                     <RowDefinition Height="32" />
                                 </Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Button Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
+                                    <Button x:Name="DockPreviousButton" DataContext="{Binding ImmersiveSource}" Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
                                         <ContentControl Style="{StaticResource CadencePreviousIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop" AutomationProperties.Name="Stop">
+                                    <Button x:Name="DockStopButton" Style="{StaticResource CadenceDockTransportButtonStyle}" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop" AutomationProperties.Name="Stop">
                                         <ContentControl Style="{StaticResource CadenceStopIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource ReactivePlayTransportButtonStyle}"
+                                    <Button x:Name="DockTogglePlaybackButton" DataContext="{Binding ImmersiveSource}" Style="{StaticResource ReactivePlayTransportButtonStyle}"
                                             Command="{Binding TogglePlaybackCommand}"
                                             Margin="12,0"
                                             ToolTip="Play or pause"
                                             AutomationProperties.Name="Play or pause">
                                         <ContentControl Style="{StaticResource CadencePlaybackIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource CadenceDockTransportButtonStyle}" Click="Next_Click" ToolTip="Next" AutomationProperties.Name="Next">
+                                    <Button x:Name="DockNextButton" DataContext="{Binding ImmersiveSource}" Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding NextCommand}" ToolTip="Next" AutomationProperties.Name="Next">
                                         <ContentControl Style="{StaticResource CadenceNextIconStyle}" />
                                     </Button>
-                                    <Button Style="{StaticResource ReactiveRepeatModeButtonStyle}"
+                                    <Button x:Name="DockRepeatButton" Style="{StaticResource ReactiveRepeatModeButtonStyle}"
+                                            IsEnabled="{Binding IsLocalPlaybackSource}"
                                             Command="{Binding CycleRepeatCommand}"
                                             Margin="16,0,0,0"
                                             ToolTip="{Binding RepeatLabel}"
@@ -2211,7 +2211,8 @@
                                             </TextBlock>
                                         </Grid>
                                     </Button>
-                                    <ToggleButton Style="{StaticResource ReactiveShuffleModeToggleStyle}"
+                                    <ToggleButton x:Name="DockShuffleButton" Style="{StaticResource ReactiveShuffleModeToggleStyle}"
+                                                  IsEnabled="{Binding IsLocalPlaybackSource}"
                                                   IsChecked="{Binding IsShuffleEnabled, Mode=OneWay}"
                                                   Command="{Binding ToggleShuffleCommand}"
                                                   Margin="10,0,0,0"
@@ -2220,7 +2221,7 @@
                                         <ContentControl Style="{StaticResource CadenceShuffleIconStyle}" />
                                     </ToggleButton>
                                 </StackPanel>
-                                <Grid Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Center">
+                                <Grid x:Name="PlayerDockProgressGrid" DataContext="{Binding ImmersiveSource}" Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Center">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="42" />
                                         <ColumnDefinition Width="*" />
@@ -2236,7 +2237,7 @@
                                 </Grid>
                             </Grid>
 
-                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                            <Grid x:Name="PlayerDockVolumeGrid" Grid.Column="2" VerticalAlignment="Center" IsEnabled="{Binding IsLocalPlaybackSource}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="36" />
                                     <ColumnDefinition Width="*" />

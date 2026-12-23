@@ -134,19 +134,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _ = AddLibraryTracksAsync(folder?.DescendantTracks() ?? [], true, replaceQueue: true));
         OpenAudioFilesCommand = new RelayCommand(OpenAudioFiles);
         TogglePlaybackCommand = new RelayCommand(TogglePlayback);
-        StopPlaybackCommand = new RelayCommand(StopPlayback);
+        StopPlaybackCommand = new RelayCommand(StopPlayback, () => IsLocalPlaybackSource);
         PreviousCommand = new RelayCommand(PreviousTrack);
         NextCommand = new RelayCommand(NextTrack);
         PlaySelectedCommand = new RelayCommand(PlaySelectedTrack);
         PlayTrackCommand = new RelayCommand<Track>(PlayTrack);
         RemoveTrackCommand = new RelayCommand<Track>(RemoveTrack);
-        ToggleShuffleCommand = new RelayCommand(ToggleShuffle);
-        CycleRepeatCommand = new RelayCommand(CycleRepeat);
+        ToggleShuffleCommand = new RelayCommand(ToggleShuffle, () => IsLocalPlaybackSource);
+        CycleRepeatCommand = new RelayCommand(CycleRepeat, () => IsLocalPlaybackSource);
         CycleVisualizerCommand = new RelayCommand(CycleVisualizer);
         ImportPlaylistCommand = new RelayCommand(() => _ = ImportPlaylistAsync());
         ExportQueueCommand = new RelayCommand(() => _ = ExportQueueAsync());
         ClearQueueCommand = new RelayCommand(ClearQueue);
-        ToggleMuteCommand = new RelayCommand(ToggleMute);
+        ToggleMuteCommand = new RelayCommand(ToggleMute, () => IsLocalPlaybackSource);
         InitializeQueueAndPlaylistCommands();
         InitializeEqualizerCommands();
         InitializeVisualizerCommands();
@@ -441,8 +441,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _amazonOwnsMediaKeys = amazon;
         ResetImmersiveSource(interrupted);
         OnPropertyChanged(nameof(AmazonOwnsMediaKeys));
+        OnPropertyChanged(nameof(IsLocalPlaybackSource));
+        RefreshLocalOnlyPlaybackCommands();
         ReevaluateAmazonVisualizer();
         ReevaluateWindowVisualizerAutoOpen();
+    }
+
+    private void RefreshLocalOnlyPlaybackCommands()
+    {
+        StopPlaybackCommand?.RaiseCanExecuteChanged();
+        ToggleShuffleCommand?.RaiseCanExecuteChanged();
+        CycleRepeatCommand?.RaiseCanExecuteChanged();
+        ToggleMuteCommand?.RaiseCanExecuteChanged();
+        RefreshEnrichmentCommand?.RaiseCanExecuteChanged();
+        ShareCurrentTrackToTelegramCommand?.RaiseCanExecuteChanged();
     }
 
     public string SectionSubtitle
@@ -1443,6 +1455,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void StopPlayback()
     {
+        if (!IsLocalPlaybackSource)
+        {
+            return;
+        }
+
         if (_playbackService.Snapshot.CurrentTrack is null)
         {
             StatusText = "Nothing is loaded.";
@@ -1620,12 +1637,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void ToggleShuffle()
     {
+        if (!IsLocalPlaybackSource)
+        {
+            return;
+        }
+
         IsShuffleEnabled = !IsShuffleEnabled;
         StatusText = ShuffleLabel;
     }
 
     private void CycleRepeat()
     {
+        if (!IsLocalPlaybackSource)
+        {
+            return;
+        }
+
         RepeatMode = RepeatMode switch
         {
             RepeatMode.Off => RepeatMode.All,
@@ -1648,6 +1675,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void ToggleMute()
     {
+        if (!IsLocalPlaybackSource)
+        {
+            return;
+        }
+
         IsMuted = !IsMuted;
         _playbackService.SetVolume(IsMuted ? 0 : Volume);
         StatusText = IsMuted ? "Muted" : $"Volume restored to {VolumePercentText}";

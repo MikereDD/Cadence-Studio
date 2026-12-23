@@ -18,8 +18,9 @@ public partial class MainWindow
         bool trackChanged)
     {
 
-        // Observation is independent of popup preferences and focus suppression.
-        if (!_amazonPauseCoordinationClosed && _windowVisualizer is { IsLoaded: true })
+        // Observation feeds MainWindow (Now Playing, Insights, Dock) and WindowVisualizerWindow
+        // independently of popup preferences, focus suppression, or detached visualizer state.
+        if (!_amazonPauseCoordinationClosed)
             _viewModel.ObserveImmersiveAmazon(snapshot, AmazonMusicWorkspace.TryAmazonTransportAsync,
                 () => AmazonMusicWorkspace.CanExecuteAmazonTransport);
 

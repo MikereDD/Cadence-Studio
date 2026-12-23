@@ -54,6 +54,13 @@ if (args.Length > 0 && args[0] == "--render-title-header")
     return failures == 0 ? 0 : 1;
 }
 
+if (args.Length > 0 && args[0] == "--chameleon-validation")
+{
+    WpfDesignChecks.Run(Check, args);
+    Console.WriteLine($"Checks: {checks}  Failures: {failures}");
+    return failures == 0 ? 0 : 1;
+}
+
 if (args.Length > 0 && args[0] == "--header-adoption")
 {
     WpfDesignChecks.Run(Check, args);

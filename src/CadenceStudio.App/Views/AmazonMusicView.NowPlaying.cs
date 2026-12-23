@@ -46,6 +46,14 @@ public partial class AmazonMusicView
     internal event Action<AmazonNowPlayingSnapshot?, bool>?
         NowPlayingObserved;
 
+    internal void RequestImmediateNowPlayingObservation()
+    {
+        if (_disposed || _browserFailed || !_initialized || _nowPlayingNavigating)
+            return;
+
+        _ = ObserveNowPlayingAsync();
+    }
+
     private void StartNowPlayingObservation()
     {
         if (_disposed || _browserFailed ||
