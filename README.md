@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.8.0-b8872c" alt="Version 1.8.0">
+  <img src="https://img.shields.io/badge/version-1.8.1-b8872c" alt="Version 1.8.1">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-555b66" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-8-555b66" alt=".NET 8">
   <img src="https://img.shields.io/badge/audio-NAudio%202.3.0-555b66" alt="NAudio 2.3.0">
@@ -32,13 +32,13 @@
 
 ---
 
-## Cadence Studio v1.8.0
+## Cadence Studio v1.8.1
 
 Browse your local music by folder, search without losing your place, and open Now Playing in a separate window or fullscreen. When you switch between local playback and Amazon Music, immersive listening follows the active source and shows the artwork and track details it provides.
 
 Amazon Music visualization is optional. It uses the same spectrum analysis as local playback, but its bars can lag the sound. See the [v1.8.0 release notes](docs/releases/RELEASE-NOTES-v1.8.0.md) for timing, fullscreen performance and other limitations.
 
-**Release preparation only.** This source version does not announce downloadable v1.8.0 builds. [Validation status](docs/releases/RELEASE-VALIDATION-v1.8.0.md)
+**Windows x64 updater bridge.** [Manual migration and verification](RELEASE-NOTES.md) · [Validation scope](docs/releases/RELEASE-VALIDATION-v1.8.1.md)
 
 ## Screenshots
 
@@ -123,26 +123,7 @@ Amazon Music visualization is optional. It uses the same spectrum analysis as lo
 
 ### Download a release
 
-Prebuilt installers and portable packages are published through [**GitHub Releases**](https://github.com/MikereDD/Cadence-Studio/releases). Release binaries are intentionally kept out of the source repository.
-
-Published builds use manual installation. The signed updater foundation remains in the codebase, but no stable online discovery manifest is published for automatic updates.
-
-### Windows installer
-
-The installer is the recommended deployment. It installs per-user to:
-
-```text
-%LOCALAPPDATA%\Programs\Cadence Studio
-```
-
-It creates a Start Menu shortcut, offers an optional desktop shortcut, supports clean upgrades, and preserves Cadence Studio user data during uninstall.
-
-### Portable packages
-
-Two portable variants are produced:
-
-- **Self-contained** — includes the .NET runtime and runs without a separate runtime installation.
-- **Framework-dependent** — smaller package that requires the .NET 8 Desktop Runtime.
+Use [GitHub Releases](https://github.com/MikereDD/Cadence-Studio/releases) for published binaries. For v1.7.0 and v1.8.0 installations, **verify and run the v1.8.1 Windows x64 Setup manually** over the existing installation. Do not use a ZIP. Follow the [verification instructions and recovery notes](RELEASE-NOTES.md). Setup installs per user under `%LOCALAPPDATA%\Programs\Cadence Studio` by default. Portable copies are not eligible for installer-managed updates. Settings → Updates supports later compatible releases after feed activation; production delivery was not verified at bridge qualification.
 
 ### Amazon Music requirements
 
@@ -178,6 +159,8 @@ src\CadenceStudio.App\bin\Debug\net8.0-windows\CadenceStudio.exe
 ```
 
 ## Release packaging
+
+These are developer build options, not the v1.8.1 upload list. The bridge is Setup-only. Never publish a legacy ZIP offer for this or a later release.
 
 Create portable packages only:
 

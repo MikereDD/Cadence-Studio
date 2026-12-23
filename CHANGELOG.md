@@ -2,6 +2,11 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## v1.8.1 — Installer-managed updates
+
+- Migrate installed v1.7.0 and v1.8.0 manually using verified Windows x64 Setup. ZIP replacement is retired for installed updates.
+- Later compatible updates use signed installer metadata, Setup, startup checks and verified rollback. See [migration instructions, N-02 restart workaround and qualification limits](docs/releases/RELEASE-NOTES-v1.8.1.md).
+
 ## v1.8.0 — Immersive listening and shared spectrum
 
 ### Listening and navigation
