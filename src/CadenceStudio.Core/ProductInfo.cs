@@ -11,4 +11,5 @@ public static class ProductInfo
     public const int UpdaterProtocolVersion = 3;
     public const string SourceRepositoryUrl = "https://github.com/MikereDD/Cadence-Studio";
     public const string ReleaseAssetProductName = "Cadence-Studio";
+    public static ProductBuildClassification Build => ProductBuildClassification.Current;
 }

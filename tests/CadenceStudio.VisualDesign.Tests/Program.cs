@@ -48,6 +48,12 @@ if (args.Length > 0 && args[0] == "--render-action-sheet")
     return failures == 0 ? 0 : 1;
 }
 
+if (args.Length > 0 && args[0] == "--render-title-header")
+{
+    WpfDesignChecks.Run(Check, args);
+    return failures == 0 ? 0 : 1;
+}
+
 if (args.Length > 0 && args[0] == "--header-adoption")
 {
     WpfDesignChecks.Run(Check, args);

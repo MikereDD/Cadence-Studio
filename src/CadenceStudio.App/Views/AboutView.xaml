@@ -20,7 +20,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="Cadence Studio" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="{DynamicResource AppDialogHeroFontSize}" FontWeight="Bold" />
-                            <TextBlock Text="{Binding VersionText}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="AboutVersionText" Text="{Binding VersionText}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource AppBodyFontSize}" Margin="0,4,0,0" />
                             <Border Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="1"
                                     CornerRadius="10" Padding="10,5" HorizontalAlignment="Left" Margin="0,12,0,0">
                                 <TextBlock x:Name="ReleaseStageText" Text="DEVELOPMENT BUILD" FontSize="{DynamicResource AppSmallFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />

@@ -30,12 +30,7 @@ public partial class AboutView : UserControl
 
 
 
-        ReleaseStageText.Text = string.Equals(
-            ProductInfo.UpdateChannel,
-            "development",
-            StringComparison.Ordinal)
-            ? "DEVELOPMENT BUILD"
-            : "STABLE RELEASE";
+        ReleaseStageText.Text = ProductInfo.Build.AboutStageLabel;
 
 
     }

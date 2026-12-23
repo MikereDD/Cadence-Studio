@@ -136,13 +136,6 @@
     {
       "rule": "font-size-literal",
       "file": "src/CadenceStudio.App/MainWindow.xaml",
-      "identity": "<TextBlock Text=\"CADENCE STUDIO\" FontFamily=\"{DynamicResource AppDisplayFontFamily}\" FontWeight=\"Bold\" FontSize=\"16\" />",
-      "count": 1,
-      "category": "styling-debt"
-    },
-    {
-      "rule": "font-size-literal",
-      "file": "src/CadenceStudio.App/MainWindow.xaml",
       "identity": "Tag=\"{StaticResource CadenceSettingsIconGeometry}\" Height=\"18\" FontSize=\"18\" VerticalAlignment=\"Center\" />",
       "count": 1,
       "category": "styling-debt"

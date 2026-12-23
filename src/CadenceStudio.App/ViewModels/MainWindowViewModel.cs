@@ -168,6 +168,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string AppName => ProductInfo.Name;
     public string VersionText => ProductInfo.DisplayVersion;
+    public bool ShowHeaderBuildBadge => ProductInfo.Build.ShowHeaderBuildBadge;
+    public string HeaderBuildBadgeText => ProductInfo.Build.HeaderBuildBadgeText;
+    public string AboutReleaseStageText => ProductInfo.Build.AboutStageLabel;
 
     public ObservableCollection<string> LibraryRoots { get; }
     public ObservableCollection<LibraryFolderNode> LibraryFolders { get; }

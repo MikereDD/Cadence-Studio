@@ -50,18 +50,31 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                        <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
+                        <Border x:Name="TitleBarAppIconBorder" Width="38" Height="38" CornerRadius="11" Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
                             <Border.Effect><DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="14" ShadowDepth="0" Opacity="0.34" /></Border.Effect>
                             <Image Source="Assets/cadence-studio-icon-256.png" Width="30" Height="30" Stretch="Uniform"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Border>
-                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="CADENCE STUDIO" FontFamily="{DynamicResource AppDisplayFontFamily}" FontWeight="Bold" FontSize="16" />
-                            <TextBlock Text="AUDIO EXPERIENCE" FontSize="{DynamicResource AppSmallFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <Border Background="{DynamicResource SurfaceRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                CornerRadius="11" Padding="9,4" Margin="14,0,0,0">
-                            <TextBlock Text="{Binding VersionText}" Style="{StaticResource CaptionStyle}" />
+                        <TextBlock x:Name="TitleBarAppNameText"
+                                   Text="CADENCE STUDIO"
+                                   FontFamily="{DynamicResource AppDisplayFontFamily}"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource AppPanelTitleFontSize}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,0,0" />
+                        <Border x:Name="TitleBarBuildBadge"
+                                Visibility="{Binding ShowHeaderBuildBadge, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource SurfaceRaisedBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="11"
+                                Padding="9,4"
+                                Margin="14,0,0,0">
+                            <TextBlock x:Name="TitleBarBuildBadgeText"
+                                       Text="{Binding HeaderBuildBadgeText}"
+                                       Style="{StaticResource CaptionStyle}" />
                         </Border>
                     </StackPanel>
 

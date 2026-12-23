@@ -116,6 +116,11 @@ internal static class WpfDesignChecks
                     RenderActionSheet(args[1]);
                     return;
                 }
+                if (args.Length >= 2 && args[0] == "--render-title-header")
+                {
+                    TitleBarHeaderChecks.RenderEvidence(SourceRoot(), args[1]);
+                    return;
+                }
                 if (args.Length >= 2 && args[0] == "--dump-effective-resources")
                 {
                     File.WriteAllText(args[1], JsonSerializer.Serialize(DumpEffective(), new JsonSerializerOptions { WriteIndented = true }));
@@ -358,6 +363,7 @@ internal static class WpfDesignChecks
         V16ImmersiveChecks.Run(check, SourceRoot());
         V17AmazonChecks.Run(check);
         UpdateRestartDialogChecks.Run(check);
+        TitleBarHeaderChecks.Run(check, SourceRoot());
     }
 
     // ---------- V1.1 shared design system ----------
