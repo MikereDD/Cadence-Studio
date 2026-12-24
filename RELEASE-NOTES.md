@@ -14,7 +14,11 @@ Cadence Studio v1.9.0 brings Amazon Music listening directly into Cadence Studio
 
 ## Distribution and known limitations
 
-This is the remediated release-qualification candidate source. Production signing, release publication, and automatic-update feed activation remain separately authorized gates. N-02 is corrected in v1.9.0 for transactions initiated by v1.9.0+, but does not retroactively protect the initial `v1.8.1 → v1.9.0` OTA transaction run by the already-installed v1.8.1 updater: in rare cases, even after a successful v1.9.0 Setup, Cadence may defer recovery and fail to reopen until Windows is restarted (documented recovery procedure, pending actual reboot qualification; isolated OTA tests do not establish residual frequency). Unqualified gates (live production HTTPS Stage 2/3 delivery, actual Windows reboot recovery in a reboot-capable guest, physical power-loss durability, Windows ARM64, and non-Authenticode detached ECDSA signing), external Amazon DOM contract dependency, and v1.8.0 visualizer limitations remain explicitly documented. See [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md) for complete details.
+Update from v1.8.1 in **Settings → Updates** once the update is offered. From v1.8.0 or earlier, run the verified Windows x64 Setup manually once.
+
+The first update from v1.8.1 is run by the older updater, which can in rare cases stall after a successful Setup (N-02). If Cadence does not reopen after updating from v1.8.1, restart Windows and open Cadence again. Updates started from v1.9.0 or later use the corrected check.
+
+Not established by testing: recovery from a Windows restart while Setup is copying files or while files are waiting for a restart (both attempts were inconclusive), Fast Startup, physical power loss, and Windows ARM64. Releases carry a detached ECDSA signature, not a Windows Authenticode publisher signature. Amazon Music features depend on Amazon's web player and can stop working if it changes. The v1.8.0 visualizer limitations remain. See the [full v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md).
 
 ---
 

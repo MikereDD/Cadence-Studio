@@ -123,7 +123,7 @@ Amazon Music plays through an intact, interactive Microsoft Edge WebView2 worksp
 
 ### Download a release
 
-Use [GitHub Releases](https://github.com/MikereDD/Cadence-Studio/releases) for published binaries. For v1.7.0 and v1.8.0 installations, **verify and run the v1.8.1 Windows x64 Setup manually** over the existing installation. Do not use a ZIP. Follow the [verification instructions and recovery notes](RELEASE-NOTES.md). Setup installs per user under `%LOCALAPPDATA%\Programs\Cadence Studio` by default. Portable copies are not eligible for installer-managed updates. Settings → Updates supports later compatible releases after feed activation; production delivery was not verified at bridge qualification.
+Use [GitHub Releases](https://github.com/MikereDD/Cadence-Studio/releases) for published binaries. For v1.8.0 and earlier installations, **verify and run the latest Windows x64 Setup manually** once, over the existing installation. Do not use a ZIP. Follow the [verification instructions and recovery notes](RELEASE-NOTES.md). Setup installs per user under `%LOCALAPPDATA%\Programs\Cadence Studio` by default. Portable copies are not eligible for installer-managed updates. From v1.8.1 onward, use Settings → Updates to install compatible releases when they are offered.
 
 ### Amazon Music requirements
 

@@ -21,8 +21,8 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 
 ### Updater recovery and release constraints
 
-- Resolve updater recovery limitation N-02 in `SetupActivityProbe` for transactions initiated by v1.9.0+ by reading kernel process creation timestamps via `NtQuerySystemInformation(SystemProcessInformation)`, distinguishing pre-existing protected system processes on PID reuse while preserving fail-closed protection for active or newer descendants. (The already-installed v1.8.1 updater retains its original N-02 behavior during the initial `v1.8.1 → v1.9.0` OTA transition, including after a successful Setup; restarting Windows is the documented recovery procedure pending reboot qualification.)
-- Preserve the v1.8.1 installer-managed updater trust model and document remaining unqualified gates (live production HTTPS Stage 2/3 delivery, actual Windows reboot recovery, physical power-loss durability, Windows ARM64 exclusion, and external Amazon DOM dependency). See [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md).
+- Resolve updater recovery limitation N-02 in `SetupActivityProbe` for transactions initiated by v1.9.0+ by reading kernel process creation timestamps via `NtQuerySystemInformation(SystemProcessInformation)`, distinguishing pre-existing protected system processes on PID reuse while preserving fail-closed protection for active or newer descendants. (The v1.8.1 updater that performs the first update does not contain this correction. If Cadence does not reopen after updating from v1.8.1, restart Windows and open Cadence again.)
+- Keep the v1.8.1 installer-managed updater trust model. An automatic update was verified over the live GitHub feed between development builds. Remaining untested cases and limitations are listed in the [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md).
 
 ## v1.8.1 — Installer-managed updates
 

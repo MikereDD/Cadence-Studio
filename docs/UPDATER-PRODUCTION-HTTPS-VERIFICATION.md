@@ -1,6 +1,6 @@
 # Production HTTPS verification of the installer updater
 
-Status: **procedure only. No stage has been executed.** Each stage needs its own owner authorization; signing and publication are owner actions.
+Status (2026-12-24): **the Stage 2 update passed**, `1.9.1-dev.1` to `1.9.1-dev.2`, development sequence 1. By owner decision its live negative checks were not repeated, because the same cases had passed against isolated feeds. The storage host that served the download was not recorded. **Stage 3 has not been executed.** Each stage needs its own owner authorization; signing and publication are owner actions.
 
 ## What is already covered, and what is not
 
@@ -11,7 +11,7 @@ Status: **procedure only. No stage has been executed.** Each stage needs its own
 - the production key `cadence-release-2026-01` and the production signing process;
 - proxies and TLS inspection on user networks.
 
-Those can only be established by the stages below. Until Stage 2 passes, the updater must be described as *not production-verified*.
+Those can only be established by the stages below. The stable channel is not production-verified until Stage 3 passes.
 
 ## Stage 1: bridge published, installer feed absent
 

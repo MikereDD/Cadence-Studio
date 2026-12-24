@@ -57,7 +57,7 @@ v1.7.0 and v1.8.0 cannot authenticate an installer, so v1.8.1 arrives manually:
 - Both the Setup and the installer manifest are signed with `cadence-release-2026-01` (owner action). The Setup's `.sig` is published as a release asset.
 - If a wrong document was published, publish a newly authorized one with the next higher sequence. Never lower or re-use a sequence; clients reject both.
 - Run the cross-manifest check of Typezer∅ Release Standards on both documents before every publication.
-- Production HTTPS has not been verified. Follow [UPDATER-PRODUCTION-HTTPS-VERIFICATION.md](UPDATER-PRODUCTION-HTTPS-VERIFICATION.md) before activating the feed.
+- The development channel was verified over production HTTPS on 2026-12-24 (1.9.1-dev.1 to 1.9.1-dev.2). Follow [UPDATER-PRODUCTION-HTTPS-VERIFICATION.md](UPDATER-PRODUCTION-HTTPS-VERIFICATION.md) for the stable feed.
 - Do not activate the stable `installer-manifest.json` until the owner authorises publication.
 
 ## Qualification builds
