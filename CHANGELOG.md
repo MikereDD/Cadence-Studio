@@ -2,6 +2,26 @@
 
 All notable Cadence Studio changes are recorded here in reverse chronological order. Repeated micro-build entries from the development cycle are consolidated under their final milestone versions for clarity.
 
+## v1.9.0 — Native Amazon Music listening and refined header
+
+### Amazon Music listening experience
+
+- Unify Compact Now Playing, Expanded Now Playing, Insights, and the bottom playback dock on the active playback source so Amazon Music playback renders with source-aware artwork, metadata, live progress, and genuine browser process-loopback spectrum analysis.
+- Route native dock transport (`Previous`, `Play/Pause`, `Next`), `Ctrl+Left`/`Ctrl+Right`, and Windows system tray transport to the active playback source with capability gating and non-PII transport diagnostics.
+- Make `Space` source-aware after mouse clicks on buttons or tabs while preserving text entry, Library tree ownership, Global Search, embedded WebView2 search typing, and intentional `Tab` keyboard accessibility.
+- Update **Listen to Amazon** to unmute Amazon Music, refresh Now Playing observation, and transition into the native Library listening view.
+- Explicitly gate local-only actions (`Stop`, `Repeat`, `Shuffle`, seek slider, local volume/mute, enrichment refresh, and Telegram sharing) during Amazon ownership and restore them cleanly when local playback resumes.
+- Preserve the intact, interactive Amazon Music WebView2 browsing surface with no page restyling or catalog scraping.
+
+### Header and build presentation
+
+- Refine the production title bar to show the application icon and vertically centered **CADENCE STUDIO**, removing the **AUDIO EXPERIENCE** subtitle and hiding the title-bar build badge in stable production releases.
+- Retain visible build badges for debug, qualification, development, and test builds via reliable build classification, and retain full version and build-stage identification in **Settings → About**.
+
+### Release and updater constraints
+
+- Preserve the v1.8.1 installer-managed updater trust model and known limitations (N-02, untested live Windows reboot recovery, untested live production HTTPS feed delivery, and Windows ARM64 exclusion). See [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md).
+
 ## v1.8.1 — Installer-managed updates
 
 - Migrate installed v1.7.0 and v1.8.0 manually using verified Windows x64 Setup. ZIP replacement is retired for installed updates.

@@ -1,3 +1,24 @@
+# Cadence Studio v1.9.0 — Native Amazon Music listening and refined header
+
+Cadence Studio v1.9.0 brings Amazon Music listening directly into Cadence Studio's native Now Playing experience while keeping the embedded Amazon Music browsing surface intact and unobstructed.
+
+## What's new since v1.8.1
+
+- **Native Amazon Music Now Playing & dock:** Compact Now Playing, Expanded Now Playing, Insights, and the bottom playback dock follow the active playback source with real artwork, metadata, live progress, and genuine audio-derived spectrum bars across all six themes.
+- **Source-aware transport & tray controls:** Dock `Previous`, `Play/Pause`, and `Next`, `Ctrl+Left`/`Ctrl+Right`, and system tray transport (`Previous`, `Play / Pause`, `Next`, plus active-track tooltip) route to the active playback source with explicit capability gating.
+- **Source-aware `Space` routing:** `Space` toggles the active playback source even after mouse-clicking buttons or tabs, while preserving text entry, Library tree ownership, Global Search, Amazon web search typing, and intentional `Tab` keyboard accessibility.
+- **`Listen to Amazon` navigation:** Clicking **Listen to Amazon** unmutes Amazon Music and transitions directly into the native Library listening view.
+- **Clear local-only action gating:** `Stop`, `Repeat`, `Shuffle`, seek, local volume/mute, enrichment refresh, and Telegram sharing are clearly disabled during Amazon playback and restored cleanly when local playback resumes.
+- **Refined production title bar:** Production builds display the application icon and vertically centered **CADENCE STUDIO** without the **AUDIO EXPERIENCE** subtitle or header version badge; full version and build classification remain in **Settings → About**.
+
+## Distribution and known limitations
+
+This is the release-qualification candidate source. Production signing, release publication, and automatic-update feed activation remain separately authorized gates. All v1.8.1 updater limitations (N-02, untested live Windows reboot recovery, untested live production HTTPS feed delivery, Windows ARM64 exclusion, and non-Authenticode detached ECDSA signing) and v1.8.0 visualizer limitations remain in effect. See [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md) for complete details.
+
+---
+
+# Historical release notes — not current installation instructions
+
 # Cadence Studio v1.8.1 — Windows x64 installer bridge
 
 **Coming from an installed copy of v1.7.0 or v1.8.0? Run Setup manually once.** Do not use the old updater or extract a ZIP over your installation. The old updater could delete files missing from a ZIP, including the Windows uninstaller. This release puts Inno Setup in charge of installed files, shortcuts and uninstall registration. Portable folders are not installer-managed targets.
@@ -28,8 +49,6 @@ When a compatible release is offered, use **Settings → Updates → Check for u
 - At bridge qualification, live production HTTPS delivery, actual Windows reboot recovery, physical power loss and Windows ARM64 build/runtime were not tested. Loopback TLS and process interruption tests do not establish those results. Only Windows x64 is covered here. The v1.8.0 visualizer limitations remain unchanged.
 
 ---
-
-# Historical release notes — not current installation instructions
 
 # Cadence Studio v1.8.0 — Immersive listening and shared spectrum
 

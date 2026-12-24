@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.8.1-b8872c" alt="Version 1.8.1">
+  <img src="https://img.shields.io/badge/version-1.9.0-b8872c" alt="Version 1.9.0">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-555b66" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-8-555b66" alt=".NET 8">
   <img src="https://img.shields.io/badge/audio-NAudio%202.3.0-555b66" alt="NAudio 2.3.0">
@@ -32,13 +32,13 @@
 
 ---
 
-## Cadence Studio v1.8.1
+## Cadence Studio v1.9.0
 
-Browse your local music by folder, search without losing your place, and open Now Playing in a separate window or fullscreen. When you switch between local playback and Amazon Music, immersive listening follows the active source and shows the artwork and track details it provides.
+Browse your local music by folder, search without losing your place, and listen to both local tracks and Amazon Music through Cadence Studio's shared native Now Playing stage, live spectrum analyzer, bottom playback dock, and Windows system tray controls.
 
-Amazon Music visualization is optional. It uses the same spectrum analysis as local playback, but its bars can lag the sound. See the [v1.8.0 release notes](docs/releases/RELEASE-NOTES-v1.8.0.md) for timing, fullscreen performance and other limitations.
+Amazon Music plays through an intact, interactive Microsoft Edge WebView2 workspace with no page restyling or catalog scraping. Optional Amazon Music visualization uses the same spectrum analysis as local playback via browser process loopback. See the [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md) for features, updater constraints, and known limitations.
 
-**Windows x64 updater bridge.** [Manual migration and verification](RELEASE-NOTES.md) · [Validation scope](docs/releases/RELEASE-VALIDATION-v1.8.1.md)
+**Installer-managed updates (v1.8.1 bridge).** [Release notes and limitations](RELEASE-NOTES.md) · [v1.8.1 validation scope](docs/releases/RELEASE-VALIDATION-v1.8.1.md)
 
 ## Screenshots
 
