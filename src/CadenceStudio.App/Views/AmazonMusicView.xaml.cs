@@ -31,6 +31,9 @@ public partial class AmazonMusicView : UserControl
     /// <summary>V1.8 B-11B: raised just before Cadence's own transport toggles audible Amazon playback (a pause).</summary>
     public event EventHandler? ExplicitPauseRequested;
 
+    /// <summary>Raised when the user clicks Listen to Amazon to enter Cadence's native Now Playing view.</summary>
+    public event EventHandler? ListenInNativeViewRequested;
+
     /// <summary>The WebView2 browser process hosting Amazon Music, when available.</summary>
     public int? BrowserProcessId
     {
@@ -52,6 +55,7 @@ public partial class AmazonMusicView : UserControl
     private void OnBrowserAudioStateChanged(object? sender, object e)
     {
         RefreshAudioState();
+        RequestImmediateNowPlayingObservation();
     }
 
 
@@ -420,6 +424,7 @@ public partial class AmazonMusicView : UserControl
         object sender, RoutedEventArgs e)
     {
         ChangeAmazonMute(false);
+        ListenInNativeViewRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public async System.Threading.Tasks.Task<bool?> TryPauseForLocalAudioAsync()
@@ -519,6 +524,7 @@ public partial class AmazonMusicView : UserControl
         }
 
         RefreshAudioState();
+        RequestImmediateNowPlayingObservation();
     }
     private async void Reload_Click(
         object sender,

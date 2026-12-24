@@ -10,7 +10,7 @@
     <RootNamespace>CadenceStudio.App</RootNamespace>
     <AssemblyVersion>1.9.0.0</AssemblyVersion>
     <FileVersion>1.9.0.0</FileVersion>
-    <InformationalVersion>1.9.0-dev.1</InformationalVersion>
+    <InformationalVersion>1.9.0-dev.2</InformationalVersion>
     <Description>Modern WPF desktop music player inspired by Cadence.</Description>
   </PropertyGroup>
 

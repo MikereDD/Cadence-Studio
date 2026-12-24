@@ -54,8 +54,8 @@
                                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <WrapPanel x:Name="Actions" Grid.Column="1" VerticalAlignment="Center">
-                    <Button Content="Listen to Amazon" Margin="0,4,8,4"
-                            ToolTip="Unmute Amazon; local playback pauses only when Amazon plays"
+                    <Button x:Name="ListenToAmazonButton" Content="Listen to Amazon" Margin="0,4,8,4"
+                            ToolTip="Switch to Cadence's native Now Playing view and unmute Amazon Music"
                             Style="{StaticResource CadencePrimaryButtonStyle}"
                             IsEnabled="{Binding IsEnabled, ElementName=ToggleAmazonSoundButton}"
                             Click="ListenToAmazon_Click"/>

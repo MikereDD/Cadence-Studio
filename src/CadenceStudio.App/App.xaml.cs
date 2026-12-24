@@ -227,26 +227,17 @@ public partial class App : Application
         var previousItem = _trayMenu.Items.Add(
             "Previous (Local)",
             null,
-            (_, _) => Dispatcher.Invoke(() => {
-                if (_mainViewModel is { AmazonOwnsMediaKeys: false } vm)
-                    vm.PreviousCommand.Execute(null);
-            }));
+            (_, _) => Dispatcher.Invoke(() => _mainViewModel?.ExecuteActivePrevious()));
 
         var playPauseItem = _trayMenu.Items.Add(
             "Play / Pause (Local)",
             null,
-            (_, _) => Dispatcher.Invoke(() => {
-                if (_mainViewModel is { AmazonOwnsMediaKeys: false } vm)
-                    vm.TogglePlaybackCommand.Execute(null);
-            }));
+            (_, _) => Dispatcher.Invoke(() => _mainViewModel?.ExecuteActiveTogglePlayback()));
 
         var nextItem = _trayMenu.Items.Add(
             "Next (Local)",
             null,
-            (_, _) => Dispatcher.Invoke(() => {
-                if (_mainViewModel is { AmazonOwnsMediaKeys: false } vm)
-                    vm.NextCommand.Execute(null);
-            }));
+            (_, _) => Dispatcher.Invoke(() => _mainViewModel?.ExecuteActiveNext()));
 
         _trayMenu.Items.Add(new Forms.ToolStripSeparator());
 
@@ -262,10 +253,14 @@ public partial class App : Application
         {
             ApplyTrayMenuTheme();
 
-            var local = _mainViewModel?.AmazonOwnsMediaKeys != true;
-            previousItem.Enabled = local;
-            playPauseItem.Enabled = local;
-            nextItem.Enabled = local;
+            var source = _mainViewModel?.ActiveTransportSourceLabel ?? "Local";
+            previousItem.Text = $"Previous ({source})";
+            playPauseItem.Text = $"Play / Pause ({source})";
+            nextItem.Text = $"Next ({source})";
+
+            previousItem.Enabled = _mainViewModel?.CanExecuteActivePrevious == true;
+            playPauseItem.Enabled = _mainViewModel?.CanExecuteActiveTogglePlayback == true;
+            nextItem.Enabled = _mainViewModel?.CanExecuteActiveNext == true;
         };
 
         _trayIcon.ContextMenuStrip = _trayMenu;
@@ -357,7 +352,10 @@ public partial class App : Application
 
     private void MainViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainWindowViewModel.NowPlayingTitle) or nameof(MainWindowViewModel.NowPlayingArtist) or nameof(MainWindowViewModel.AmazonOwnsMediaKeys))
+        if (e.PropertyName is nameof(MainWindowViewModel.NowPlayingTitle)
+            or nameof(MainWindowViewModel.NowPlayingArtist)
+            or nameof(MainWindowViewModel.AmazonOwnsMediaKeys)
+            or nameof(MainWindowViewModel.ImmersiveSource))
         {
             UpdateTrayTooltip();
         }
@@ -370,20 +368,8 @@ public partial class App : Application
             return;
         }
 
-        if (_mainViewModel.AmazonOwnsMediaKeys)
-        {
-            _trayIcon.Text = "Cadence Studio - Amazon Music controls in player";
-            return;
-        }
-
-        var title = _mainViewModel.NowPlayingTitle;
-        var artist = _mainViewModel.NowPlayingArtist;
-        var text = title == "Nothing playing"
-            ? ProductInfo.Name
-            : $"{ProductInfo.Name} • {artist} — {title}";
-
-        // NotifyIcon tooltip text is intentionally bounded for broad Windows compatibility.
-        _trayIcon.Text = text.Length <= 63 ? text : text[..60] + "...";
+        // NotifyIcon tooltip text is bounded to 63 chars in ActiveTrayTooltipText.
+        _trayIcon.Text = _mainViewModel.ActiveTrayTooltipText;
     }
 
     private void StartActivationListener()

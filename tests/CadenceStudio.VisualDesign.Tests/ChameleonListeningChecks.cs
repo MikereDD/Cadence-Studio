@@ -245,6 +245,13 @@ internal static class ChameleonListeningChecks
         public string? PickPlaylistSavePath(string suggestedName) => null;
     }
 
+    sealed class HeadlessPresentationSource : PresentationSource
+    {
+        public override Visual? RootVisual { get; set; }
+        public override bool IsDisposed => false;
+        protected override CompositionTarget? GetCompositionTargetCore() => null;
+    }
+
     static (MainWindowViewModel Vm, StubPlaybackService Playback, StubProcessAudioAnalyzer Analyzer, StubEnrichmentService Enrichment, string TempDir) CreateHarness()
     {
         var temp = Directory.CreateTempSubdirectory("CadenceStudio-chameleon-").FullName;
@@ -435,7 +442,19 @@ internal static class ChameleonListeningChecks
                 var playsBefore = playback.PlayCalls;
                 var pausesBefore = playback.PauseCalls;
 
+                // CH-V03: Local tray transport state and labels
+                Require(vm.ActiveTransportSourceLabel == "Local" &&
+                        vm.CanExecuteActivePrevious && vm.CanExecuteActiveTogglePlayback && vm.CanExecuteActiveNext,
+                    "CH-V03: Local active transport capability/label mismatch");
+                Require(vm.ActiveTrayTooltipText.Contains("Local Song") && vm.ActiveTrayTooltipText.Length <= 63,
+                    $"CH-V03: Unexpected local tray tooltip '{vm.ActiveTrayTooltipText}'");
+
+                // CH-V03: Amazon waiting state disables tray transport safely
                 vm.SetPlaybackSource(true);
+                Require(vm.ActiveTransportSourceLabel == "Amazon Music" &&
+                        !vm.CanExecuteActivePrevious && !vm.CanExecuteActiveTogglePlayback && !vm.CanExecuteActiveNext,
+                    "CH-V03: Waiting Amazon state must disable active transport capabilities");
+
                 var dispatched = new List<AmazonTransportAction>();
                 var snap = new AmazonNowPlayingSnapshot("Time", "Hans Zimmer", "Inception", null, true, false, 30, 275);
                 vm.ObserveImmersiveAmazon(snap, (action, _, auth) =>
@@ -449,19 +468,90 @@ internal static class ChameleonListeningChecks
                 src.PositionSeconds = 120;
                 Require(playback.SeekCalls == 0 && src.PositionSeconds == 30, "Amazon PositionSeconds write must be a no-op");
 
-                src.PreviousCommand.Execute(null);
+                // CH-V03: Active Amazon snapshot enables source-aware tray/active transport
+                Require(vm.CanExecuteActivePrevious && vm.CanExecuteActiveTogglePlayback && vm.CanExecuteActiveNext,
+                    "CH-V03: Active Amazon snapshot must enable active transport capabilities");
+                Require(vm.ActiveTrayTooltipText.Contains("Time") && vm.ActiveTrayTooltipText.Length <= 63,
+                    $"CH-V03: Unexpected Amazon tray tooltip '{vm.ActiveTrayTooltipText}'");
+
+                vm.ExecuteActivePrevious();
                 vm.ExecuteActiveTogglePlayback();
-                src.NextCommand.Execute(null);
+                vm.ExecuteActiveNext();
                 Pump();
 
                 Require(dispatched.SequenceEqual([AmazonTransportAction.Previous, AmazonTransportAction.TogglePlayback, AmazonTransportAction.Next]),
                     "Amazon transport dispatch mismatch: " + string.Join(",", dispatched));
                 Require(playback.PlayCalls == playsBefore && playback.PauseCalls == pausesBefore, "Amazon transport touched local playback");
 
-                // Local regression: after returning to local, Space toggles local playback.
-                vm.SetPlaybackSource(false);
-                vm.ExecuteActiveTogglePlayback();
-                Require(playback.PlayCalls == playsBefore + 1, "Local Space toggle regression");
+                // Listen to Amazon navigation event
+                var amazonView = new CadenceStudio.App.Views.AmazonMusicView();
+                var navRequested = 0;
+                amazonView.ListenInNativeViewRequested += (_, _) => navRequested++;
+                try
+                {
+                    typeof(CadenceStudio.App.Views.AmazonMusicView)
+                        .GetMethod("ListenToAmazon_Click", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                        .Invoke(amazonView, [amazonView, new RoutedEventArgs()]);
+                    Require(navRequested == 1, "Listen to Amazon did not raise ListenInNativeViewRequested");
+                }
+                finally { amazonView.DisposeBrowser(); }
+
+                // CH-F02: Space source-aware keyboard routing on real MainWindow (mouse focus vs Tab accessibility vs text entry)
+                var prevProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
+                Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", temp);
+                var mainWindow = new CadenceStudio.App.MainWindow(vm);
+                try
+                {
+                    var probe = new HeadlessPresentationSource { RootVisual = mainWindow };
+                    KeyEventArgs PressKey(UIElement target, Key key)
+                    {
+                        var args = new KeyEventArgs(Keyboard.PrimaryDevice, probe, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                        target.RaiseEvent(args);
+                        return args;
+                    }
+
+                    var dockNext = FindNamed<Button>(mainWindow, "DockNextButton");
+                    var searchBox = FindNamed<TextBox>(mainWindow, "LibrarySearchTextBox");
+
+                    // 1. After incidental mouse click (no Tab nav), Space on a Button toggles active Amazon playback
+                    dispatched.Clear();
+                    var spaceAfterClick = PressKey(dockNext, Key.Space);
+                    Pump();
+                    Require(spaceAfterClick.Handled && dispatched.SequenceEqual([AmazonTransportAction.TogglePlayback]),
+                        "CH-F02: Space after mouse focus on button must toggle active Amazon playback");
+
+                    // 2. Text entry always retains Space
+                    dispatched.Clear();
+                    var spaceInTextBox = PressKey(searchBox, Key.Space);
+                    Require(!spaceInTextBox.Handled && dispatched.Count == 0,
+                        "CH-F02: Space inside TextBox must remain unhandled for text entry");
+
+                    // 3. Intentional Tab keyboard navigation preserves Space activation on focused buttons
+                    PressKey(mainWindow, Key.Tab);
+                    dispatched.Clear();
+                    var spaceAfterTab = PressKey(dockNext, Key.Space);
+                    Require(!spaceAfterTab.Handled && dispatched.Count == 0,
+                        "CH-F02: Intentional Tab navigation onto button must preserve Space button activation");
+
+                    // 4. Subsequent mouse click clears keyboard-navigation mode and restores playback Space routing
+                    typeof(CadenceStudio.App.MainWindow)
+                        .GetField("_keyboardFocusNavigationActive", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                        .SetValue(mainWindow, false);
+                    var spaceRestored = PressKey(dockNext, Key.Space);
+                    Pump();
+                    Require(spaceRestored.Handled && dispatched.SequenceEqual([AmazonTransportAction.TogglePlayback]),
+                        "CH-F02: Space after mouse click reset must resume toggling active playback");
+
+                    // 5. Local regression: after returning to local, Space toggles local playback even with button focus
+                    vm.SetPlaybackSource(false);
+                    var localSpace = PressKey(dockNext, Key.Space);
+                    Require(localSpace.Handled && playback.PlayCalls == playsBefore + 1, "CH-F02: Local Space toggle regression");
+                }
+                finally
+                {
+                    mainWindow.Close();
+                    Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", prevProfile);
+                }
             }
             finally { Cleanup(vm, temp); }
         });

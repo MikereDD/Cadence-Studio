@@ -79,11 +79,17 @@ internal static class AmazonTransportBridge
                     element => !element.paused
                 );
 
-                const current = playing.length === 1
-                    ? playing[0]
-                    : playing.length === 0 && media.length === 1
-                        ? media[0]
-                        : null;
+                const audiblePlaying = playing.filter(
+                    element => !element.muted
+                );
+
+                const current = audiblePlaying.length === 1
+                    ? audiblePlaying[0]
+                    : playing.length === 1
+                        ? playing[0]
+                        : playing.length === 0 && media.length === 1
+                            ? media[0]
+                            : null;
 
                 if (!current ||
                     current.muted ||
@@ -95,6 +101,10 @@ internal static class AmazonTransportBridge
                         'button[data-testid="' +
                         expected.selector + '"]'
                     )
+                ).filter(element =>
+                    element instanceof HTMLButtonElement &&
+                    element.isConnected &&
+                    element.getClientRects().length > 0
                 );
 
                 if (candidates.length !== 1)
@@ -102,11 +112,8 @@ internal static class AmazonTransportBridge
 
                 const button = candidates[0];
 
-                if (!(button instanceof HTMLButtonElement) ||
-                    !button.isConnected ||
-                    button.disabled ||
-                    button.getAttribute('aria-disabled') === 'true' ||
-                    button.getClientRects().length === 0)
+                if (button.disabled ||
+                    button.getAttribute('aria-disabled') === 'true')
                     return false;
 
                 button.click();

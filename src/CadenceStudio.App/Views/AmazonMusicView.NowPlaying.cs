@@ -19,11 +19,13 @@ public partial class AmazonMusicView
         _initialized &&
         !_nowPlayingNavigating &&
         !_amazonTransportBusy &&
-        _nowPlayingCore is not null;
+        _nowPlayingCore is { IsMuted: false };
     private bool _nowPlayingNavigating;
     private long _nowPlayingEpoch;
     private ulong? _nowPlayingNavigationId;
     private bool _nowPlayingOwnership;
+
+    internal event Action<string>? TransportDiagnostic;
 
     internal void SetNowPlayingOwnership(bool ownsPlayback)
     {
@@ -164,30 +166,54 @@ public partial class AmazonMusicView
         AmazonNowPlayingSnapshot expected,
         Func<bool> authorized)
     {
-        if (!CanExecuteAmazonTransport ||
-            !_nowPlayingOwnership ||
-            !authorized())
+        if (!CanExecuteAmazonTransport)
+        {
+            ReportTransportDiagnostic(action, "preflight:unavailable");
             return false;
+        }
+
+        if (!_nowPlayingOwnership)
+        {
+            ReportTransportDiagnostic(action, "preflight:no-ownership");
+            return false;
+        }
+
+        if (!authorized())
+        {
+            ReportTransportDiagnostic(action, "preflight:not-authorized");
+            return false;
+        }
 
         var core = _nowPlayingCore;
         var epoch = _nowPlayingEpoch;
 
         if (core is null)
+        {
+            ReportTransportDiagnostic(action, "preflight:no-core");
             return false;
+        }
 
         _amazonTransportBusy = true;
 
         try
         {
-            if (!authorized() ||
-                !_nowPlayingOwnership ||
-                core.IsMuted ||
-                epoch != _nowPlayingEpoch ||
-                !AmazonBrowserPolicy.IsAllowedPlaybackOrigin(core.Source))
+            if (!authorized() || !_nowPlayingOwnership || epoch != _nowPlayingEpoch)
+            {
+                ReportTransportDiagnostic(action, "preflight:stale-state");
                 return false;
+            }
 
-            if (action == AmazonTransportAction.TogglePlayback && _wasAudible)
-                ExplicitPauseRequested?.Invoke(this, EventArgs.Empty);
+            if (core.IsMuted)
+            {
+                ReportTransportDiagnostic(action, "preflight:browser-muted");
+                return false;
+            }
+
+            if (!AmazonBrowserPolicy.IsAllowedPlaybackOrigin(core.Source))
+            {
+                ReportTransportDiagnostic(action, "preflight:origin-denied");
+                return false;
+            }
 
             var result = await core.ExecuteScriptAsync(
                 AmazonTransportBridge.CreateScript(action, expected));
@@ -203,11 +229,25 @@ public partial class AmazonMusicView
                 authorized() &&
                 AmazonBrowserPolicy.IsAllowedPlaybackOrigin(core.Source);
 
+            if (accepted && current)
+            {
+                if (action == AmazonTransportAction.TogglePlayback && (expected.IsPlaying || _wasAudible))
+                    ExplicitPauseRequested?.Invoke(this, EventArgs.Empty);
 
-            return accepted && current;
+                SchedulePostTransportObservation(epoch);
+                return true;
+            }
+
+            if (!accepted)
+                await ReportTransportRejectionReasonAsync(core, action, expected);
+            else
+                ReportTransportDiagnostic(action, "postflight:superseded");
+
+            return false;
         }
         catch (Exception ex)
         {
+            ReportTransportDiagnostic(action, $"exception:{ex.GetType().Name}");
             System.Diagnostics.Debug.WriteLine(
                 $"Amazon transport: {action}, {ex.GetType().Name}");
 
@@ -217,6 +257,85 @@ public partial class AmazonMusicView
         {
             _amazonTransportBusy = false;
         }
+    }
+
+    private void ReportTransportDiagnostic(AmazonTransportAction action, string reason)
+    {
+        var message = $"Amazon transport rejected ({action}): {reason}.";
+        System.Diagnostics.Debug.WriteLine(message);
+        TransportDiagnostic?.Invoke(message);
+    }
+
+    private async Task ReportTransportRejectionReasonAsync(
+        CoreWebView2 core,
+        AmazonTransportAction action,
+        AmazonNowPlayingSnapshot expected)
+    {
+        try
+        {
+            var selector = action switch
+            {
+                AmazonTransportAction.Previous => "IconButton,MiniPlayer_PreviousButton",
+                AmazonTransportAction.Next => "IconButton,MiniPlayer_NextButton",
+                AmazonTransportAction.TogglePlayback => expected.IsPlaying
+                    ? "IconButton,MiniPlayer_Pause"
+                    : "IconButton,MiniPlayer_Play",
+                _ => string.Empty
+            };
+            var payload = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                title = expected.Title,
+                artist = expected.Artist,
+                album = expected.Album,
+                playing = expected.IsPlaying,
+                selector
+            });
+            // Read-only, non-PII diagnostic: reports only structural failure reason codes.
+            var script = """
+                (() => {
+                    if (window.location.origin !== 'https://music.amazon.com') return 'js:origin';
+                    const expected = __PAYLOAD__;
+                    const meta = navigator.mediaSession?.metadata;
+                    if (!meta) return 'js:no-metadata';
+                    const clean = v => typeof v === 'string' ? v.slice(0, 512).trim() : '';
+                    if (clean(meta.title) !== expected.title || clean(meta.artist) !== expected.artist || clean(meta.album) !== expected.album)
+                        return 'js:metadata-mismatch';
+                    const media = Array.from(document.querySelectorAll('audio, video')).filter(e =>
+                        e.readyState >= 2 && !e.ended && Number.isFinite(e.duration) && e.duration > 0 && Number.isFinite(e.currentTime));
+                    const playing = media.filter(e => !e.paused);
+                    const audible = playing.filter(e => !e.muted);
+                    const current = audible.length === 1 ? audible[0] : playing.length === 1 ? playing[0] : (playing.length === 0 && media.length === 1 ? media[0] : null);
+                    if (!current) return 'js:media-count=' + media.length + ',playing=' + playing.length + ',audible=' + audible.length;
+                    if (current.muted) return 'js:media-muted';
+                    if ((!current.paused) !== expected.playing) return 'js:playing-mismatch(actual=' + (!current.paused) + ',expected=' + expected.playing + ')';
+                    const raw = Array.from(document.querySelectorAll('button[data-testid="' + expected.selector + '"]'));
+                    const visible = raw.filter(e => e instanceof HTMLButtonElement && e.isConnected && e.getClientRects().length > 0);
+                    if (visible.length !== 1) return 'js:selector-raw=' + raw.length + ',visible=' + visible.length + ',vis=' + document.visibilityState;
+                    const btn = visible[0];
+                    if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return 'js:button-disabled';
+                    return 'js:unknown';
+                })()
+                """.Replace("__PAYLOAD__", payload, StringComparison.Ordinal);
+
+            var rawReason = await core.ExecuteScriptAsync(script);
+            var reason = string.IsNullOrWhiteSpace(rawReason) ? "js:empty" : rawReason.Trim('"');
+            ReportTransportDiagnostic(action, reason);
+        }
+        catch (Exception ex)
+        {
+            ReportTransportDiagnostic(action, $"js-diag-exception:{ex.GetType().Name}");
+        }
+    }
+
+    private void SchedulePostTransportObservation(long epoch)
+    {
+        RequestImmediateNowPlayingObservation();
+        _ = Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(220);
+            if (!_disposed && !_browserFailed && epoch == _nowPlayingEpoch)
+                RequestImmediateNowPlayingObservation();
+        });
     }
 
     private void PublishNowPlaying(

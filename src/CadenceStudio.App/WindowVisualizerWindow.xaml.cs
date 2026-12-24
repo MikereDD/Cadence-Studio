@@ -603,10 +603,7 @@ public partial class WindowVisualizerWindow : Window
         else if (e.Key == Key.Space)
         {
             e.Handled = true;
-            if (_viewModel.ImmersiveSource is AmazonNowPlayingPopupViewModel amazon)
-                amazon.TogglePlaybackCommand.Execute(null);
-            else
-                _viewModel.TogglePlaybackCommand.Execute(null);
+            _viewModel.ExecuteActiveTogglePlayback();
         }
         else if (e.Key is Key.Left or Key.PageUp)
             CyclePreset(-1);

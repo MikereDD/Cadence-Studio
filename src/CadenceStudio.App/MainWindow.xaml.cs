@@ -58,6 +58,7 @@ public partial class MainWindow : Window
     private string _lastPopupTrackTitle = string.Empty;
     private readonly ObservableCollection<GlobalSearchResult> _globalSearchResults = [];
     private readonly GlobalSearchKeyboard _globalSearchKeyboard;
+    private bool _keyboardFocusNavigationActive;
 
     public MainWindow(MainWindowViewModel viewModel)
     {
@@ -85,8 +86,11 @@ public partial class MainWindow : Window
         AmazonMusicWorkspace.ExplicitPauseRequested += OnAmazonExplicitPauseRequested;
         AmazonMusicWorkspace.NowPlayingObserved += OnAmazonNowPlayingObserved;
         AmazonMusicWorkspace.BrowserUnavailable += OnAmazonBrowserUnavailable;
+        AmazonMusicWorkspace.ListenInNativeViewRequested += OnAmazonListenInNativeViewRequested;
+        AmazonMusicWorkspace.TransportDiagnostic += _viewModel.LogAmazonTransportDiagnostic;
         _viewModel.PlaylistDestinationRequested += ViewModel_PlaylistDestinationRequested;
         _viewModel.WindowVisualizerAutoOpenRequested += OnWindowVisualizerAutoOpenRequested;
+        PreviewMouseDown += MainWindow_PreviewMouseDown;
         RestoreWindowPlacement();
 
         Loaded += (_, _) =>
@@ -191,6 +195,9 @@ public partial class MainWindow : Window
         AmazonMusicWorkspace.AudibleStateChanged -= OnAmazonAudibleStateChanged;
         AmazonMusicWorkspace.ExplicitPauseRequested -= OnAmazonExplicitPauseRequested;
         AmazonMusicWorkspace.NowPlayingObserved -= OnAmazonNowPlayingObserved;
+        AmazonMusicWorkspace.ListenInNativeViewRequested -= OnAmazonListenInNativeViewRequested;
+        AmazonMusicWorkspace.TransportDiagnostic -= _viewModel.LogAmazonTransportDiagnostic;
+        PreviewMouseDown -= MainWindow_PreviewMouseDown;
         _viewModel.ResetImmersiveSource();
         CloseAmazonNotification();
 
@@ -250,7 +257,6 @@ public partial class MainWindow : Window
             if (ReferenceEquals(_windowVisualizer, window))
             {
                 _windowVisualizer = null;
-                if (_viewModel.AmazonOwnsMediaKeys) _viewModel.ResetImmersiveSource();
             }
             UpdateWindowVisualizerLaunchState(false);
             _viewModel.NotifyWindowVisualizerClosed(closedByUser: !_replacingWindowVisualizer);
@@ -864,6 +870,15 @@ public partial class MainWindow : Window
         _viewModel.NoteAmazonExplicitPause();
     }
 
+    private void OnAmazonListenInNativeViewRequested(object? sender, EventArgs e)
+    {
+        if (_amazonPauseCoordinationClosed)
+            return;
+
+        AmazonMusicWorkspace.RequestImmediateNowPlayingObservation();
+        NavigateTo("Library");
+    }
+
     private void OnAmazonAudioBecameAudible(object? sender, EventArgs e)
     {
         if (_amazonPauseCoordinationClosed)
@@ -1319,7 +1334,7 @@ public partial class MainWindow : Window
 
     private void Next_Click(object sender, RoutedEventArgs e)
     {
-        ExecuteCommand(_viewModel.NextCommand);
+        _viewModel.ExecuteActiveNext();
         e.Handled = true;
     }
 
@@ -1472,11 +1487,11 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     return;
                 case Key.Left:
-                    ExecuteCommand(_viewModel.PreviousCommand);
+                    _viewModel.ExecuteActivePrevious();
                     e.Handled = true;
                     return;
                 case Key.Right:
-                    ExecuteCommand(_viewModel.NextCommand);
+                    _viewModel.ExecuteActiveNext();
                     e.Handled = true;
                     return;
             }
@@ -1493,6 +1508,24 @@ public partial class MainWindow : Window
         {
             Keyboard.ClearFocus();
             Focus();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Tab)
+        {
+            _keyboardFocusNavigationActive = true;
+            return;
+        }
+
+        if (modifiers == ModifierKeys.None && e.Key == Key.Space)
+        {
+            if (ShouldFocusedControlHandleSpace(e.OriginalSource as DependencyObject))
+            {
+                return;
+            }
+
+            _viewModel.ExecuteActiveTogglePlayback();
             e.Handled = true;
             return;
         }
@@ -1629,10 +1662,72 @@ public partial class MainWindow : Window
         }
     }
 
-    private static bool IsTextEntryFocused() => Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox;
+    private void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _keyboardFocusNavigationActive = false;
+    }
 
-    private static bool IsInteractiveControlFocused() => Keyboard.FocusedElement is
+    private bool ShouldFocusedControlHandleSpace(DependencyObject? source)
+    {
+        if (IsTextEntryFocused() || IsTextEntryElement(source) ||
+            IsMenuOrPopupControlFocused() || IsMenuOrPopupElement(source) ||
+            IsInsideAmazonBrowser(source))
+        {
+            return true;
+        }
+
+        // Preserve intentional keyboard accessibility (Tab navigation onto a button/toggle/slider),
+        // while routing Space to active playback after incidental mouse-click focus on buttons/tabs.
+        return _keyboardFocusNavigationActive &&
+               (IsInteractiveControlFocused() || IsInteractiveControl(source));
+    }
+
+    private bool IsInsideAmazonBrowser(DependencyObject? source)
+    {
+        if (!_viewModel.IsAmazonMusicActive || AmazonMusicWorkspace is null)
+        {
+            return false;
+        }
+
+        var browser = AmazonMusicWorkspace.Browser;
+        if (browser is null)
+        {
+            return false;
+        }
+
+        return IsDescendantOrSelf(source, browser) ||
+               IsDescendantOrSelf(Keyboard.FocusedElement as DependencyObject, browser);
+    }
+
+    private static bool IsDescendantOrSelf(DependencyObject? node, DependencyObject ancestor)
+    {
+        while (node is not null)
+        {
+            if (ReferenceEquals(node, ancestor))
+            {
+                return true;
+            }
+
+            node = node is Visual
+                ? VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return false;
+    }
+
+    private static bool IsMenuOrPopupElement(object? element) => element is MenuBase or MenuItem or ComboBoxItem;
+
+    private static bool IsMenuOrPopupControlFocused() => IsMenuOrPopupElement(Keyboard.FocusedElement);
+
+    private static bool IsTextEntryElement(object? element) => element is TextBoxBase or PasswordBox or ComboBox;
+
+    private static bool IsTextEntryFocused() => IsTextEntryElement(Keyboard.FocusedElement);
+
+    private static bool IsInteractiveControl(object? element) => element is
         TextBoxBase or PasswordBox or ComboBox or ButtonBase or Selector or Slider;
+
+    private static bool IsInteractiveControlFocused() => IsInteractiveControl(Keyboard.FocusedElement);
 
     private void ToggleMaximize() =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

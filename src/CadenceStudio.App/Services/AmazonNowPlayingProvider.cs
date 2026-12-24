@@ -38,13 +38,20 @@ internal static class AmazonNowPlayingProvider
                 media => !media.paused
             );
 
-            // Reject ambiguous simultaneous media elements.
-            const media = playing.length === 1
-                ? playing[0]
-                : playing.length === 0 &&
-                  candidates.length === 1
-                    ? candidates[0]
-                    : null;
+            const audiblePlaying = playing.filter(
+                media => !media.muted
+            );
+
+            // Reject ambiguous simultaneous media elements while tolerating
+            // decorative muted canvas videos alongside a single audible stream.
+            const media = audiblePlaying.length === 1
+                ? audiblePlaying[0]
+                : playing.length === 1
+                    ? playing[0]
+                    : playing.length === 0 &&
+                      candidates.length === 1
+                        ? candidates[0]
+                        : null;
 
             if (!media)
                 return null;

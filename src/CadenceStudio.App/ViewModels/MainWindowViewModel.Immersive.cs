@@ -1,5 +1,6 @@
 using CadenceStudio.App.Models;
 using CadenceStudio.App.Services;
+using CadenceStudio.Core;
 
 namespace CadenceStudio.App.ViewModels;
 
@@ -23,6 +24,67 @@ public sealed partial class MainWindowViewModel
 
     public string NowPlayingBadgeLabel => "NOW PLAYING";
 
+    public string ActiveTransportSourceLabel => AmazonOwnsMediaKeys ? "Amazon Music" : "Local";
+
+    public bool CanExecuteActivePrevious => AmazonOwnsMediaKeys
+        ? ImmersiveSource is AmazonNowPlayingPopupViewModel amazon && amazon.PreviousCommand.CanExecute(null)
+        : PreviousCommand.CanExecute(null);
+
+    public bool CanExecuteActiveTogglePlayback => AmazonOwnsMediaKeys
+        ? ImmersiveSource is AmazonNowPlayingPopupViewModel amazon && amazon.TogglePlaybackCommand.CanExecute(null)
+        : TogglePlaybackCommand.CanExecute(null);
+
+    public bool CanExecuteActiveNext => AmazonOwnsMediaKeys
+        ? ImmersiveSource is AmazonNowPlayingPopupViewModel amazon && amazon.NextCommand.CanExecute(null)
+        : NextCommand.CanExecute(null);
+
+    public string ActiveTrayTooltipText
+    {
+        get
+        {
+            if (AmazonOwnsMediaKeys)
+            {
+                if (ImmersiveSource is AmazonNowPlayingPopupViewModel amazon &&
+                    !string.IsNullOrWhiteSpace(amazon.NowPlayingTitle) &&
+                    !string.Equals(amazon.NowPlayingTitle, "Amazon Music", StringComparison.Ordinal))
+                {
+                    var amazonText = string.IsNullOrWhiteSpace(amazon.NowPlayingArtist)
+                        ? $"{ProductInfo.Name} • {amazon.NowPlayingTitle}"
+                        : $"{ProductInfo.Name} • {amazon.NowPlayingArtist} — {amazon.NowPlayingTitle}";
+                    return amazonText.Length <= 63 ? amazonText : amazonText[..60] + "...";
+                }
+
+                return $"{ProductInfo.Name} • Amazon Music";
+            }
+
+            var title = NowPlayingTitle;
+            var artist = NowPlayingArtist;
+            var text = title == "Nothing playing"
+                ? ProductInfo.Name
+                : $"{ProductInfo.Name} • {artist} — {title}";
+            return text.Length <= 63 ? text : text[..60] + "...";
+        }
+    }
+
+    public void ExecuteActivePrevious()
+    {
+        if (AmazonOwnsMediaKeys)
+        {
+            if (ImmersiveSource is AmazonNowPlayingPopupViewModel amazon &&
+                amazon.PreviousCommand.CanExecute(null))
+            {
+                amazon.PreviousCommand.Execute(null);
+            }
+
+            return;
+        }
+
+        if (PreviousCommand.CanExecute(null))
+        {
+            PreviousCommand.Execute(null);
+        }
+    }
+
     public void ExecuteActiveTogglePlayback()
     {
         if (AmazonOwnsMediaKeys)
@@ -41,6 +103,27 @@ public sealed partial class MainWindowViewModel
             TogglePlaybackCommand.Execute(null);
         }
     }
+
+    public void ExecuteActiveNext()
+    {
+        if (AmazonOwnsMediaKeys)
+        {
+            if (ImmersiveSource is AmazonNowPlayingPopupViewModel amazon &&
+                amazon.NextCommand.CanExecute(null))
+            {
+                amazon.NextCommand.Execute(null);
+            }
+
+            return;
+        }
+
+        if (NextCommand.CanExecute(null))
+        {
+            NextCommand.Execute(null);
+        }
+    }
+
+    internal void LogAmazonTransportDiagnostic(string message) => _logger.Info(message);
 
     internal void ResetImmersiveSource(bool interrupted = false)
     {
