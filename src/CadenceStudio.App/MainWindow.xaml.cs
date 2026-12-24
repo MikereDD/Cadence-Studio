@@ -1525,7 +1525,11 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _viewModel.ExecuteActiveTogglePlayback();
+            if (!e.IsRepeat)
+            {
+                _viewModel.ExecuteActiveTogglePlayback();
+            }
+
             e.Handled = true;
             return;
         }
@@ -1538,7 +1542,11 @@ public partial class MainWindow : Window
         switch (e.Key)
         {
             case Key.Space:
-                _viewModel.ExecuteActiveTogglePlayback();
+                if (!e.IsRepeat)
+                {
+                    _viewModel.ExecuteActiveTogglePlayback();
+                }
+
                 e.Handled = true;
                 break;
             case Key.Left:

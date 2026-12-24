@@ -31,6 +31,7 @@ internal sealed class AmazonNowPlayingPopupViewModel
 
         bool CanExecute() =>
             !_transportExecuting &&
+            !_snapshot.IsMuted &&
             authorized() &&
             available();
 
@@ -191,6 +192,8 @@ internal sealed class AmazonNowPlayingPopupViewModel
             Notify(nameof(PlaybackStatusText));
             Notify(nameof(NowPlayingMetadata));
             Notify(nameof(NowPlayingDetailsText));
+            if (previous.IsMuted != snapshot.IsMuted)
+                RefreshTransportCommands();
         }
 
         if (previous.PositionSeconds != snapshot.PositionSeconds)

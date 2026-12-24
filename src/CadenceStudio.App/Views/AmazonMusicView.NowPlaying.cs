@@ -302,10 +302,21 @@ public partial class AmazonMusicView
                         return 'js:metadata-mismatch';
                     const media = Array.from(document.querySelectorAll('audio, video')).filter(e =>
                         e.readyState >= 2 && !e.ended && Number.isFinite(e.duration) && e.duration > 0 && Number.isFinite(e.currentTime));
+                    const unmuted = media.filter(e => !e.muted);
+                    const unmutedPlaying = unmuted.filter(e => !e.paused);
                     const playing = media.filter(e => !e.paused);
-                    const audible = playing.filter(e => !e.muted);
-                    const current = audible.length === 1 ? audible[0] : playing.length === 1 ? playing[0] : (playing.length === 0 && media.length === 1 ? media[0] : null);
-                    if (!current) return 'js:media-count=' + media.length + ',playing=' + playing.length + ',audible=' + audible.length;
+                    const current = unmutedPlaying.length === 1
+                        ? unmutedPlaying[0]
+                        : unmutedPlaying.length > 1
+                            ? null
+                            : unmuted.length === 1
+                                ? unmuted[0]
+                                : unmuted.length > 1
+                                    ? null
+                                    : playing.length === 1
+                                        ? playing[0]
+                                        : (playing.length === 0 && media.length === 1 ? media[0] : null);
+                    if (!current) return 'js:media-count=' + media.length + ',unmuted=' + unmuted.length + ',playing=' + playing.length + ',unmutedPlaying=' + unmutedPlaying.length;
                     if (current.muted) return 'js:media-muted';
                     if ((!current.paused) !== expected.playing) return 'js:playing-mismatch(actual=' + (!current.paused) + ',expected=' + expected.playing + ')';
                     const raw = Array.from(document.querySelectorAll('button[data-testid="' + expected.selector + '"]'));

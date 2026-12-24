@@ -34,24 +34,35 @@ internal static class AmazonNowPlayingProvider
                 Number.isFinite(media.currentTime)
             );
 
+            const unmuted = candidates.filter(
+                media => !media.muted
+            );
+
+            const unmutedPlaying = unmuted.filter(
+                media => !media.paused
+            );
+
             const playing = candidates.filter(
                 media => !media.paused
             );
 
-            const audiblePlaying = playing.filter(
-                media => !media.muted
-            );
-
-            // Reject ambiguous simultaneous media elements while tolerating
-            // decorative muted canvas videos alongside a single audible stream.
-            const media = audiblePlaying.length === 1
-                ? audiblePlaying[0]
-                : playing.length === 1
-                    ? playing[0]
-                    : playing.length === 0 &&
-                      candidates.length === 1
-                        ? candidates[0]
-                        : null;
+            // Prefer the unambiguous unmuted stream so decorative muted Canvas
+            // videos cannot shadow a playing or paused track. Fall back to a
+            // single muted stream only when no unmuted candidate exists.
+            const media = unmutedPlaying.length === 1
+                ? unmutedPlaying[0]
+                : unmutedPlaying.length > 1
+                    ? null
+                    : unmuted.length === 1
+                        ? unmuted[0]
+                        : unmuted.length > 1
+                            ? null
+                            : playing.length === 1
+                                ? playing[0]
+                                : playing.length === 0 &&
+                                  candidates.length === 1
+                                    ? candidates[0]
+                                    : null;
 
             if (!media)
                 return null;

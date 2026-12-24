@@ -2195,20 +2195,20 @@
                                     <RowDefinition Height="32" />
                                 </Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Button x:Name="DockPreviousButton" DataContext="{Binding ImmersiveSource}" Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
+                                    <Button x:Name="DockPreviousButton" DataContext="{Binding ActiveTransportSource}" Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous" AutomationProperties.Name="Previous">
                                         <ContentControl Style="{StaticResource CadencePreviousIconStyle}" />
                                     </Button>
                                     <Button x:Name="DockStopButton" Style="{StaticResource CadenceDockTransportButtonStyle}" IsEnabled="{Binding IsLocalPlaybackSource}" Command="{Binding StopPlaybackCommand}" Margin="12,0,0,0" ToolTip="Stop" AutomationProperties.Name="Stop">
                                         <ContentControl Style="{StaticResource CadenceStopIconStyle}" />
                                     </Button>
-                                    <Button x:Name="DockTogglePlaybackButton" DataContext="{Binding ImmersiveSource}" Style="{StaticResource ReactivePlayTransportButtonStyle}"
+                                    <Button x:Name="DockTogglePlaybackButton" DataContext="{Binding ActiveTransportSource}" Style="{StaticResource ReactivePlayTransportButtonStyle}"
                                             Command="{Binding TogglePlaybackCommand}"
                                             Margin="12,0"
                                             ToolTip="Play or pause"
                                             AutomationProperties.Name="Play or pause">
                                         <ContentControl Style="{StaticResource CadencePlaybackIconStyle}" />
                                     </Button>
-                                    <Button x:Name="DockNextButton" DataContext="{Binding ImmersiveSource}" Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding NextCommand}" ToolTip="Next" AutomationProperties.Name="Next">
+                                    <Button x:Name="DockNextButton" DataContext="{Binding ActiveTransportSource}" Style="{StaticResource CadenceDockTransportButtonStyle}" Command="{Binding NextCommand}" ToolTip="Next" AutomationProperties.Name="Next">
                                         <ContentControl Style="{StaticResource CadenceNextIconStyle}" />
                                     </Button>
                                     <Button x:Name="DockRepeatButton" Style="{StaticResource ReactiveRepeatModeButtonStyle}"
@@ -2245,7 +2245,7 @@
                                         <ContentControl Style="{StaticResource CadenceShuffleIconStyle}" />
                                     </ToggleButton>
                                 </StackPanel>
-                                <Grid x:Name="PlayerDockProgressGrid" DataContext="{Binding ImmersiveSource}" Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Center">
+                                <Grid x:Name="PlayerDockProgressGrid" DataContext="{Binding ActiveTransportSource}" Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Center">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="42" />
                                         <ColumnDefinition Width="*" />

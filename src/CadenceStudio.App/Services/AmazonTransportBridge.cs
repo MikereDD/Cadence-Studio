@@ -75,21 +75,31 @@ internal static class AmazonTransportBridge
                     Number.isFinite(element.currentTime)
                 );
 
+                const unmuted = media.filter(
+                    element => !element.muted
+                );
+
+                const unmutedPlaying = unmuted.filter(
+                    element => !element.paused
+                );
+
                 const playing = media.filter(
                     element => !element.paused
                 );
 
-                const audiblePlaying = playing.filter(
-                    element => !element.muted
-                );
-
-                const current = audiblePlaying.length === 1
-                    ? audiblePlaying[0]
-                    : playing.length === 1
-                        ? playing[0]
-                        : playing.length === 0 && media.length === 1
-                            ? media[0]
-                            : null;
+                const current = unmutedPlaying.length === 1
+                    ? unmutedPlaying[0]
+                    : unmutedPlaying.length > 1
+                        ? null
+                        : unmuted.length === 1
+                            ? unmuted[0]
+                            : unmuted.length > 1
+                                ? null
+                                : playing.length === 1
+                                    ? playing[0]
+                                    : playing.length === 0 && media.length === 1
+                                        ? media[0]
+                                        : null;
 
                 if (!current ||
                     current.muted ||

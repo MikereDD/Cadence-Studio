@@ -18,6 +18,11 @@ public sealed partial class MainWindowViewModel
     public object ImmersiveSource => AmazonOwnsMediaKeys || _immersiveInterrupted
         ? _immersiveAmazon ?? WaitingForAmazon : this;
 
+    // Dock transport and progress follow playback ownership directly so an Amazon
+    // browser failure leaves local transport and seek immediately usable.
+    public object ActiveTransportSource => AmazonOwnsMediaKeys
+        ? _immersiveAmazon ?? WaitingForAmazon : this;
+
     public bool IsLocalPlaybackSource => !AmazonOwnsMediaKeys;
 
     public bool IsAmazonListeningActive => AmazonOwnsMediaKeys || _immersiveInterrupted;
@@ -131,6 +136,7 @@ public sealed partial class MainWindowViewModel
         _immersiveAmazon = null;
         CancelImmersiveArtwork();
         OnPropertyChanged(nameof(ImmersiveSource));
+        OnPropertyChanged(nameof(ActiveTransportSource));
         OnPropertyChanged(nameof(IsAmazonListeningActive));
     }
 
@@ -155,11 +161,16 @@ public sealed partial class MainWindowViewModel
                 action => transport(action, model!.Snapshot, Current), Current, available);
             _immersiveAmazon = model;
             OnPropertyChanged(nameof(ImmersiveSource));
+            OnPropertyChanged(nameof(ActiveTransportSource));
         }
         else
         {
             if (previousUri != model.ArtworkUri) CancelImmersiveArtwork();
-            if (wasPlaying != model.IsPlaybackPlaying) OnPropertyChanged(nameof(ImmersiveSource));
+            if (wasPlaying != model.IsPlaybackPlaying)
+            {
+                OnPropertyChanged(nameof(ImmersiveSource));
+                OnPropertyChanged(nameof(ActiveTransportSource));
+            }
             model.RefreshTransportCommands();
         }
 

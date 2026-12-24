@@ -533,10 +533,11 @@ internal static class ChameleonListeningChecks
                     Require(!spaceAfterTab.Handled && dispatched.Count == 0,
                         "CH-F02: Intentional Tab navigation onto button must preserve Space button activation");
 
-                    // 4. Subsequent mouse click clears keyboard-navigation mode and restores playback Space routing
-                    typeof(CadenceStudio.App.MainWindow)
-                        .GetField("_keyboardFocusNavigationActive", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                        .SetValue(mainWindow, false);
+                    // 4. Subsequent real PreviewMouseDown clears keyboard-navigation mode and restores playback Space routing
+                    dockNext.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    {
+                        RoutedEvent = Mouse.PreviewMouseDownEvent
+                    });
                     var spaceRestored = PressKey(dockNext, Key.Space);
                     Pump();
                     Require(spaceRestored.Handled && dispatched.SequenceEqual([AmazonTransportAction.TogglePlayback]),
@@ -769,6 +770,204 @@ internal static class ChameleonListeningChecks
                 window.Content = null;
                 window.Close();
                 Restore();
+                Cleanup(vm, temp);
+            }
+        });
+
+        check("Chameleon F-190-01: fatal Amazon browser failure restores local dock transport and seek without Space", () =>
+        {
+            var (vm, playback, _, _, temp) = CreateHarness();
+            var prevProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
+            Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", temp);
+            try
+            {
+                playback.Load(new Track
+                {
+                    FilePath = Path.Combine(temp, "local-resume.flac"),
+                    Title = "Local Resume",
+                    Artist = "Studio Band",
+                    Duration = TimeSpan.FromSeconds(180)
+                }, autoPlay: false);
+                var mainWindow = new CadenceStudio.App.MainWindow(vm);
+                try
+                {
+                    Pump();
+                    var dockPrev = FindNamed<Button>(mainWindow, "DockPreviousButton");
+                    var dockPlay = FindNamed<Button>(mainWindow, "DockTogglePlaybackButton");
+                    var dockNext = FindNamed<Button>(mainWindow, "DockNextButton");
+                    var dockSeek = FindNamed<Slider>(mainWindow, "DockSeekSlider");
+
+                    // W2 regression check: switching Amazon <-> Local must never seek local track.
+                    var localPosBefore = vm.PositionSeconds;
+                    var amazon = new AmazonNowPlayingSnapshot("Stream Track", "Artist", "Album", null, true, false, 92, 243);
+                    for (var i = 0; i < 3; i++)
+                    {
+                        vm.SetPlaybackSource(true);
+                        vm.ObserveImmersiveAmazon(amazon with { PositionSeconds = 92 + i }, (_, _, _) => Task.FromResult(true), () => true);
+                        Pump();
+                        vm.SetPlaybackSource(false);
+                        Pump();
+                    }
+                    Require(playback.SeekCalls == 0 && Math.Abs(vm.PositionSeconds - localPosBefore) < 0.01,
+                        $"Source switching unexpectedly sought local track (SeekCalls={playback.SeekCalls})");
+
+                    // Now simulate active Amazon listening followed by fatal browser loss (OnAmazonBrowserUnavailable).
+                    vm.SetPlaybackSource(true);
+                    vm.ObserveImmersiveAmazon(amazon, (_, _, _) => Task.FromResult(true), () => true);
+                    Pump();
+                    vm.SetPlaybackSource(false, interrupted: true);
+                    vm.UpdateAmazonAudio(null, audible: false, explicitStop: true);
+                    Pump();
+
+                    Require(vm.IsLocalPlaybackSource && ReferenceEquals(vm.ActiveTransportSource, vm),
+                        "ActiveTransportSource must return to local ViewModel immediately after browser loss");
+                    Require(dockPrev.IsEnabled && dockPlay.IsEnabled && dockNext.IsEnabled && dockSeek.IsEnabled,
+                        $"F-190-01: Local dock controls stayed disabled after browser loss (prev={dockPrev.IsEnabled}, play={dockPlay.IsEnabled}, next={dockNext.IsEnabled}, seek={dockSeek.IsEnabled})");
+
+                    // Clicking dock Play immediately starts local playback without pressing Space.
+                    var playsBefore = playback.PlayCalls;
+                    dockPlay.Command!.Execute(null);
+                    Pump();
+                    Require(playback.PlayCalls == playsBefore + 1, "Dock Play did not resume local playback after browser loss");
+                }
+                finally
+                {
+                    mainWindow.Close();
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", prevProfile);
+                Cleanup(vm, temp);
+            }
+        });
+
+        check("Chameleon F-190-02/W5: muted Amazon snapshot disables dock transport and unmuting restores it", () =>
+        {
+            var (vm, _, _, _, temp) = CreateHarness();
+            var prevProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
+            Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", temp);
+            try
+            {
+                var mainWindow = new CadenceStudio.App.MainWindow(vm);
+                try
+                {
+                    var dockPrev = FindNamed<Button>(mainWindow, "DockPreviousButton");
+                    var dockPlay = FindNamed<Button>(mainWindow, "DockTogglePlaybackButton");
+                    var dockNext = FindNamed<Button>(mainWindow, "DockNextButton");
+
+                    var active = new AmazonNowPlayingSnapshot("Canvas Song", "Artist", "Album", null, true, false, 40, 210);
+                    vm.SetPlaybackSource(true);
+                    vm.ObserveImmersiveAmazon(active, (_, _, _) => Task.FromResult(true), () => true);
+                    Pump();
+                    Require(dockPrev.IsEnabled && dockPlay.IsEnabled && dockNext.IsEnabled,
+                        "Unmuted Amazon snapshot must enable dock transport");
+
+                    vm.ObserveImmersiveAmazon(active with { IsMuted = true }, (_, _, _) => Task.FromResult(false), () => true);
+                    Pump();
+                    var src = (AmazonNowPlayingPopupViewModel)vm.ImmersiveSource;
+                    Require(src.PlaybackStatusText == "Amazon Music · Muted", $"Unexpected muted status: {src.PlaybackStatusText}");
+                    Require(!dockPrev.IsEnabled && !dockPlay.IsEnabled && !dockNext.IsEnabled,
+                        $"W5: Muted Amazon snapshot left dock transport enabled (prev={dockPrev.IsEnabled}, play={dockPlay.IsEnabled}, next={dockNext.IsEnabled})");
+
+                    vm.ObserveImmersiveAmazon(active with { IsMuted = false, IsPlaying = false }, (_, _, _) => Task.FromResult(true), () => true);
+                    Pump();
+                    Require(dockPrev.IsEnabled && dockPlay.IsEnabled && dockNext.IsEnabled,
+                        "Unmuting paused Amazon track must re-enable dock transport");
+                }
+                finally
+                {
+                    mainWindow.Close();
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", prevProfile);
+                Cleanup(vm, temp);
+            }
+        });
+
+        check("Chameleon F-190-03/m1: closing WindowVisualizerWindow preserves Amazon ownership and ImmersiveSource", () =>
+        {
+            var (vm, _, _, _, temp) = CreateHarness();
+            try
+            {
+                var snap = new AmazonNowPlayingSnapshot("Visualizer Track", "Artist", "Album", null, true, false, 35, 220);
+                vm.SetPlaybackSource(true);
+                vm.ObserveImmersiveAmazon(snap, (_, _, _) => Task.FromResult(true), () => true);
+                var beforeSource = vm.ImmersiveSource;
+
+                var visualizer = new CadenceStudio.App.WindowVisualizerWindow(vm);
+                typeof(CadenceStudio.App.WindowVisualizerWindow)
+                    .GetMethod("OnClosing", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .Invoke(visualizer, [new System.ComponentModel.CancelEventArgs()]);
+                visualizer.Close();
+                Pump();
+
+                Require(vm.AmazonOwnsMediaKeys, "Closing WindowVisualizerWindow must not drop Amazon playback ownership");
+                Require(ReferenceEquals(vm.ImmersiveSource, beforeSource) && ReferenceEquals(vm.ActiveTransportSource, beforeSource),
+                    "Closing WindowVisualizerWindow must not reset ImmersiveSource or ActiveTransportSource");
+                var amazonVm = (AmazonNowPlayingPopupViewModel)vm.ImmersiveSource;
+                Require(amazonVm.NowPlayingTitle == "Visualizer Track" && amazonVm.TogglePlaybackCommand.CanExecute(null) && amazonVm.NextCommand.CanExecute(null),
+                    "Closing WindowVisualizerWindow must keep Amazon transport executable");
+            }
+            finally { Cleanup(vm, temp); }
+        });
+
+        check("Chameleon F-190-06: held Space auto-repeat toggles playback once and consumes repeats", () =>
+        {
+            var (vm, playback, _, _, temp) = CreateHarness();
+            var prevProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
+            Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", temp);
+            try
+            {
+                playback.Load(new Track
+                {
+                    FilePath = Path.Combine(temp, "repeat.flac"),
+                    Title = "Repeat Guard",
+                    Artist = "Artist",
+                    Duration = TimeSpan.FromSeconds(150)
+                }, autoPlay: false);
+                var mainWindow = new CadenceStudio.App.MainWindow(vm);
+                try
+                {
+                    var source = new HeadlessPresentationSource { RootVisual = mainWindow };
+                    var setRepeat = typeof(KeyEventArgs).GetMethod("SetRepeat",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                    KeyEventArgs SendSpace(UIElement target, bool repeat)
+                    {
+                        var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space)
+                        {
+                            RoutedEvent = Keyboard.PreviewKeyDownEvent
+                        };
+                        if (repeat) setRepeat.Invoke(args, [true]);
+                        target.RaiseEvent(args);
+                        return args;
+                    }
+
+                    var dockNext = FindNamed<Button>(mainWindow, "DockNextButton");
+                    var before = playback.PlayCalls + playback.PauseCalls;
+                    var first = SendSpace(dockNext, repeat: false);
+                    var allRepeatsHandled = true;
+                    for (var i = 0; i < 5; i++)
+                    {
+                        if (!SendSpace(dockNext, repeat: true).Handled)
+                            allRepeatsHandled = false;
+                    }
+                    Pump();
+
+                    var toggles = playback.PlayCalls + playback.PauseCalls - before;
+                    Require(first.Handled && allRepeatsHandled && toggles == 1,
+                        $"F-190-06: Held Space with 5 repeats caused {toggles} toggles (allRepeatsHandled={allRepeatsHandled})");
+                }
+                finally
+                {
+                    mainWindow.Close();
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", prevProfile);
                 Cleanup(vm, temp);
             }
         });
