@@ -118,7 +118,7 @@
       "kind": "dotnet-console",
       "path": "tests/CadenceStudio.VisualDesign.Tests/CadenceStudio.VisualDesign.Tests.csproj",
       "result": "pass-markers",
-      "reference": 89
+      "reference": 90
     },
     {
       "id": "CadenceStudio.VisualizerAutoOpen.Tests",
@@ -359,6 +359,15 @@
       "to": 128,
       "reason": "v1.9.0 independent review remediation and OTA readiness adds 8 checks: F-190-04 stable/development fixture version derivation (1.8.1, 1.9.0, 1.10.0-dev.1), F-190-05 transaction-level equal-version, downgrade, and cross-channel rejection guards, and 4 N-02 SetupActivityProbe checks verifying kernel CreateTime handling for protected processes (older PPL quiet, newer unopenable child active, missing CreateTime fails closed, and PID-reuse upper bound).",
       "approvedBy": "Owner and CD — v1.9.0 Independent Review Remediation and OTA Readiness handoff, sections 5, 6 and 7"
+    },
+    {
+      "date": "2026-12-24",
+      "change": "update",
+      "suite": "CadenceStudio.VisualDesign.Tests",
+      "from": 89,
+      "to": 90,
+      "reason": "F-190-03/k1 closure: adds behavioral regression test opening and closing WindowVisualizerWindow through MainWindow.ShowWindowVisualizer so MainWindow's real Closed handler is exercised and restoring the original d2fc720 defect fails the suite.",
+      "approvedBy": "Owner and CD — v1.9.0 Final Corrections and Reboot Qualification handoff, section 6 B2"
     }
   ]
 }

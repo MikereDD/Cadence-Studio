@@ -54,8 +54,26 @@ elseif ([version]($version -replace '-.*$') -gt [version]'1.8.1') {
 
 $releaseDir = if ($Qualification) { Join-Path $root "artifacts\qualification\release\$version" } else { Join-Path $root "artifacts\release\$version" }
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+# Windows PE VersionInfoVersion requires four numeric components (Major.Minor.Patch.Build).
+# Stable releases map to Major.Minor.Patch.0 (preserving existing production metadata);
+# development releases (-dev.N) map to Major.Minor.Patch.N while AppVersion, OutputBaseFilename,
+# VersionInfoTextVersion, VersionInfoProductTextVersion, and the install receipt keep the full semantic version.
+if ($version -match '^([0-9]+\.[0-9]+\.[0-9]+)(?:-dev\.([0-9]+)(?:\.[0-9]+)*)?$') {
+    $coreNumeric = $Matches[1]
+    $devBuild = 0
+    if ($Matches[2]) {
+        $parsedDev = [int]$Matches[2]
+        if ($parsedDev -lt 0 -or $parsedDev -gt 65535) {
+            throw "Development build number '$($Matches[2])' exceeds Windows numeric VersionInfoVersion range (0..65535)."
+        }
+        $devBuild = $parsedDev
+    }
+    $numericVersion = "$coreNumeric.$devBuild"
+} else {
+    throw "Version '$version' does not match supported semantic release format (Major.Minor.Patch or Major.Minor.Patch-dev.N)."
+}
 $iss = Join-Path $root 'installer\CadenceStudio.iss'
-& $iscc "/DMyAppVersion=$version" "/DPublishDir=$publishDir" "/DOutputDir=$releaseDir" "/DArchitecture=$Runtime" $iss
+& $iscc "/DMyAppVersion=$version" "/DMyAppNumericVersion=$numericVersion" "/DPublishDir=$publishDir" "/DOutputDir=$releaseDir" "/DArchitecture=$Runtime" $iss
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
 
 $installer = Get-ChildItem -LiteralPath $releaseDir -Filter "CadenceStudio-$version-*-Setup.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1

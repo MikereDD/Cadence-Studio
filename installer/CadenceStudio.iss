@@ -1,6 +1,9 @@
 #ifndef MyAppVersion
   #error MyAppVersion must be supplied by New-Installer.ps1
 #endif
+#ifndef MyAppNumericVersion
+  #define MyAppNumericVersion MyAppVersion + ".0"
+#endif
 #ifndef PublishDir
   #error PublishDir must be supplied by New-Installer.ps1
 #endif
@@ -40,7 +43,10 @@ AppMutex=CadenceStudio.SingleInstance
 SetupMutex=CadenceStudioSetup_B63B1A23,Global\CadenceStudioSetup_B63B1A23
 ArchitecturesAllowed=x64compatible arm64
 ChangesAssociations=no
-VersionInfoVersion={#MyAppVersion}.0
+VersionInfoVersion={#MyAppNumericVersion}
+VersionInfoTextVersion={#MyAppVersion}
+VersionInfoProductVersion={#MyAppNumericVersion}
+VersionInfoProductTextVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription=Cadence Studio installer
 

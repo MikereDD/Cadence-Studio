@@ -914,6 +914,93 @@ internal static class ChameleonListeningChecks
             finally { Cleanup(vm, temp); }
         });
 
+        check("Chameleon F-190-03/k1: opening and closing Window Visualizer through MainWindow preserves Amazon ownership and dock transport", () =>
+        {
+            var (vm, playback, _, _, temp) = CreateHarness();
+            var prevProfile = Environment.GetEnvironmentVariable("CADENCE_V2_TEST_PROFILE");
+            Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", temp);
+            try
+            {
+                playback.Load(new Track
+                {
+                    FilePath = Path.Combine(temp, "local-bg.flac"),
+                    Title = "Background Local",
+                    Artist = "Local Artist",
+                    Duration = TimeSpan.FromSeconds(200)
+                }, autoPlay: false);
+
+                var dispatched = new List<AmazonTransportAction>();
+                var snap = new AmazonNowPlayingSnapshot("MainWindow Visualizer Track", "Amazon Artist", "Amazon Album", null, true, false, 48, 235);
+                vm.SetPlaybackSource(true);
+                vm.ObserveImmersiveAmazon(snap, (action, _, _) =>
+                {
+                    dispatched.Add(action);
+                    return Task.FromResult(true);
+                }, () => true);
+
+                // Keep the visualizer window off-screen and non-activating during headless qualification.
+                vm.CaptureWindowVisualizerPlacement(-32000, -32000, 640, 420);
+
+                var mainWindow = new CadenceStudio.App.MainWindow(vm);
+                try
+                {
+                    Pump();
+                    var beforeSource = vm.ImmersiveSource;
+                    var dockPrev = FindNamed<Button>(mainWindow, "DockPreviousButton");
+                    var dockPlay = FindNamed<Button>(mainWindow, "DockTogglePlaybackButton");
+                    var dockNext = FindNamed<Button>(mainWindow, "DockNextButton");
+
+                    var showMethod = typeof(CadenceStudio.App.MainWindow)
+                        .GetMethod("ShowWindowVisualizer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                    var visField = typeof(CadenceStudio.App.MainWindow)
+                        .GetField("_windowVisualizer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+                    // Open the real WindowVisualizerWindow through MainWindow so MainWindow attaches its Closed handler.
+                    showMethod.Invoke(mainWindow, [false]);
+                    Pump();
+                    var opened = visField.GetValue(mainWindow) as Window;
+                    Require(opened is CadenceStudio.App.WindowVisualizerWindow, "MainWindow did not open WindowVisualizerWindow");
+
+                    // Close through the real window lifecycle so MainWindow's Closed handler executes.
+                    opened!.Close();
+                    Pump();
+
+                    Require(visField.GetValue(mainWindow) is null, "MainWindow did not clear _windowVisualizer on close");
+                    Require(vm.AmazonOwnsMediaKeys && !vm.IsLocalPlaybackSource,
+                        "Closing Window Visualizer through MainWindow must not restore local playback ownership");
+                    Require(ReferenceEquals(vm.ImmersiveSource, beforeSource) && ReferenceEquals(vm.ActiveTransportSource, beforeSource),
+                        "F-190-03/k1: MainWindow Closed handler reset ImmersiveSource/ActiveTransportSource while Amazon owned playback");
+                    Require(dockPrev.IsEnabled && dockPlay.IsEnabled && dockNext.IsEnabled,
+                        $"F-190-03/k1: Dock transport became disabled after closing visualizer (prev={dockPrev.IsEnabled}, play={dockPlay.IsEnabled}, next={dockNext.IsEnabled})");
+
+                    var localPlaysBefore = playback.PlayCalls;
+                    dockNext.Command!.Execute(null);
+                    Pump();
+                    Require(dispatched.SequenceEqual([AmazonTransportAction.Next]) && playback.PlayCalls == localPlaysBefore,
+                        "F-190-03/k1: Dock Next after visualizer close did not route to Amazon transport");
+
+                    // Legitimate transition back to local playback still restores local ownership and controls cleanly.
+                    vm.SetPlaybackSource(false);
+                    Pump();
+                    Require(vm.IsLocalPlaybackSource && ReferenceEquals(vm.ImmersiveSource, vm) && ReferenceEquals(vm.ActiveTransportSource, vm),
+                        "Legitimate Amazon -> Local transition failed after visualizer close");
+                }
+                finally
+                {
+                    var leftover = typeof(CadenceStudio.App.MainWindow)
+                        .GetField("_windowVisualizer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                        .GetValue(mainWindow) as Window;
+                    leftover?.Close();
+                    mainWindow.Close();
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("CADENCE_V2_TEST_PROFILE", prevProfile);
+                Cleanup(vm, temp);
+            }
+        });
+
         check("Chameleon F-190-06: held Space auto-repeat toggles playback once and consumes repeats", () =>
         {
             var (vm, playback, _, _, temp) = CreateHarness();
