@@ -35,19 +35,41 @@ var testKeyFingerprint = Convert.ToHexString(SHA256.HashData(key.ExportSubjectPu
 var results = new List<(string Name, bool Pass, string Detail)>();
 long sequence = 100;
 const string Current = ProductInfo.InformationalVersion;
-var currentBaseVersion = Version.Parse(Current.Split('-')[0]);
-var currentPatch = Math.Max(0, currentBaseVersion.Build);
+const string Channel = ProductInfo.UpdateChannel;
+var wrongChannel = string.Equals(Channel, "stable", StringComparison.Ordinal) ? "development" : "stable";
 // CADENCE_TEST_SHARD: "i/n" runs every n-th check, "exclusive" runs only the checks that hold machine-wide
 // Setup evidence. Setup is recognised machine-wide by file name, so each shard updates to its own version.
 var shard = Environment.GetEnvironmentVariable("CADENCE_TEST_SHARD") ?? "";
 var shardIndex = shard.Contains('/') ? int.Parse(shard.Split('/')[0], System.Globalization.CultureInfo.InvariantCulture) : 0;
 var shardCount = shard.Contains('/') ? int.Parse(shard.Split('/')[1], System.Globalization.CultureInfo.InvariantCulture) : 1;
 var defined = 0;
-string Target = $"{currentBaseVersion.Major}.{currentBaseVersion.Minor}.{currentPatch + 1 + shardIndex}";
-string Newer = $"{currentBaseVersion.Major}.{currentBaseVersion.Minor}.{currentPatch + 99}";
-const string Older = "1.8.0";
+var (Target, Newer, Older) = DeriveFixtureVersions(Current, shardIndex);
 var coordinatorMutex = InstallerUpdateProtocol.CoordinatorMutexName + (shard.Contains('/') ? ".test-shard-" + shardIndex : "");
 var arch = UpdateMaterials.Architecture;
+
+static (string Target, string Newer, string Older) DeriveFixtureVersions(string currentVersion, int offset)
+{
+    var devMarker = currentVersion.IndexOf("-dev.", StringComparison.Ordinal);
+    if (devMarker >= 0)
+    {
+        var corePart = currentVersion[..devMarker];
+        var devParts = currentVersion[(devMarker + 5)..].Split('.');
+        var devLast = int.Parse(devParts[^1], System.Globalization.CultureInfo.InvariantCulture);
+        var devPrefix = devParts.Length > 1 ? string.Join(".", devParts[..^1]) + "." : string.Empty;
+        var target = $"{corePart}-dev.{devPrefix}{devLast + 1 + offset}";
+        var newer = $"{corePart}-dev.{devPrefix}{devLast + 99}";
+        var coreParsed = Version.Parse(corePart);
+        var older = coreParsed > new Version(1, 8, 0) ? "1.8.0-dev.1" : "0.1.0-dev.1";
+        return (target, newer, older);
+    }
+
+    var parsed = Version.Parse(currentVersion);
+    var patch = Math.Max(0, parsed.Build);
+    var stableTarget = $"{parsed.Major}.{parsed.Minor}.{patch + 1 + offset}";
+    var stableNewer = $"{parsed.Major}.{parsed.Minor}.{patch + 99}";
+    var stableOlder = parsed > new Version(1, 8, 0) ? "1.8.0" : "0.1.0";
+    return (stableTarget, stableNewer, stableOlder);
+}
 
 void Check(string name, Func<string> body, bool exclusive = false)
 {
@@ -82,7 +104,7 @@ JsonObject ManifestNode(string version, byte[] installer, byte[] installerSignat
     return new JsonObject
     {
         ["schemaVersion"] = 4, ["manifestSequence"] = seq, ["appId"] = "cadence-studio", ["displayName"] = "Cadence Studio",
-        ["platform"] = "windows", ["architecture"] = arch, ["channel"] = "stable", ["version"] = version,
+        ["platform"] = "windows", ["architecture"] = arch, ["channel"] = Channel, ["version"] = version,
         ["publishedAt"] = "2026-12-20T12:00:00Z", ["minimumVersion"] = minimum, ["updaterProtocolVersion"] = 4,
         ["minimumUpdaterProtocolVersion"] = 4, ["mandatory"] = false, ["mandatoryReason"] = null,
         ["releaseNotesUrl"] = "docs/releases/v" + version + ".md", ["changelogUrl"] = "CHANGELOG.md",
@@ -119,12 +141,323 @@ Check("G1.valid-manifest-eligible", () =>
 Check("G1.same-version-not-reinstalled", () => { Require(ValidateNode(ManifestNode(Current, installerBytes, installerSig, 1)).Eligibility == InstallerEligibility.Current, "same"); return "Current"; });
 Check("G1.downgrade-never-offered", () => { Require(ValidateNode(ManifestNode(Target, installerBytes, installerSig, 1), Newer).Eligibility == InstallerEligibility.NewerThanPublished, "down"); return "NewerThanPublished"; });
 Check("G1.below-minimum-manual", () => { Require(ValidateNode(ManifestNode(Target, installerBytes, installerSig, 1, minimum: Current), Older).Eligibility == InstallerEligibility.BelowMinimumVersion, "min"); return "BelowMinimumVersion"; });
+Check("G1.fixture-version-derivation-stable-and-dev", () =>
+{
+    foreach (var (sample, expectDev) in new[] { ("1.8.1", false), ("1.9.0", false), ("1.10.0-dev.1", true) })
+    {
+        var (t, n, o) = DeriveFixtureVersions(sample, 0);
+        Require(ReleaseVersion.TryParse(sample, out var vc), $"Unparseable sample {sample}");
+        Require(ReleaseVersion.TryParse(t, out var vt), $"Unparseable target {t}");
+        Require(ReleaseVersion.TryParse(n, out var vn), $"Unparseable newer {n}");
+        Require(ReleaseVersion.TryParse(o, out var vo), $"Unparseable older {o}");
+        Require(vc!.IsDevelopment == expectDev && vt!.IsDevelopment == expectDev && vn!.IsDevelopment == expectDev && vo!.IsDevelopment == expectDev,
+            $"Channel kind mismatch for {sample}: {o}, {t}, {n}");
+        Require(vo.CompareTo(vc) < 0 && vc.CompareTo(vt) < 0 && vt.CompareTo(vn) < 0,
+            $"Ordering violated for {sample}: {o} < {sample} < {t} < {n}");
+    }
+    return "1.8.1, 1.9.0, 1.10.0-dev.1 derived consistently";
+});
+Check("G1.transaction-rejects-equal-version", () =>
+{
+    var root = Path.Combine(work, "tx-equal");
+    var txId = Guid.NewGuid().ToString("N");
+    var staging = InstallerTransactionStore.StagingFor(txId);
+    var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(Current, arch);
+    var tx = new InstallerUpdateTransaction
+    {
+        FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+        TransactionId = txId,
+        AppId = ProductInfo.AppId,
+        State = InstallerUpdateState.Prepared,
+        CreatedUtc = DateTimeOffset.UtcNow,
+        CurrentVersion = Current,
+        TargetVersion = Current,
+        ManifestSequence = 1,
+        ManifestSha256 = new string('a', 64),
+        InstallRoot = root,
+        InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+        StagingRoot = staging,
+        ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+        ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+        InstallerPath = Path.Combine(staging, "payload", instName),
+        InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+        RunnerRoot = Path.Combine(staging, "runner"),
+        BackupRoot = Path.Combine(staging, "backup"),
+        SetupLogPath = Path.Combine(staging, "setup.log"),
+        HealthMarkerPath = Path.Combine(staging, "health.json"),
+        HealthToken = new string('b', 64),
+        ProcessId = Environment.ProcessId,
+        ProcessStartUtcTicks = DateTime.UtcNow.AddSeconds(-1).Ticks,
+        RecoveryAttempts = 0
+    };
+    return Throws<InvalidDataException>(() => InstallerTransactionStore.Validate(tx, tx.TransactionFile, root, requireFresh: false), "equal-version transaction").Message;
+});
+Check("G1.transaction-rejects-downgrade", () =>
+{
+    var root = Path.Combine(work, "tx-downgrade");
+    foreach (var (fromVer, toVer) in new[] { (Target, Current), (Current, Older) })
+    {
+        var txId = Guid.NewGuid().ToString("N");
+        var staging = InstallerTransactionStore.StagingFor(txId);
+        var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(toVer, arch);
+        var tx = new InstallerUpdateTransaction
+        {
+            FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+            TransactionId = txId,
+            AppId = ProductInfo.AppId,
+            State = InstallerUpdateState.Prepared,
+            CreatedUtc = DateTimeOffset.UtcNow,
+            CurrentVersion = fromVer,
+            TargetVersion = toVer,
+            ManifestSequence = 1,
+            ManifestSha256 = new string('a', 64),
+            InstallRoot = root,
+            InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+            StagingRoot = staging,
+            ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+            ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+            InstallerPath = Path.Combine(staging, "payload", instName),
+            InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+            RunnerRoot = Path.Combine(staging, "runner"),
+            BackupRoot = Path.Combine(staging, "backup"),
+            SetupLogPath = Path.Combine(staging, "setup.log"),
+            HealthMarkerPath = Path.Combine(staging, "health.json"),
+            HealthToken = new string('b', 64),
+            ProcessId = Environment.ProcessId,
+            ProcessStartUtcTicks = DateTime.UtcNow.AddSeconds(-1).Ticks,
+            RecoveryAttempts = 0
+        };
+        Throws<InvalidDataException>(() => InstallerTransactionStore.Validate(tx, tx.TransactionFile, root, requireFresh: false), $"downgrade {fromVer} -> {toVer}");
+    }
+    return $"{Target}->{Current} and {Current}->{Older} rejected";
+});
+Check("G1.transaction-rejects-cross-channel", () =>
+{
+    var root = Path.Combine(work, "tx-cross-channel");
+    var txId = Guid.NewGuid().ToString("N");
+    var staging = InstallerTransactionStore.StagingFor(txId);
+    var crossTarget = Current.Contains("-dev.", StringComparison.Ordinal) ? "9.9.9" : "9.9.9-dev.1";
+    var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(crossTarget, arch);
+    var tx = new InstallerUpdateTransaction
+    {
+        FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+        TransactionId = txId,
+        AppId = ProductInfo.AppId,
+        State = InstallerUpdateState.Prepared,
+        CreatedUtc = DateTimeOffset.UtcNow,
+        CurrentVersion = Current,
+        TargetVersion = crossTarget,
+        ManifestSequence = 1,
+        ManifestSha256 = new string('a', 64),
+        InstallRoot = root,
+        InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+        StagingRoot = staging,
+        ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+        ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+        InstallerPath = Path.Combine(staging, "payload", instName),
+        InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+        RunnerRoot = Path.Combine(staging, "runner"),
+        BackupRoot = Path.Combine(staging, "backup"),
+        SetupLogPath = Path.Combine(staging, "setup.log"),
+        HealthMarkerPath = Path.Combine(staging, "health.json"),
+        HealthToken = new string('b', 64),
+        ProcessId = Environment.ProcessId,
+        ProcessStartUtcTicks = DateTime.UtcNow.AddSeconds(-1).Ticks,
+        RecoveryAttempts = 0
+    };
+    return Throws<InvalidDataException>(() => InstallerTransactionStore.Validate(tx, tx.TransactionFile, root, requireFresh: false), "cross-channel transaction").Message;
+});
+
+Check("N02.reused-parent-pid-of-unopenable-older-process-is-quiet", () =>
+{
+    var root = Path.Combine(work, "n02-older-ppl");
+    var txId = Guid.NewGuid().ToString("N");
+    var staging = InstallerTransactionStore.StagingFor(txId);
+    var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(Target, arch);
+    var setupStarted = DateTime.UtcNow.AddMinutes(-1).Ticks;
+    var tx = new InstallerUpdateTransaction
+    {
+        FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+        TransactionId = txId,
+        AppId = ProductInfo.AppId,
+        State = InstallerUpdateState.InstallerRunning,
+        CreatedUtc = DateTimeOffset.UtcNow,
+        CurrentVersion = Current,
+        TargetVersion = Target,
+        ManifestSequence = 1,
+        ManifestSha256 = new string('a', 64),
+        InstallRoot = root,
+        InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+        StagingRoot = staging,
+        ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+        ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+        InstallerPath = Path.Combine(staging, "payload", instName),
+        InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+        RunnerRoot = Path.Combine(staging, "runner"),
+        BackupRoot = Path.Combine(staging, "backup"),
+        SetupLogPath = Path.Combine(staging, "setup.log"),
+        HealthMarkerPath = Path.Combine(staging, "health.json"),
+        HealthToken = new string('b', 64),
+        ProcessId = Environment.ProcessId,
+        ProcessStartUtcTicks = DateTime.UtcNow.AddMinutes(-2).Ticks,
+        RecoveryAttempts = 0,
+        SetupProcessId = 16536,
+        SetupProcessStartUtcTicks = setupStarted,
+        SetupBootIdentity = WindowsBootSession.Identity()
+    };
+    var olderPpl = new SetupActivityProbe.ProcessEntry(33908, 16536, "csrss.exe", DateTime.UtcNow.AddDays(-3).Ticks);
+    var obs = SetupActivityProbe.Evaluate(tx, [olderPpl], e => (SetupActivityProbe.Lookup.Found, e.CreateUtcTicks!.Value), bootRestarted: false);
+    Require(obs.Activity == SetupActivity.Quiet, $"Expected Quiet for older PPL child, got {obs.Activity}: {obs.Detail}");
+
+    // Also exercise live host snapshot: find any real unopenable process whose parent PID is gone and started earlier.
+    var live = SetupActivityProbe.Snapshot();
+    var liveIds = live.Select(p => p.Id).ToHashSet();
+    var realOrphanPpl = live.FirstOrDefault(p => p.Id > 4 && p.ParentId > 4 && !liveIds.Contains(p.ParentId) && p.CreateUtcTicks is long ct && ct < setupStarted);
+    if (realOrphanPpl is not null)
+    {
+        var liveObs = SetupActivityProbe.Observe(tx with { SetupProcessId = realOrphanPpl.ParentId });
+        Require(liveObs.Activity == SetupActivity.Quiet, $"Live host N-02 repro failed for {realOrphanPpl.Name} (PID {realOrphanPpl.Id}, PPID {realOrphanPpl.ParentId}): {liveObs.Activity} {liveObs.Detail}");
+        return $"unit Quiet; live host Quiet for {realOrphanPpl.Name} (PPID {realOrphanPpl.ParentId})";
+    }
+    return "unit Quiet (no orphaned PPL on host)";
+});
+Check("N02.unopenable-child-started-after-setup-still-active", () =>
+{
+    var root = Path.Combine(work, "n02-newer-ppl");
+    var txId = Guid.NewGuid().ToString("N");
+    var staging = InstallerTransactionStore.StagingFor(txId);
+    var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(Target, arch);
+    var setupStarted = DateTime.UtcNow.AddMinutes(-2).Ticks;
+    var tx = new InstallerUpdateTransaction
+    {
+        FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+        TransactionId = txId,
+        AppId = ProductInfo.AppId,
+        State = InstallerUpdateState.InstallerRunning,
+        CreatedUtc = DateTimeOffset.UtcNow,
+        CurrentVersion = Current,
+        TargetVersion = Target,
+        ManifestSequence = 1,
+        ManifestSha256 = new string('a', 64),
+        InstallRoot = root,
+        InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+        StagingRoot = staging,
+        ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+        ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+        InstallerPath = Path.Combine(staging, "payload", instName),
+        InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+        RunnerRoot = Path.Combine(staging, "runner"),
+        BackupRoot = Path.Combine(staging, "backup"),
+        SetupLogPath = Path.Combine(staging, "setup.log"),
+        HealthMarkerPath = Path.Combine(staging, "health.json"),
+        HealthToken = new string('b', 64),
+        ProcessId = Environment.ProcessId,
+        ProcessStartUtcTicks = DateTime.UtcNow.AddMinutes(-3).Ticks,
+        RecoveryAttempts = 0,
+        SetupProcessId = 22222,
+        SetupProcessStartUtcTicks = setupStarted,
+        SetupBootIdentity = WindowsBootSession.Identity()
+    };
+    var newerChild = new SetupActivityProbe.ProcessEntry(22223, 22222, "elevated-helper.exe", DateTime.UtcNow.AddMinutes(-1).Ticks);
+    var obs = SetupActivityProbe.Evaluate(tx, [newerChild], e => (SetupActivityProbe.Lookup.Found, e.CreateUtcTicks!.Value), bootRestarted: false);
+    Require(obs.Activity == SetupActivity.Active, $"Expected Active for child started after Setup, got {obs.Activity}: {obs.Detail}");
+    return obs.Detail;
+});
+Check("N02.unopenable-child-without-kernel-createtime-fails-closed", () =>
+{
+    var root = Path.Combine(work, "n02-null-createtime");
+    var txId = Guid.NewGuid().ToString("N");
+    var staging = InstallerTransactionStore.StagingFor(txId);
+    var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(Target, arch);
+    var tx = new InstallerUpdateTransaction
+    {
+        FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+        TransactionId = txId,
+        AppId = ProductInfo.AppId,
+        State = InstallerUpdateState.InstallerRunning,
+        CreatedUtc = DateTimeOffset.UtcNow,
+        CurrentVersion = Current,
+        TargetVersion = Target,
+        ManifestSequence = 1,
+        ManifestSha256 = new string('a', 64),
+        InstallRoot = root,
+        InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+        StagingRoot = staging,
+        ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+        ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+        InstallerPath = Path.Combine(staging, "payload", instName),
+        InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+        RunnerRoot = Path.Combine(staging, "runner"),
+        BackupRoot = Path.Combine(staging, "backup"),
+        SetupLogPath = Path.Combine(staging, "setup.log"),
+        HealthMarkerPath = Path.Combine(staging, "health.json"),
+        HealthToken = new string('b', 64),
+        ProcessId = Environment.ProcessId,
+        ProcessStartUtcTicks = DateTime.UtcNow.AddMinutes(-3).Ticks,
+        RecoveryAttempts = 0,
+        SetupProcessId = 33333,
+        SetupProcessStartUtcTicks = DateTime.UtcNow.AddMinutes(-2).Ticks,
+        SetupBootIdentity = WindowsBootSession.Identity()
+    };
+    var unknownChild = new SetupActivityProbe.ProcessEntry(33334, 33333, "opaque.exe", null);
+    var obs = SetupActivityProbe.Evaluate(tx, [unknownChild], _ => (SetupActivityProbe.Lookup.Unknown, 0), bootRestarted: false);
+    Require(obs.Activity == SetupActivity.Unknown, $"Expected Unknown when CreateTime unavailable, got {obs.Activity}: {obs.Detail}");
+    return obs.Detail;
+});
+Check("N02.reused-setup-pid-by-unopenable-newer-process-sets-reuse-bound", () =>
+{
+    var root = Path.Combine(work, "n02-reused-setup-pid");
+    var txId = Guid.NewGuid().ToString("N");
+    var staging = InstallerTransactionStore.StagingFor(txId);
+    var instName = InstallerUpdateProtocol.ExpectedInstallerFileName(Target, arch);
+    var setupStarted = DateTime.UtcNow.AddMinutes(-5).Ticks;
+    var reusedAt = DateTime.UtcNow.AddMinutes(-2).Ticks;
+    var tx = new InstallerUpdateTransaction
+    {
+        FormatVersion = InstallerUpdateTransaction.CurrentFormatVersion,
+        TransactionId = txId,
+        AppId = ProductInfo.AppId,
+        State = InstallerUpdateState.InstallerRunning,
+        CreatedUtc = DateTimeOffset.UtcNow,
+        CurrentVersion = Current,
+        TargetVersion = Target,
+        ManifestSequence = 1,
+        ManifestSha256 = new string('a', 64),
+        InstallRoot = root,
+        InstalledExecutable = Path.Combine(root, InstallerUpdateProtocol.InstalledExecutableName),
+        StagingRoot = staging,
+        ManifestPath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestFileName),
+        ManifestSignaturePath = Path.Combine(staging, "manifest", InstallerUpdateProtocol.ManifestSignatureFileName),
+        InstallerPath = Path.Combine(staging, "payload", instName),
+        InstallerSignaturePath = Path.Combine(staging, "payload", instName + ".sig"),
+        RunnerRoot = Path.Combine(staging, "runner"),
+        BackupRoot = Path.Combine(staging, "backup"),
+        SetupLogPath = Path.Combine(staging, "setup.log"),
+        HealthMarkerPath = Path.Combine(staging, "health.json"),
+        HealthToken = new string('b', 64),
+        ProcessId = Environment.ProcessId,
+        ProcessStartUtcTicks = DateTime.UtcNow.AddMinutes(-6).Ticks,
+        RecoveryAttempts = 0,
+        SetupProcessId = 44444,
+        SetupProcessStartUtcTicks = setupStarted,
+        SetupBootIdentity = WindowsBootSession.Identity()
+    };
+    var reusedParent = new SetupActivityProbe.ProcessEntry(44444, 100, "new-service.exe", reusedAt);
+    var childOfReused = new SetupActivityProbe.ProcessEntry(44445, 44444, "service-child.exe", DateTime.UtcNow.AddMinutes(-1).Ticks);
+    var obsQuiet = SetupActivityProbe.Evaluate(tx, [reusedParent, childOfReused], e => (SetupActivityProbe.Lookup.Found, e.CreateUtcTicks!.Value), bootRestarted: false);
+    Require(obsQuiet.Activity == SetupActivity.Quiet, $"Expected Quiet for child started after PID reuse, got {obsQuiet.Activity}: {obsQuiet.Detail}");
+
+    var childOfSetup = new SetupActivityProbe.ProcessEntry(44446, 44444, "setup-child.exe", DateTime.UtcNow.AddMinutes(-4).Ticks);
+    var obsActive = SetupActivityProbe.Evaluate(tx, [reusedParent, childOfReused, childOfSetup], e => (SetupActivityProbe.Lookup.Found, e.CreateUtcTicks!.Value), bootRestarted: false);
+    Require(obsActive.Activity == SetupActivity.Active, $"Expected Active for child started before PID reuse, got {obsActive.Activity}: {obsActive.Detail}");
+    return "post-reuse child Quiet; pre-reuse child Active";
+});
 
 var negative = new (string Name, Action<JsonObject> Mutate)[]
 {
     ("schema-3", n => n["schemaVersion"] = 3),
     ("wrong-app", n => n["appId"] = "couchlink"),
-    ("wrong-channel", n => n["channel"] = "development"),
+    ("wrong-channel", n => n["channel"] = wrongChannel),
     ("wrong-arch", n => n["architecture"] = arch == "win-x64" ? "win-arm64" : "win-x64"),
     ("protocol-3", n => n["updaterProtocolVersion"] = 3),
     ("min-protocol-3", n => n["minimumUpdaterProtocolVersion"] = 3),

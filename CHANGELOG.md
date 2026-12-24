@@ -8,7 +8,8 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 
 - Unify Compact Now Playing, Expanded Now Playing, Insights, and the bottom playback dock on the active playback source so Amazon Music playback renders with source-aware artwork, metadata, live progress, and genuine browser process-loopback spectrum analysis.
 - Route native dock transport (`Previous`, `Play/Pause`, `Next`), `Ctrl+Left`/`Ctrl+Right`, and Windows system tray transport to the active playback source with capability gating and non-PII transport diagnostics.
-- Make `Space` source-aware after mouse clicks on buttons or tabs while preserving text entry, Library tree ownership, Global Search, embedded WebView2 search typing, and intentional `Tab` keyboard accessibility.
+- Make `Space` source-aware after mouse clicks on buttons or tabs (ignoring held auto-repeat) while preserving text entry, Library tree ownership, Global Search, embedded WebView2 search typing, and intentional `Tab` keyboard accessibility.
+- Prefer unambiguous unmuted media elements in Amazon Now Playing observation and transport so decorative muted Canvas videos cannot shadow a paused track; disable dock transport when the observed Amazon stream is muted; immediately restore local dock transport and seek controls if the Amazon browser process fails.
 - Update **Listen to Amazon** to unmute Amazon Music, refresh Now Playing observation, and transition into the native Library listening view.
 - Explicitly gate local-only actions (`Stop`, `Repeat`, `Shuffle`, seek slider, local volume/mute, enrichment refresh, and Telegram sharing) during Amazon ownership and restore them cleanly when local playback resumes.
 - Preserve the intact, interactive Amazon Music WebView2 browsing surface with no page restyling or catalog scraping.
@@ -18,9 +19,10 @@ All notable Cadence Studio changes are recorded here in reverse chronological or
 - Refine the production title bar to show the application icon and vertically centered **CADENCE STUDIO**, removing the **AUDIO EXPERIENCE** subtitle and hiding the title-bar build badge in stable production releases.
 - Retain visible build badges for debug, qualification, development, and test builds via reliable build classification, and retain full version and build-stage identification in **Settings → About**.
 
-### Release and updater constraints
+### Updater recovery and release constraints
 
-- Preserve the v1.8.1 installer-managed updater trust model and known limitations (N-02, untested live Windows reboot recovery, untested live production HTTPS feed delivery, and Windows ARM64 exclusion). See [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md).
+- Resolve updater recovery limitation N-02 in `SetupActivityProbe` by reading kernel process creation timestamps via `NtQuerySystemInformation(SystemProcessInformation)`, distinguishing pre-existing protected system processes on PID reuse while preserving fail-closed protection for active or newer descendants.
+- Preserve the v1.8.1 installer-managed updater trust model and document remaining unqualified gates (live production HTTPS Stage 2/3 delivery, actual Windows reboot recovery, physical power-loss durability, Windows ARM64 exclusion, and external Amazon DOM dependency). See [v1.9.0 release notes](docs/releases/RELEASE-NOTES-v1.9.0.md).
 
 ## v1.8.1 — Installer-managed updates
 
