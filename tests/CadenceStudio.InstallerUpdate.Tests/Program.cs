@@ -34,14 +34,18 @@ key.ImportFromPem(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "test-
 var testKeyFingerprint = Convert.ToHexString(SHA256.HashData(key.ExportSubjectPublicKeyInfo())).ToLowerInvariant();
 var results = new List<(string Name, bool Pass, string Detail)>();
 long sequence = 100;
-const string Current = "1.8.1";
+const string Current = ProductInfo.InformationalVersion;
+var currentBaseVersion = Version.Parse(Current.Split('-')[0]);
+var currentPatch = Math.Max(0, currentBaseVersion.Build);
 // CADENCE_TEST_SHARD: "i/n" runs every n-th check, "exclusive" runs only the checks that hold machine-wide
 // Setup evidence. Setup is recognised machine-wide by file name, so each shard updates to its own version.
 var shard = Environment.GetEnvironmentVariable("CADENCE_TEST_SHARD") ?? "";
 var shardIndex = shard.Contains('/') ? int.Parse(shard.Split('/')[0], System.Globalization.CultureInfo.InvariantCulture) : 0;
 var shardCount = shard.Contains('/') ? int.Parse(shard.Split('/')[1], System.Globalization.CultureInfo.InvariantCulture) : 1;
 var defined = 0;
-string Target = "1.8." + (2 + shardIndex);
+string Target = $"{currentBaseVersion.Major}.{currentBaseVersion.Minor}.{currentPatch + 1 + shardIndex}";
+string Newer = $"{currentBaseVersion.Major}.{currentBaseVersion.Minor}.{currentPatch + 99}";
+const string Older = "1.8.0";
 var coordinatorMutex = InstallerUpdateProtocol.CoordinatorMutexName + (shard.Contains('/') ? ".test-shard-" + shardIndex : "");
 var arch = UpdateMaterials.Architecture;
 
@@ -113,8 +117,8 @@ Check("G1.valid-manifest-eligible", () =>
     return $"{Current} -> {Target} eligible";
 });
 Check("G1.same-version-not-reinstalled", () => { Require(ValidateNode(ManifestNode(Current, installerBytes, installerSig, 1)).Eligibility == InstallerEligibility.Current, "same"); return "Current"; });
-Check("G1.downgrade-never-offered", () => { Require(ValidateNode(ManifestNode(Target, installerBytes, installerSig, 1), "1.8.99").Eligibility == InstallerEligibility.NewerThanPublished, "down"); return "NewerThanPublished"; });
-Check("G1.below-minimum-manual", () => { Require(ValidateNode(ManifestNode(Target, installerBytes, installerSig, 1, minimum: "1.8.1"), "1.8.0").Eligibility == InstallerEligibility.BelowMinimumVersion, "min"); return "BelowMinimumVersion"; });
+Check("G1.downgrade-never-offered", () => { Require(ValidateNode(ManifestNode(Target, installerBytes, installerSig, 1), Newer).Eligibility == InstallerEligibility.NewerThanPublished, "down"); return "NewerThanPublished"; });
+Check("G1.below-minimum-manual", () => { Require(ValidateNode(ManifestNode(Target, installerBytes, installerSig, 1, minimum: Current), Older).Eligibility == InstallerEligibility.BelowMinimumVersion, "min"); return "BelowMinimumVersion"; });
 
 var negative = new (string Name, Action<JsonObject> Mutate)[]
 {
@@ -425,14 +429,14 @@ var refusals = new (string Name, Action<Fixture> Damage)[]
     ("portable-no-registration", f => File.Delete(f.RegistrationFile)),
     ("machine-wide-duplicate", f => f.Registration.Machine = true),
     ("registered-elsewhere", f => f.SetValue("Inno Setup: App Path", Path.Combine(Path.GetTempPath(), "Elsewhere"))),
-    ("version-mismatch", f => f.SetValue("DisplayVersion", "1.8.0")),
+    ("version-mismatch", f => f.SetValue("DisplayVersion", Older)),
     ("uninstaller-missing", f => File.Delete(Path.Combine(f.Install, "unins000.exe"))),
     ("uninstall-log-missing", f => File.Delete(Path.Combine(f.Install, "unins000.dat"))),
     ("uninstaller-outside-root", f => f.SetValue("UninstallString", "\"C:\\Windows\\unins000.exe\"")),
     ("uninstall-command-arguments", f => f.SetValue("UninstallString", $"\"{f.Install}\\unins000.exe\" /SILENT")),
     ("receipt-missing-legacy-install", f => File.Delete(Path.Combine(f.Install, InstallerUpdateProtocol.ReceiptFileName))),
     ("payload-modified", f => File.AppendAllText(Path.Combine(f.Install, "shared.txt"), "tampered")),
-    ("payload-file-missing", f => File.Delete(Path.Combine(f.Install, "only-in-1.8.1.txt"))),
+    ("payload-file-missing", f => File.Delete(Path.Combine(f.Install, $"only-in-{Current}.txt"))),
 };
 foreach (var (name, damage) in refusals)
     Check("C.refuse." + name, () =>
@@ -480,7 +484,7 @@ Check("L.setup-failure-rolls-back-complete-state", () =>
     t = Reload(t);
     Require(outcome == CoordinatorOutcome.RolledBack && t.State == InstallerUpdateState.RolledBack, $"{outcome} {t.State} {t.Reason}");
     RequireRestored(before, f, t);
-    Require(File.ReadAllText(t.LogPath).Contains("Restored 1.8.1 confirmed startup health"), "prior health");
+    Require(File.ReadAllText(t.LogPath).Contains($"Restored {Current} confirmed startup health"), "prior health");
     return Journal(t);
 });
 
@@ -1042,10 +1046,10 @@ Check("F02.manual-setup-after-interruption-is-not-undone", () =>
     var f = NewInstallation("superseded");
     var (t, env, _) = Stage(f, "superseded", exitCode: 6, copyLimit: 6);
     t = SimulateCrashDuringSetup(t, f, env);
-    var newer = MakePayload("1.8.99", healthy: true);
+    var newer = MakePayload(Newer, healthy: true);
     foreach (var file in Directory.GetFiles(newer, "*", SearchOption.AllDirectories))
         File.Copy(file, Path.Combine(f.Install, Path.GetRelativePath(newer, file)), overwrite: true);
-    f.SetValue("DisplayVersion", "1.8.99");
+    f.SetValue("DisplayVersion", Newer);
     var before = State(f);
     var outcome = new InstallerUpdateCoordinator(env).Recover(t.TransactionFile);
     Require(outcome == CoordinatorOutcome.FailedUnchanged && Diff(before, State(f)) == "", $"{outcome} {Diff(before, State(f))}");
