@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 4,
+  "manifestSequence": 1,
+  "appId": "cadence-studio",
+  "displayName": "Cadence Studio",
+  "platform": "windows",
+  "architecture": "win-x64",
+  "channel": "stable",
+  "version": "1.9.0",
+  "publishedAt": "2026-12-25T00:26:20Z",
+  "minimumVersion": "1.8.1",
+  "updaterProtocolVersion": 4,
+  "minimumUpdaterProtocolVersion": 4,
+  "mandatory": false,
+  "mandatoryReason": null,
+  "releaseNotesUrl": "docs/releases/RELEASE-NOTES-v1.9.0.md",
+  "changelogUrl": "CHANGELOG.md",
+  "installer": {
+    "packageKind": "inno-setup",
+    "installScope": "per-user",
+    "innoAppId": "B63B1A23-41A9-4C5E-A4C7-AD4C82CB34E8",
+    "fileName": "CadenceStudio-1.9.0-win-x64-Setup.exe",
+    "downloadUrl": "https://github.com/MikereDD/Cadence-Studio/releases/download/v1.9.0/CadenceStudio-1.9.0-win-x64-Setup.exe",
+    "size": 75505468,
+    "sha256": "7c99499c1161c370ccda82555d701f6d55952c097b4c8e7bf0ef0e62e0104e61",
+    "signature": {
+      "algorithm": "ecdsa-sha256",
+      "fileName": "CadenceStudio-1.9.0-win-x64-Setup.exe.sig",
+      "downloadUrl": "https://github.com/MikereDD/Cadence-Studio/releases/download/v1.9.0/CadenceStudio-1.9.0-win-x64-Setup.exe.sig",
+      "size": 70,
+      "sha256": "5578c5025881b696af8af228c6d84f6c0421f27d96a250c92f9749a00bbe6ecc",
+      "keyId": "cadence-release-2026-01",
+      "publicKeySha256": "a74a231a353a9ab28d9368b931620e98d1e5cb52f7416f56b1d8dc4c81c405df"
+    },
+    "authenticodeSignerThumbprint": null
+  },
+  "source": {
+    "repositoryUrl": "https://github.com/MikereDD/Cadence-Studio",
+    "tag": "v1.9.0",
+    "commit": "f6d2d166761a6c4a04ec7da06b94e225d156cbcc"
+  },
+  "rollback": {
+    "supported": true,
+    "retainVersions": 1,
+    "minimumRollbackVersion": "1.8.1"
+  }
+}
