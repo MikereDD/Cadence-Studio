@@ -23,3 +23,7 @@ session.json
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Python caches
+__pycache__/
+*.py[cod]

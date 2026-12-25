@@ -66,6 +66,18 @@ Amazon Music plays through an intact, interactive Microsoft Edge WebView2 worksp
 
 <p align="center"><em>Visual Language, theme isolation, typography profiles, and independent text sizing.</em></p>
 
+<p align="center">
+  <img src="docs/images/cadence-update.png" width="100%" alt="Cadence Studio Updates page with signed update status and changelog">
+</p>
+
+<p align="center"><em>Signed, installer-managed updates with the full changelog in Settings → Updates.</em></p>
+
+<p align="center">
+  <img src="docs/images/cadence-about.png" width="100%" alt="Cadence Studio About page with version, diagnostics, and credits">
+</p>
+
+<p align="center"><em>Version, release status, diagnostics, and third-party credits in Settings → About.</em></p>
+
 ## Highlights
 
 ### Amazon Music
